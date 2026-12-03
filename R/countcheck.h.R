@@ -366,6 +366,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="meanVariancePlot",
+                visible="(showPlots && dispShowPlots)",
                 title="Mean-variance relationship",
                 width=560,
                 height=360,
@@ -434,6 +435,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="frequencyPlot",
+                visible="(showPlots && zeroShowPlots)",
                 title="Observed vs expected frequencies",
                 width=560,
                 height=340,
@@ -502,6 +504,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="residualPlot",
+                visible="(showPlots && residShowPlots)",
                 title="Residuals vs linear predictor",
                 width=620,
                 height=340,
@@ -518,6 +521,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="quantileResidualPlot",
+                visible="(showPlots && residShowPlots)",
                 title="Q-Q plot of randomized quantile residuals",
                 width=460,
                 height=400,
@@ -578,6 +582,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="linearityPlot",
+                visible="(showPlots && linShowPlots)",
                 title="Partial residuals vs predictor",
                 width=560,
                 height=340,
@@ -679,6 +684,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="influencePlot",
+                visible="(showPlots && influenceShowPlots)",
                 title="Cook's D by case",
                 width=560,
                 height=320,

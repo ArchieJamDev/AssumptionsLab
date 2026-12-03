@@ -255,7 +255,7 @@ groupCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="distributionPlotGuide",
                 title="Distribution plot guide",
-                visible="(showDistributionPlot)"))
+                visible="(showGuides && showDistributionPlot)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="outliers",
@@ -427,7 +427,7 @@ groupCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="qqNormalityGuide",
                 title="Visual normality guide",
-                visible="(showQQPlots)"))
+                visible="(showGuides && showQQPlots)"))
             self$add(jmvcore::Image$new(
                 options=options,
                 name="normalCurvePlot",
@@ -446,7 +446,7 @@ groupCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="normalCurveGuide",
                 title="Visual distribution guide",
-                visible="(showNormalCurvePlots)"))
+                visible="(showGuides && showNormalCurvePlots)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="normalitySummary",

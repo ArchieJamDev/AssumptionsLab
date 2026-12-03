@@ -130,9 +130,6 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         },
 
         .run = function() {
-            # Hide the fixed guides when "Explanations" is off (see
-            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
-            on.exit(.al_apply_guides(self), add = TRUE)
 
             # -----------------------------------------------------------------------------
             # Initial setup and shared helpers (AssumptionsLab standard).
@@ -690,17 +687,14 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$linearityPlot$setState(list(partial = lin$partial))
             self$results$influencePlot$setState(list(cooks_d = infl$cooks_d, leverage = infl$leverage, case = infl$case_ids, n = length(infl$cooks_d), p = infl$n_params))
 
-            show <- isTRUE(self$options$showPlots)
-            visibility <- c(
-                meanVariancePlot = isTRUE(self$options$dispShowPlots),
-                frequencyPlot = isTRUE(self$options$zeroShowPlots),
-                residualPlot = isTRUE(self$options$residShowPlots),
-                quantileResidualPlot = isTRUE(self$options$residShowPlots),
-                linearityPlot = isTRUE(self$options$linShowPlots) && !is.null(lin$partial),
-                influencePlot = isTRUE(self$options$influenceShowPlots)
-            )
-            for (item_name in names(visibility))
-                self$results[[item_name]]$setVisible(show && isTRUE(visibility[[item_name]]))
+            # Plot visibility is declared in countcheck.r.yaml. The one
+            # data-dependent case stays here: with no numeric predictor there
+            # are no partial residuals to draw.
+            # ES: La visibilidad de los gráficos está en countcheck.r.yaml.
+            # Solo queda aquí el caso que depende de los datos: sin
+            # predictores numéricos no hay residuos parciales que dibujar.
+            if (is.null(lin$partial))
+                self$results$linearityPlot$setVisible(FALSE)
 
             invisible(NULL)
         },

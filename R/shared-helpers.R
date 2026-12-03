@@ -1204,18 +1204,23 @@
 #
 # "Explanations" (showGuides, on by default) controls the fixed teaching
 # text: the introduction and every `*Guide` element. Their visibility is
-# declared in each .r.yaml as `(showGuides && ...)`, but several analyses
-# also call setVisible() on a guide from R, which would override the
-# declaration. Called through on.exit() at the start of .run(), this hides
-# every guide when the option is off, whatever .run() did or wherever it
-# stopped. The data-driven "Applied interpretation" blocks are not guides
-# and stay visible.
+# declared in each .r.yaml as `(showGuides && ...)`. Count, Group, Related,
+# Path and Time Series declare all of it there and do not call this. The
+# linear, ANOVA and logistic family still need it for two kinds of guide:
+# the covariate guides, declared `(covs)`, because jmvcore evaluates
+# `visible` in R and `(showGuides && covs)` fails there when covs is a
+# variable list; and the plot guides whose visibility .run() sets from R.
+# Called through on.exit() at the start of .run(), it hides those guides
+# when the option is off. Applied interpretations are not guides.
 #
 # ES: "Explanations" (showGuides) controla el texto didáctico fijo: la
-# introducción y cada elemento `*Guide`. Llamada con on.exit() al inicio de
-# .run(), oculta todas las guías cuando la opción está desactivada, aunque
-# .run() haya llamado setVisible() sobre alguna. Las interpretaciones
-# aplicadas a los datos del usuario siguen visibles.
+# introducción y cada elemento `*Guide`, declarados en cada .r.yaml como
+# `(showGuides && ...)`. Count, Group, Related, Path y Series temporales lo
+# declaran todo allí y no llaman a esta función. Regresión, ANOVA y la
+# familia logística aún la necesitan para las guías de covariables,
+# declaradas `(covs)`, porque jmvcore evalúa `visible` en R y
+# `(showGuides && covs)` falla allí con una lista de variables, y para las
+# guías de gráficos cuya visibilidad fija .run() desde R.
 # -----------------------------------------------------------------------------
 .al_apply_guides <- function(analysis) {
     if (!identical(analysis$options$showGuides, FALSE))

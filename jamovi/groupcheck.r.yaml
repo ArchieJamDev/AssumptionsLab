@@ -98,7 +98,7 @@ items:
   - name: distributionPlotGuide
     title: Distribution plot guide
     type: Html
-    visible: (showDistributionPlot)
+    visible: (showGuides && showDistributionPlot)
 
   - name: outliers
     title: Outlier screening by group
@@ -247,7 +247,7 @@ items:
   - name: qqNormalityGuide
     title: Visual normality guide
     type: Html
-    visible: (showQQPlots)
+    visible: (showGuides && showQQPlots)
 
   - name: normalCurvePlot
     title: 'Observed distribution vs theoretical normal: global and by group'
@@ -266,7 +266,7 @@ items:
   - name: normalCurveGuide
     title: Visual distribution guide
     type: Html
-    visible: (showNormalCurvePlots)
+    visible: (showGuides && showNormalCurvePlots)
   - name: normalitySummary
     title: Normality decision summary
     type: Table

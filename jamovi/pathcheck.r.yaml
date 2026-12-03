@@ -84,7 +84,7 @@ items:
   - name: modelStructureGuide
     title: Model Structure
     type: Html
-    visible: (showExogenous || showEndogenous)
+    visible: (showGuides && (showExogenous || showEndogenous))
 
   - name: exogenousTable
     title: Model Exogenous Variables
@@ -171,7 +171,7 @@ items:
   - name: outlierGuide
     title: Multivariate Outliers
     type: Html
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: outlierTable
     title: Outlier Diagnostics
@@ -214,7 +214,7 @@ items:
     refs:
       - wright_1934
       - duncan_1966
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: pathCoefficients
     title: Path Coefficients
@@ -281,7 +281,7 @@ items:
   - name: residualCovarianceGuide
     title: Residual Covariances
     type: Html
-    visible: (isFinalized && showCovs)
+    visible: (showGuides && isFinalized && showCovs)
 
   - name: residualCovarianceTable
     title: Residual Covariances Among Endogenous Variables
@@ -329,7 +329,7 @@ items:
   - name: normalityGuide
     title: Residual Normality
     type: Html
-    visible: (isFinalized && showResiduals)
+    visible: (showGuides && isFinalized && showResiduals)
 
   - name: residualNormality
     title: Residual Normality by Equation
@@ -373,7 +373,7 @@ items:
   - name: homoscedasticityGuide
     title: Homoscedasticity
     type: Html
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: homoscedasticity
     title: Homoscedasticity by Equation
@@ -421,7 +421,7 @@ items:
   - name: multicollinearityGuide
     title: Multicollinearity
     type: Html
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: multicollinearity
     title: Multicollinearity by Equation
@@ -462,7 +462,7 @@ items:
   - name: mardiaGuide
     title: Multivariate Normality (Mardia)
     type: Html
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: mardiaTable
     title: "Mardia's Multivariate Normality Test"
@@ -506,7 +506,7 @@ items:
   - name: correlationMatrixGuide
     title: Correlation Matrix
     type: Html
-    visible: (isFinalized && showCorrs)
+    visible: (showGuides && isFinalized && showCorrs)
 
   - name: pearsonMatrixTable
     title: Pearson Correlation Matrix (APA 7 Format)
@@ -550,7 +550,7 @@ items:
   - name: correlationComparisonGuide
     title: Pearson / dCor / Copula Entropy Discordance Analysis
     type: Html
-    visible: (isFinalized && showCorrs)
+    visible: (showGuides && isFinalized && showCorrs)
 
   - name: correlationComparisonTable
     title: Pairs with a Notable Gap Between Pearson and dCor
@@ -610,7 +610,7 @@ items:
   - name: crossEntropyGuide
     title: Independence via Copula Entropy
     type: Html
-    visible: (isFinalized && showCorrs)
+    visible: (showGuides && isFinalized && showCorrs)
 
   - name: crossEntropyTable
     title: Copula Entropy Independence Test
@@ -655,7 +655,7 @@ items:
   - name: indirectEffectsGuide
     title: Direct, Indirect, and Total Effects
     type: Html
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: indirectEffectsTable
     title: Direct, Indirect, and Total Effects (Simple Mediation)
@@ -709,7 +709,7 @@ items:
   - name: sampleSizeGuide
     title: Sample Size Adequacy
     type: Html
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: sampleSizeTable
     title: Sample Size Assessment by Model Complexity
@@ -752,7 +752,7 @@ items:
   - name: modelDiagnosticConclusionGuide
     title: Model Diagnostic Conclusion
     type: Html
-    visible: (isFinalized)
+    visible: (showGuides && isFinalized)
 
   - name: modelDiagnosticConclusionTable
     title: Model Diagnostics Summary
