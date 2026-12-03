@@ -119,7 +119,9 @@ AssumptionsLab/
 
 ├── jamovi/
 
-│   └── assets/
+│   ├── icons/
+
+│   └── i18n/
 
 ├── inst/
 
@@ -162,8 +164,8 @@ Statistical algorithms.
 
 **jamovi/**
 
-User interface definitions, plus the module's own icon and bundled example
-dataset under `jamovi/assets/`.
+User interface definitions, the Analyses menu icon (`jamovi/icons/assumptionslab.svg`,
+referenced by `menuIcons:` in `0000.yaml`) and the translations in `jamovi/i18n/`.
 
 **inst/**
 

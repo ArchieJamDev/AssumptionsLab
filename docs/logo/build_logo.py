@@ -18,8 +18,7 @@ de las comprobaciones de supuestos.
 
 Run: python3 docs/logo/build_logo.py   (writes the SVGs next to this file, the
 Analyses menu icon in jamovi/icons/assumptionslab.svg and,
-when rsvg-convert is available, jamovi/assets/assumptionslab-icon.png and the
-PNG sizes in inst/assets/icons/)
+when rsvg-convert is available, the PNG sizes in inst/assets/icons/)
 """
 import math
 import shutil
@@ -104,7 +103,6 @@ if __name__ == "__main__":
     (menu / "assumptionslab.svg").write_text(menu_icon(), encoding="utf-8")
     if shutil.which("rsvg-convert"):
         svg = OUT / "assumptionslab-icon.svg"
-        png(svg, 256, ROOT / "jamovi" / "assets" / "assumptionslab-icon.png")
         icons = ROOT / "inst" / "assets" / "icons"
         for size in (64, 128, 256):
             png(svg, size, icons / f"assumptionslab-icon-{size}.png")

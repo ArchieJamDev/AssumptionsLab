@@ -191,7 +191,9 @@ AssumptionsLab/
 
 ├── jamovi/
 
-│   └── assets/
+│   ├── icons/
+
+│   └── i18n/
 
 ├── inst/
 
@@ -245,8 +247,8 @@ numerical core can follow the same split.
 
 ### jamovi/
 
-Defines analysis options and user interfaces. Also holds `jamovi/assets/`,
-the module's own icon and the bundled example dataset.
+Defines analysis options and user interfaces. Also holds `jamovi/icons/`,
+the Analyses menu icon referenced by `menuIcons:`, and `jamovi/i18n/`.
 
 ### inst/
 

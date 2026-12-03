@@ -19,7 +19,6 @@ description: >
   bibliography lives in the module's documentation.
 usesNative: false
 minApp: 28.3.0
-icon: assets/assumptionslab-icon.png
 menuIcons:
   Assumption Lab: icons/assumptionslab.svg
 analyses:
