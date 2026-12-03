@@ -342,7 +342,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             })
 
             if (is.null(model)) {
-                jmvcore::reject(sprintf(.("Error fitting the model (check for near-perfect separation or a predictor with an unused level in a subset of the data): %s"), model_error))
+                jmvcore::reject(jmvcore::format(.("Error fitting the model (check for near-perfect separation or a predictor with an unused level in a subset of the data): {modelError}"), modelError = model_error))
             }
 
             null_model <- tryCatch({
@@ -415,11 +415,11 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 "<p style=\"margin: 0 0 0.25em 0;\">\u00A0</p>",
                 html_block(NULL, c(
                     paste0(
-                        .("<b>Categories (low to high):</b> "),
+                        paste0("<b>", .("Categories (low to high):"), "</b> "),
                         html_escape(paste(dep_levels, collapse = " < "))
                     ),
-                    sprintf(.("<b>Complete cases:</b> %s | <b>Smallest category:</b> %s (n = %s)"), n_complete, html_escape(min_cat_name), min_cat_n),
-                    sprintf(.("<b>Estimated parameters:</b> %s (predictor coefficients + cutpoints)"), n_model_params)
+                    paste0("<b>", .("Complete cases:"), "</b> ", n_complete, " | ", "<b>", .("Smallest category:"), "</b> ", jmvcore::format(.("{minCatName} (n = {minCatN})"), minCatName = html_escape(min_cat_name), minCatN = min_cat_n)),
+                    paste0("<b>", .("Estimated parameters:"), "</b> ", jmvcore::format(.("{nModelParams} (predictor coefficients + cutpoints)"), nModelParams = n_model_params))
                 ), paragraphs = TRUE, escape = FALSE),
                 "</div>"
             ))
@@ -499,7 +499,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$separationInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 if (n_separations > 0) {
-                    sprintf(.("%s of %s predictor(s) show coefficients and standard errors consistent with complete or quasi-complete separation. Estimates for these predictors are not reliable and should not be interpreted at face value."), n_separations, n_predictors)
+                    jmvcore::format(.("{nSeparations} of {nPredictors} predictor(s) show coefficients and standard errors consistent with complete or quasi-complete separation. Estimates for these predictors are not reliable and should not be interpreted at face value."), nSeparations = n_separations, nPredictors = n_predictors)
                 } else {
                     .("No coefficient/standard-error pattern consistent with complete separation was detected in the predictor (slope) rows.")
                 },
@@ -562,7 +562,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     .("No numeric predictors were available to test for linearity in the cumulative logit.")
                 } else {
                     c(
-                        sprintf(.("%s of %s numeric predictor(s) showed a significant Box-Tidwell-style interaction, suggesting the relationship with the cumulative logit may not be linear for those predictors."), bt_significant, bt_tested),
+                        jmvcore::format(.("{btSignificant} of {btTested} numeric predictor(s) showed a significant Box-Tidwell-style interaction, suggesting the relationship with the cumulative logit may not be linear for those predictors."), btSignificant = bt_significant, btTested = bt_tested),
                         .("If non-linearity is confirmed, consider adding a quadratic or spline term for that predictor, or categorizing it into meaningful groups.")
                     )
                 },
@@ -620,7 +620,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     .("Brant's test could not be computed for this model, most often because a category or predictor combination is too sparse.")
                 } else if (!is.na(pom_omnibus_p) && pom_omnibus_p < 0.05) {
                     c(
-                        sprintf(.("The omnibus test is significant (p = %s), indicating at least one predictor's effect is not constant across cutpoints - the proportional-odds assumption is not well supported for this model as specified."), fmt_num(pom_omnibus_p, 3)),
+                        jmvcore::format(.("The omnibus test is significant (p = {pomOmnibusP}), indicating at least one predictor's effect is not constant across cutpoints - the proportional-odds assumption is not well supported for this model as specified."), pomOmnibusP = fmt_num(pom_omnibus_p, 3)),
                         .("Check the per-term rows above to see which predictor(s) drive the violation before deciding between a partial-proportional-odds model, a multinomial model, or reporting cutpoint-specific effects.")
                     )
                 } else {
@@ -739,7 +739,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 if (is.na(mcfadden_r2)) {
                     .("Pseudo-R² could not be computed (the null model failed to converge).")
                 } else {
-                    sprintf(.("McFadden R² = %s; Nagelkerke R² = %s."), fmt_num(mcfadden_r2, 3), fmt_num(nagelkerke_r2, 3))
+                    jmvcore::format(.("McFadden R² = {mcfaddenR2}; Nagelkerke R² = {nagelkerkeR2}."), mcfaddenR2 = fmt_num(mcfadden_r2, 3), nagelkerkeR2 = fmt_num(nagelkerke_r2, 3))
                 },
                 paragraphs = TRUE
             ))
@@ -824,7 +824,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 self$results$multicollinearityInterpretation$setContent(html_block(
                     .("Applied Interpretation"),
                     if (!is.na(max_vif)) {
-                        sprintf(.("Maximum VIF: %s (predictor: %s). Values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (Marquardt, 1970; see references)."), fmt_num(max_vif, 2), max_vif_name)
+                        jmvcore::format(.("Maximum VIF: {maxVif} (predictor: {maxVifName}). Values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (Marquardt, 1970; see references)."), maxVif = fmt_num(max_vif, 2), maxVifName = max_vif_name)
                     } else {
                         .("Multicollinearity could not be assessed for this predictor set.")
                     },
@@ -913,7 +913,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     for (cn in names(dcorSyms)) if (nzchar(dcorSyms[[cn]])) self$results$dcorMatrixTable$addSymbol(rowNo = self$results$dcorMatrixTable$rowCount, cn, dcorSyms[[cn]])
                 }
 
-                self$results$correlationMatrixNote$setContent(html_block(NULL, sprintf(.("N = %s. * p < .05, ** p < .01, *** p < .001. %s"), n_complete, .al_dcor_na_note(lang)), paragraphs = FALSE))
+                self$results$correlationMatrixNote$setContent(html_block(NULL, jmvcore::format(.("N = {nComplete}. * p < .05, ** p < .01, *** p < .001. {lang}"), nComplete = n_complete, lang = .al_dcor_na_note(lang)), paragraphs = FALSE))
 
                 notable_pairs <- 0
                 for (key in names(pairResults)) {
@@ -942,7 +942,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     if (notable_pairs == 0) {
                         .("No pair shows a Pearson/dCor gap greater than 0.10; there is no indication of unmodeled non-linear association among the model's numeric variables.")
                     } else {
-                        sprintf(.("%s pair(s) show a notable Pearson/dCor gap; inspect a scatterplot before concluding the relationship is non-linear."), notable_pairs)
+                        jmvcore::format(.("{notablePairs} pair(s) show a notable Pearson/dCor gap; inspect a scatterplot before concluding the relationship is non-linear."), notablePairs = notable_pairs)
                     },
                     paragraphs = TRUE
                 ))
@@ -1000,7 +1000,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 } else if (n_influential == 0) {
                     .("No cases exceed the |residual| > 2.5 screening threshold.")
                 } else {
-                    sprintf(.("%s of %s cases (%s%%) exceed the |residual| > 2.5 screening threshold."), n_influential, n_complete, fmt_num(pct_influential, 1))
+                    jmvcore::format(.("{nInfluential} of {nComplete} cases ({pctInfluential}%) exceed the |residual| > 2.5 screening threshold."), nInfluential = n_influential, nComplete = n_complete, pctInfluential = fmt_num(pct_influential, 1))
                 },
                 paragraphs = TRUE
             ))
@@ -1054,7 +1054,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     .("No predictor coefficients were estimated.")
                 } else {
                     strongest_idx <- which.max(abs(log(ors)))
-                    sprintf(.("Strongest association: %s, OR = %s."), names(ors)[strongest_idx], fmt_num(ors[strongest_idx], 2))
+                    jmvcore::format(.("Strongest association: {ors}, OR = {ors2}."), ors = names(ors)[strongest_idx], ors2 = fmt_num(ors[strongest_idx], 2))
                 },
                 paragraphs = TRUE
             ))
@@ -1079,11 +1079,11 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             }
 
             self$results$notes$setContent(html_block(NULL, c(
-                paste0(
-                    .("Suggested decision: "),
-                    if (length(recommendations) > 0) paste(recommendations, collapse = " ") else .("No major assumption concerns were flagged; the model's coefficients appear reasonably defensible.")
+                jmvcore::format(
+                    .("Suggested decision: {decision}"),
+                    decision = if (length(recommendations) > 0) paste(recommendations, collapse = " ") else .("No major assumption concerns were flagged; the model's coefficients appear reasonably defensible.")
                 ),
-                sprintf(.("Model fitted with %s cases."), n_complete)
+                jmvcore::format(.("Model fitted with {nComplete} cases."), nComplete = n_complete)
             ), paragraphs = TRUE))
 
             invisible(NULL)

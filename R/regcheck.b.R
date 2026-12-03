@@ -205,12 +205,12 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 html_block(
                     title,
                     .al_html_list(c(
-                        sprintf(.("Objective: %s"), objective),
-                        sprintf(.("X axis: %s"), x_axis),
-                        sprintf(.("Y axis: %s"), y_axis),
-                        sprintf(.("Expected pattern: %s"), expected),
-                        sprintf(.("Warning sign: %s"), warning),
-                        sprintf(.("Possible decision: %s"), decision)
+                        jmvcore::format(.("Objective: {objective}"), objective = objective),
+                        jmvcore::format(.("X axis: {xAxis}"), xAxis = x_axis),
+                        jmvcore::format(.("Y axis: {yAxis}"), yAxis = y_axis),
+                        jmvcore::format(.("Expected pattern: {expected}"), expected = expected),
+                        jmvcore::format(.("Warning sign: {warning}"), warning = warning),
+                        jmvcore::format(.("Possible decision: {decision}"), decision = decision)
                     )),
                     raw = TRUE
                 )
@@ -342,7 +342,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             )
 
             if (is.null(fit)) {
-                jmvcore::reject(sprintf(.("It was not possible to fit the linear regression model: %s"), fit_error))
+                jmvcore::reject(jmvcore::format(.("It was not possible to fit the linear regression model: {fitError}"), fitError = fit_error))
             }
 
             model_sum <- summary(fit)
@@ -582,14 +582,14 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0;\">\u00A0</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
-                .("<b>Dependent variable:</b> "), html_escape(dep),
+                paste0("<b>", .("Dependent variable:"), "</b> "), html_escape(dep),
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
-                .("<b>Numeric predictors:</b> "),
+                paste0("<b>", .("Numeric predictors:"), "</b> "),
                 html_escape(ifelse(length(covs) == 0, .("None"), paste(covs, collapse = ", "))),
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
-                .("<b>Categorical predictors:</b> "),
+                paste0("<b>", .("Categorical predictors:"), "</b> "),
                 html_escape(ifelse(length(factors) == 0, .("None"), paste(factors, collapse = ", "))),
                 "</p>",
                 "</div>"
@@ -906,9 +906,9 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             coherence_sentence <- function(coh) {
                 if (is.null(coh)) return(NULL)
                 if (coh$all_agree) {
-                    sprintf(.("The other %s test(s) in the table agree with this conclusion."), coh$total)
+                    jmvcore::format(.("The other {total} test(s) in the table agree with this conclusion."), total = coh$total)
                 } else {
-                    sprintf(.("%s of the other %s tests in the table agree with this conclusion; check the table to see which one(s) differ before drawing a final conclusion."), coh$agree, coh$total)
+                    jmvcore::format(.("{agree} of the other {total} tests in the table agree with this conclusion; check the table to see which one(s) differ before drawing a final conclusion."), agree = coh$agree, total = coh$total)
                 }
             }
 
@@ -917,7 +917,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$linearityInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 c(
-                    sprintf(.("Ramsey RESET: p = %s. Rainbow test: p = %s%s"), fmt_p(reset_p), fmt_p(rainbow_p), sprintf(.(" (n = %s). Both tests check whether the model is missing curvature that a straight line cannot capture."), n_used)),
+                    jmvcore::format(.("Ramsey RESET: p = {resetP}. Rainbow test: p = {rainbowP} (n = {nUsed}). Both tests check whether the model is missing curvature that a straight line cannot capture."), resetP = fmt_p(reset_p), rainbowP = fmt_p(rainbow_p), nUsed = n_used),
                     .("A significant result (p < .05) does not mean the model is useless: it means the linear form may be missing part of the relationship, which can bias coefficients and predictions in specific ranges of the predictors."),
                     .("Common error: treating a non-significant RESET/Rainbow test as proof of perfect linearity. These tests have limited power in small samples (they may miss real curvature) and can flag trivial, practically irrelevant curvature in very large samples. Always read them together with residual-vs-fitted plots."),
                     .("If there is evidence of non-linearity, consider adding polynomial terms, transforming variables, using splines, or reviewing whether a different model family fits the relationship better."),
@@ -1054,7 +1054,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
                 self$results$correlationMatrixNote$setContent(html_block(NULL,
                     c(
-                        sprintf(.("%s * p < .05, ** p < .01, *** p < .001"), sprintf("N = %d.", n_used)),
+                        jmvcore::format(.("{nUsed} * p < .05, ** p < .01, *** p < .001"), nUsed = sprintf("N = %d.", n_used)),
                         .al_dcor_na_note(lang)
                     ),
                     paragraphs = FALSE
@@ -1102,13 +1102,13 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     if (k < 2)
                         .("Not applicable: fewer than two numeric model variables.")
                     else
-                        sprintf(.("No pair shows a Pearson/dCor gap greater than %.2f; there is no indication of unmodeled non-linear association among the model's numeric variables."), gapThreshold),
+                        jmvcore::format(.("No pair shows a Pearson/dCor gap greater than {gapThreshold}; there is no indication of unmodeled non-linear association among the model's numeric variables."), gapThreshold = sprintf("%.2f", gapThreshold)),
                     paragraphs = FALSE
                 ))
             } else {
                 self$results$correlationComparisonInterpretation$setContent(html_block(
                     .("Applied Interpretation"),
-                    sprintf(.("%d pair(s) show a Pearson/dCor gap greater than %.2f: %s. Inspect a scatterplot of each flagged pair; when copula entropy is also significant for a pair, this reinforces the suspicion of an unmodeled non-linear dependency."), length(flaggedPairs), gapThreshold, paste(flaggedPairs, collapse = ", ")),
+                    jmvcore::format(.("{flaggedPairs} pair(s) show a Pearson/dCor gap greater than {gapThreshold}: {flaggedPairs2}. Inspect a scatterplot of each flagged pair; when copula entropy is also significant for a pair, this reinforces the suspicion of an unmodeled non-linear dependency."), flaggedPairs = sprintf("%d", length(flaggedPairs)), gapThreshold = sprintf("%.2f", gapThreshold), flaggedPairs2 = paste(flaggedPairs, collapse = ", ")),
                     paragraphs = FALSE
                 ))
             }
@@ -1245,11 +1245,10 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$residualNormalityInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 c(
-                    paste0(
-                        .("Shapiro-Wilk (primary test): "),
-                        if (!is.null(sw)) paste0("p = ", fmt_p(sw$p.value)) else .("not computed"),
-                        sprintf(.(" (n = %s)."), n_used),
-                        .(" This test looks at the residuals of the model, not the raw dependent variable.")
+                    jmvcore::format(
+                        .("Shapiro-Wilk (primary test): {result} (n = {nUsed}). This test looks at the residuals of the model, not the raw dependent variable."),
+                        result = if (!is.null(sw)) paste0("p = ", fmt_p(sw$p.value)) else .("not computed"),
+                        nUsed = n_used
                     ),
                     .("Shapiro-Wilk is used as the primary test because it retains the highest statistical power among common normality tests across nearly the full range of sample sizes (Razali & Wah, 2011; see references). A widespread recommendation to switch to Kolmogorov-Smirnov once n exceeds ~50 is a leftover from old software limitations, not a statistical reason: in practice, Kolmogorov-Smirnov is generally one of the weakest of these tests when the mean and standard deviation are estimated from the same data, as is always the case here."),
                     (function() {
@@ -1506,9 +1505,11 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("Applied Interpretation"),
                 c(
                     paste0(
-                        .("Breusch-Pagan (primary test): "),
-                        if (!is.null(bp)) paste0("p = ", fmt_p(bp$p.value)) else .("not computed"),
-                        sprintf(.(" (n = %s)."), n_used),
+                        jmvcore::format(
+                            .("Breusch-Pagan (primary test): {result} (n = {nUsed})."),
+                            result = if (!is.null(bp)) paste0("p = ", fmt_p(bp$p.value)) else .("not computed"),
+                            nUsed = n_used
+                        ),
                         " "
                     ),
                     .("Breusch-Pagan is used as the primary test because it was designed specifically to detect heteroscedasticity in regression residuals (Breusch & Pagan, 1979; see references), unlike Levene, Brown-Forsythe, and Fligner-Killeen, which are group-variance tests borrowed from ANOVA and applied here only approximately, by artificially splitting fitted values into bins. The White test (reported alongside) generalizes Breusch-Pagan to detect more complex, non-linear forms of heteroscedasticity (White, 1980; see references)."),
@@ -1605,7 +1606,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (!is.null(bg)) {
                 if (!is.na(clean_num(bg$p)) && clean_num(bg$p) < .05)
                     auto_problem <- TRUE
-                add_independence(sprintf(.("Breusch-Godfrey, lags = %s"), bg$df),
+                add_independence(jmvcore::format(.("Breusch-Godfrey, lags = {df}"), df = bg$df),
                                  "LM", bg$value, bg$p)
             } else
                 add_independence("Breusch-Godfrey", "LM", NA_real_, NA_real_)
@@ -1622,7 +1623,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             }, error = function(e) NULL)
 
             if (!is.null(lb))
-                add_independence(sprintf(.("Ljung-Box, lags = %s"), lb_lag),
+                add_independence(jmvcore::format(.("Ljung-Box, lags = {lbLag}"), lbLag = lb_lag),
                                  "Q", lb$statistic[[1]], lb$p.value)
             else
                 add_independence("Ljung-Box", "Q", NA_real_, NA_real_)
@@ -1664,12 +1665,11 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$independenceInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 c(
-                    paste0(
-                        .("Breusch-Godfrey (primary test): "),
-                        if (!is.null(bg)) paste0("p = ", fmt_p(bg$p)) else .("not computed"),
-                        sprintf(.(" (n = %s). Durbin-Watson (reported for reference): DW = "), n_used),
-                        fmt_num(dw, 3),
-                        .(". Values close to 2 are compatible with independent errors.")
+                    jmvcore::format(
+                        .("Breusch-Godfrey (primary test): {result} (n = {nUsed}). Durbin-Watson (reported for reference): DW = {dw}. Values close to 2 are compatible with independent errors."),
+                        result = if (!is.null(bg)) paste0("p = ", fmt_p(bg$p)) else .("not computed"),
+                        nUsed = n_used,
+                        dw = fmt_num(dw, 3)
                     ),
                     .("Breusch-Godfrey is used as the primary test because it generalizes Durbin-Watson to any lag order and does not have Durbin-Watson's \"inconclusive zone\", a range of values where the classical DW test cannot reject or accept the null hypothesis (Breusch, 1978; Godfrey, 1978; see references). Durbin-Watson is still reported because it remains the most widely recognized statistic in applied practice (Durbin & Watson, 1951; see references)."),
                     (function() {
@@ -1833,10 +1833,10 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$multicollinearityInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 c(
-                    sprintf(.("Maximum VIF: %s%s. By convention, values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (a threshold traceable to Marquardt, 1970, and widely adopted in reference texts such as Kutner et al.'s Applied Linear Statistical Models and Hair et al.'s Multivariate Data Analysis)."), fmt_num(max_vif, 2), if (!is.na(max_vif_name)) sprintf(.(" (predictor: %s)"), max_vif_name) else ""),
-                    sprintf(.("In practical terms, a VIF of %s%s"), fmt_num(max_vif, 2), sprintf(.(" means the standard error of that coefficient is about %s times larger than it would be without collinearity. This does not invalidate the model as a whole, but it does make that specific coefficient's confidence interval much less precise."), fmt_num(sqrt(max_vif), 2))),
+                    jmvcore::format(if (!is.na(max_vif_name)) .("Maximum VIF: {maxVif} (predictor: {maxVifName}). By convention, values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (a threshold traceable to Marquardt, 1970, and widely adopted in reference texts such as Kutner et al.'s Applied Linear Statistical Models and Hair et al.'s Multivariate Data Analysis).") else .("Maximum VIF: {maxVif}. By convention, values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (a threshold traceable to Marquardt, 1970, and widely adopted in reference texts such as Kutner et al.'s Applied Linear Statistical Models and Hair et al.'s Multivariate Data Analysis)."), maxVif = fmt_num(max_vif, 2), maxVifName = max_vif_name),
+                    jmvcore::format(.("In practical terms, a VIF of {maxVif} means the standard error of that coefficient is about {sqrtVif} times larger than it would be without collinearity. This does not invalidate the model as a whole, but it does make that specific coefficient's confidence interval much less precise."), maxVif = fmt_num(max_vif, 2), sqrtVif = fmt_num(sqrt(max_vif), 2)),
                     .("Common error: assuming a high VIF means the predictor should be removed or that the model \"does not work\". The model can still predict well overall; the issue is isolating that specific predictor's individual effect from the others. Removing a substantively relevant variable only because of a high VIF can bias the model more than the collinearity itself did."),
-                    sprintf(.("Sample-size caveat: this threshold is a convention, not a statistical law. With small samples (n < 100; here n = %s), even moderate collinearity can make coefficients quite unstable; with larger samples, a similar VIF is usually more tolerable."), n_used),
+                    jmvcore::format(.("Sample-size caveat: this threshold is a convention, not a statistical law. With small samples (n < 100; here n = {nUsed}), even moderate collinearity can make coefficients quite unstable; with larger samples, a similar VIF is usually more tolerable."), nUsed = n_used),
                     .("If collinearity is a real concern, consider combining the most redundant predictors, centering variables involved in interactions, or reporting the finding and discussing its effect on that coefficient's precision rather than discarding the full model.")
                 ),
                 paragraphs = TRUE
@@ -1900,11 +1900,11 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("Applied Interpretation"),
                 c(
                     paste0(
-                        sprintf(.("%s of %s cases were flagged by at least one influence criterion (Cook's D > %s, leverage > %s, |DFFITS| > %s, or |studentized residual| > %s)."), n_flagged_influence, n, fmt_num(cook_cut, 4), fmt_num(lev_cut, 4), fmt_num(dffits_cut, 4), stud_cut)
+                        jmvcore::format(.("{nFlaggedInfluence} of {value} cases were flagged by at least one influence criterion (Cook's D > {cookCut}, leverage > {levCut}, |DFFITS| > {dffitsCut}, or |studentized residual| > {studCut})."), nFlaggedInfluence = n_flagged_influence, value = n, cookCut = fmt_num(cook_cut, 4), levCut = fmt_num(lev_cut, 4), dffitsCut = fmt_num(dffits_cut, 4), studCut = stud_cut)
                     ),
                     .("These criteria measure different aspects of the same question: how unusual a case is (leverage), how large its residual is (studentized residual), and how much it would change the model's coefficients if removed (Cook's D, DFFITS). A flagged case is not automatically an error."),
                     .("Common error: deleting flagged cases automatically to \"improve\" the model. This can hide real, substantively important observations and produce a model that only fits the well-behaved majority of the data, misrepresenting the population it is meant to describe."),
-                    sprintf(.("Sample-size caveat: the Cook's D cutoff of 4/n used here (n = %s) becomes stricter as the sample shrinks, so in small samples it is common to flag several cases that are not truly problematic. Treat the number of flagged cases as a starting point for inspection, not as a fixed quota to remove."), n),
+                    jmvcore::format(.("Sample-size caveat: the Cook's D cutoff of 4/n used here (n = {value}) becomes stricter as the sample shrinks, so in small samples it is common to flag several cases that are not truly problematic. Treat the number of flagged cases as a starting point for inspection, not as a fixed quota to remove."), value = n),
                     .("For each flagged case, check whether it is a data-entry error, a valid but extreme case, or a signal that the model does not represent all subgroups equally well; compare the model's conclusions with and without the case before deciding.")
                 ),
                 paragraphs = TRUE
@@ -2323,7 +2323,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 eval_transformed_model(
                     log(y_original),
                     paste0("log(", dep, ")"),
-                    sprintf(.("Applicable: %s > 0"), dep),
+                    jmvcore::format(.("Applicable: {dep} > 0"), dep = dep),
                     .("Marked/severe positive skewness")
                 )
             } else {
@@ -2341,7 +2341,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 eval_transformed_model(
                     sqrt(y_original),
                     paste0("sqrt(", dep, ")"),
-                    sprintf(.("Applicable: %s >= 0"), dep),
+                    jmvcore::format(.("Applicable: {dep} >= 0"), dep = dep),
                     .("Mild/moderate positive skewness")
                 )
             } else {
@@ -2359,7 +2359,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 eval_transformed_model(
                     1 / y_original,
                     paste0("1/", dep),
-                    sprintf(.("Applicable: %s != 0"), dep),
+                    jmvcore::format(.("Applicable: {dep} != 0"), dep = dep),
                     .("Very severe positive skewness")
                 )
             } else {
@@ -2605,7 +2605,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 html_block(
                     .("Notes and recommendation"),
                     c(
-                        sprintf(.("Suggested decision: %s"), recommendation),
+                        jmvcore::format(.("Suggested decision: {recommendation}"), recommendation = recommendation),
                         .("Significance codes: * p < .05, ** p < .01, *** p < .001."),
                         .("Statistical symbols are kept in international format: n, R², p, df, VIF.")
                     )

@@ -190,7 +190,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             n_total <- nrow(data)
             n_complete <- nrow(model_data)
             if (n_complete < 3)
-                jmvcore::reject(sprintf(.("Only %s complete case(s) are available; a count model needs more cases than parameters."), n_complete))
+                jmvcore::reject(jmvcore::format(.("Only {nComplete} complete case(s) are available; a count model needs more cases than parameters."), nComplete = n_complete))
 
             y <- model_data[[dep_var]]
             if (is.factor(y))
@@ -211,7 +211,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (!is.null(exposure_var)) {
                 expo <- model_data[[exposure_var]]
                 if (!exposure_log && any(expo <= 0))
-                    jmvcore::reject(sprintf(.("The exposure variable has zero or negative values in %s case(s), and its logarithm is not defined. Correct those values, or choose 'Already on the log scale' if the variable is already a logarithm."), sum(expo <= 0)))
+                    jmvcore::reject(jmvcore::format(.("The exposure variable has zero or negative values in {expo} case(s), and its logarithm is not defined. Correct those values, or choose 'Already on the log scale' if the variable is already a logarithm."), expo = sum(expo <= 0)))
                 model_data[[.al_count_offset_col]] <- if (exposure_log) expo else log(expo)
                 offset_term <- paste0("offset(", .al_count_offset_col, ")")
             }
@@ -226,9 +226,9 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # -----------------------------------------------------------------------------
             fits <- .al_count_fit(formula, model_data)
             if (is.null(fits$pois))
-                jmvcore::reject(sprintf(.("Error fitting the Poisson model: %s"), fits$pois_error))
+                jmvcore::reject(jmvcore::format(.("Error fitting the Poisson model: {poisError}"), poisError = fits$pois_error))
             if (identical(family, "negbin") && is.null(fits$nb))
-                jmvcore::reject(sprintf(.("The negative binomial model could not be fitted (%s). Choose the Poisson model to see the overdispersion checks."), fits$nb_error))
+                jmvcore::reject(jmvcore::format(.("The negative binomial model could not be fitted ({nbError}). Choose the Poisson model to see the overdispersion checks."), nbError = fits$nb_error))
 
             fit <- if (identical(family, "negbin")) fits$nb else fits$pois
             theta <- if (identical(family, "negbin")) fits$nb$theta else NULL
@@ -239,10 +239,10 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Introducción y diseño.
             # -----------------------------------------------------------------------------
             n_zeros <- sum(y == 0)
-            self$results$intro$setContent(sprintf(.("<div style=\"max-width: 7.25in; width: 100%%; box-sizing: border-box;\"><p style=\"font-weight: 700; margin: 0 0 0.10em 0; line-height: 1.25;\">AssumptionsLab</p><p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">Assumption check for count and rate regression</p><p style=\"margin: 0 0 0.25em 0;\"> </p><p style=\"margin: 0 0 0.55em 0; line-height: 1.35;\">Use this analysis when you want to review whether a Poisson or negative binomial regression model has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data.</p><p style=\"margin: 0 0 0.25em 0;\"> </p>%s</div>"), html_block(NULL, c(
-                sprintf(.("<b>Model diagnosed:</b> %s | <b>Exposure (offset):</b> %s"), model_label, if (is.null(exposure_var)) .("none") else .al_html_escape(exposure_var)),
-                sprintf(.("<b>Complete cases:</b> %s | <b>Mean count:</b> %s | <b>Variance:</b> %s | <b>Zeros:</b> %s"), n_complete, fmt_num(mean(y), 2), fmt_num(stats::var(y), 2), n_zeros)
-            ), paragraphs = TRUE, escape = FALSE)))
+            self$results$intro$setContent(paste0("<div style=\"max-width: 7.25in; width: 100%; box-sizing: border-box;\">", "<p style=\"font-weight: 700; margin: 0 0 0.10em 0; line-height: 1.25;\">", "AssumptionsLab", "</p>", "<p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">", .("Assumption check for count and rate regression"), "</p>", "<p style=\"margin: 0 0 0.25em 0;\">", " ", "</p>", "<p style=\"margin: 0 0 0.55em 0; line-height: 1.35;\">", .("Use this analysis when you want to review whether a Poisson or negative binomial regression model has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data."), "</p>", "<p style=\"margin: 0 0 0.25em 0;\">", " ", "</p>", html_block(NULL, c(
+                paste0("<b>", .("Model diagnosed:"), "</b> ", model_label, " | ", "<b>", .("Exposure (offset):"), "</b> ", if (is.null(exposure_var)) .("none") else .al_html_escape(exposure_var)),
+                paste0("<b>", .("Complete cases:"), "</b> ", n_complete, " | ", "<b>", .("Mean count:"), "</b> ", fmt_num(mean(y), 2), " | ", "<b>", .("Variance:"), "</b> ", fmt_num(stats::var(y), 2), " | ", "<b>", .("Zeros:"), "</b> ", n_zeros)
+            ), paragraphs = TRUE, escape = FALSE), "</div>"))
 
             self$results$designGuide$setContent(html_guide(.("Model design"), "designGuide"))
             design_rows <- list(
@@ -253,7 +253,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 list(.("Variance / mean (raw data)"), fmt_num(stats::var(y) / mean(y), 2)),
                 list(.("Zeros"), sprintf("%s (%s%%)", n_zeros, fmt_num(100 * n_zeros / n_complete, 1))),
                 list(.("Maximum count"), as.character(max(y))),
-                list(.("Exposure (offset)"), if (is.null(exposure_var)) .("None") else if (exposure_log) sprintf(.("%s (already on the log scale)"), exposure_var) else sprintf(.("log(%s)"), exposure_var)),
+                list(.("Exposure (offset)"), if (is.null(exposure_var)) .("None") else if (exposure_log) jmvcore::format(.("{exposureVar} (already on the log scale)"), exposureVar = exposure_var) else jmvcore::format(.("log({exposureVar})"), exposureVar = exposure_var)),
                 list(.("Model diagnosed"), model_label)
             )
             for (i in seq_along(design_rows))
@@ -280,7 +280,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             d <- .al_count_dispersion(fits$pois)
             lr <- .al_count_lr_test(fits$pois, fits$nb)
             table <- self$results$dispersion
-            nb_reason <- if (is.null(fits$nb)) sprintf(.("Not computable: the negative binomial model could not be fitted (%s)."), fits$nb_error) else NULL
+            nb_reason <- if (is.null(fits$nb)) jmvcore::format(.("Not computable: the negative binomial model could not be fitted ({nbError})."), nbError = fits$nb_error) else NULL
 
             .al_add_row(table, "pearson", values = list(test = .("Pearson χ² / df (Poisson)"), statistic = d$pearson, df = d$df, ratio = d$pearson_ratio, p = d$pearson_p, pSig = .al_p_sig(d$pearson_p)))
             .al_add_row(table, "deviance", values = list(test = .("Deviance / df (Poisson)"), statistic = d$deviance, df = d$df, ratio = d$deviance_ratio, p = d$deviance_p, pSig = .al_p_sig(d$deviance_p)))
@@ -309,7 +309,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (!is.null(fits$nb)) {
                 .al_add_row(comp, "nb", values = list(model = .("Negative binomial"), logLik = as.numeric(stats::logLik(fits$nb)), k = length(stats::coef(fits$nb)) + 1L, aic = stats::AIC(fits$nb), bic = stats::BIC(fits$nb), theta = fits$nb$theta, alpha = 1 / fits$nb$theta))
                 if (length(fits$nb_warnings) > 0)
-                    comp$addFootnote(rowKey = "nb", col = "theta", note = sprintf(.("glm.nb() reported a convergence warning (%s). This usually means θ is growing without bound because the data show little or no overdispersion."), paste(fits$nb_warnings, collapse = "; ")))
+                    comp$addFootnote(rowKey = "nb", col = "theta", note = jmvcore::format(.("glm.nb() reported a convergence warning ({nbWarnings}). This usually means θ is growing without bound because the data show little or no overdispersion."), nbWarnings = paste(fits$nb_warnings, collapse = "; ")))
             } else {
                 .al_add_row(comp, "nb", values = list(model = .("Negative binomial"), logLik = NA_real_, k = NA_integer_, aic = NA_real_, bic = NA_real_, theta = NA_real_, alpha = NA_real_))
                 comp$addFootnote(rowKey = "nb", col = "logLik", note = nb_reason)
@@ -319,20 +319,20 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             under <- isTRUE(d$df > 0) && isTRUE(stats::pchisq(d$pearson, d$df) < .05)
 
             interp <- c(
-                sprintf(.("Pearson dispersion ratio under the Poisson model: %s (Cameron & Trivedi, 2013; see references). Under the Poisson model it should be close to 1."), fmt_num(d$pearson_ratio, 2)),
+                jmvcore::format(.("Pearson dispersion ratio under the Poisson model: {pearsonRatio} (Cameron & Trivedi, 2013; see references). Under the Poisson model it should be close to 1."), pearsonRatio = fmt_num(d$pearson_ratio, 2)),
                 if (over) {
-                    sprintf(.("The tests indicate overdispersion: the counts vary more than the Poisson model allows (Dean-Lawless p %s; likelihood ratio p %s). With a Poisson model, standard errors would be about %s times too small."), private$.pText(d$dl_p, fmt_num), private$.pText(lr$p, fmt_num), fmt_num(sqrt(max(d$pearson_ratio, 1)), 2))
+                    jmvcore::format(.("The tests indicate overdispersion: the counts vary more than the Poisson model allows (Dean-Lawless p {dlP}; likelihood ratio p {fmtNum}). With a Poisson model, standard errors would be about {pearsonRatio} times too small."), dlP = private$.pText(d$dl_p, fmt_num), fmtNum = private$.pText(lr$p, fmt_num), pearsonRatio = fmt_num(sqrt(max(d$pearson_ratio, 1)), 2))
                 } else if (under) {
                     .("The Pearson ratio is clearly below 1, which suggests underdispersion: the counts vary less than the Poisson model expects. Poisson standard errors are then conservative (too wide); the negative binomial model does not help, because it only allows more variance, not less.")
                 } else {
                     .("There is no clear evidence of overdispersion: the variance of the counts is compatible with the Poisson model.")
                 },
                 if (!is.null(fits$nb))
-                    sprintf(.("The negative binomial model estimates θ = %s (α = 1/θ = %s); AIC is %s for Poisson and %s for the negative binomial."), fmt_num(fits$nb$theta, 3), fmt_num(1 / fits$nb$theta, 3), fmt_num(stats::AIC(fits$pois), 1), fmt_num(stats::AIC(fits$nb), 1)),
+                    jmvcore::format(.("The negative binomial model estimates θ = {theta} (α = 1/θ = {theta2}); AIC is {pois} for Poisson and {nb} for the negative binomial."), theta = fmt_num(fits$nb$theta, 3), theta2 = fmt_num(1 / fits$nb$theta, 3), pois = fmt_num(stats::AIC(fits$pois), 1), nb = fmt_num(stats::AIC(fits$nb), 1)),
                 if (!is.null(d_nb))
-                    sprintf(.("Pearson ratio of the negative binomial model: %s. A value close to 1 means its variance function, μ + μ²/θ, describes the data; a value well above 1 means overdispersion remains even after allowing for it."), fmt_num(d_nb$ratio, 2)),
+                    jmvcore::format(.("Pearson ratio of the negative binomial model: {ratio}. A value close to 1 means its variance function, μ + μ²/θ, describes the data; a value well above 1 means overdispersion remains even after allowing for it."), ratio = fmt_num(d_nb$ratio, 2)),
                 .("Common error: judging overdispersion from the raw variance and mean of the outcome. What matters is the variance conditional on the predictors, which is what the Pearson ratio and the tests measure; predictors can explain part of the raw extra variance."),
-                sprintf(.("Sample-size caveat: with %s cases, the tests can flag a trivial excess of variance in large samples and miss a relevant one in small samples; read the ratio and the mean-variance plot, not only the p-values."), length(fits$pois$y))
+                jmvcore::format(.("Sample-size caveat: with {y} cases, the tests can flag a trivial excess of variance in large samples and miss a relevant one in small samples; read the ratio and the mean-variance plot, not only the p-values."), y = length(fits$pois$y))
             )
             self$results$dispersionInterpretation$setContent(html_block(.("Applied Interpretation"), interp, paragraphs = TRUE))
 
@@ -368,11 +368,11 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             excess_nb <- isTRUE(ratio_nb > 1.15) && isTRUE(z$observed - z$expected_nb >= 5)
 
             interp <- c(
-                sprintf(.("Observed zeros: %s. The Poisson model expects %s and the negative binomial model expects %s."), z$observed, fmt_num(z$expected_pois, 1), fmt_num(z$expected_nb, 1)),
+                jmvcore::format(.("Observed zeros: {observed}. The Poisson model expects {expectedPois} and the negative binomial model expects {expectedNb}."), observed = z$observed, expectedPois = fmt_num(z$expected_pois, 1), expectedNb = fmt_num(z$expected_nb, 1)),
                 if (excess_pois && !excess_nb && !is.na(ratio_nb)) {
                     .("The Poisson model under-predicts the zeros, but the negative binomial model reproduces them: the extra zeros are explained by overdispersion, and a zero-inflated model is usually unnecessary.")
                 } else if (excess_nb) {
-                    sprintf(.("Even the negative binomial model under-predicts the zeros (observed / expected = %s). Consider a zero-inflated or hurdle model, and justify it substantively: is there a group of cases that cannot experience the event at all?"), fmt_num(ratio_nb, 2))
+                    jmvcore::format(.("Even the negative binomial model under-predicts the zeros (observed / expected = {ratioNb}). Consider a zero-inflated or hurdle model, and justify it substantively: is there a group of cases that cannot experience the event at all?"), ratioNb = fmt_num(ratio_nb, 2))
                 } else if (excess_pois) {
                     .("The Poisson model under-predicts the zeros. The negative binomial model could not be fitted, so it is not possible to tell whether the extra zeros come from overdispersion or from a separate process.")
                 } else {
@@ -416,9 +416,9 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             q <- rows$quantile
             interp <- c(
-                sprintf(.("Randomized quantile residuals (Dunn & Smyth, 1996; see references): SD = %s and %s%% of cases beyond ±2, against 1 and about 4.6%% expected under a correct model."), fmt_num(q$sd, 2), fmt_num(q$over2, 1)),
+                jmvcore::format(.("Randomized quantile residuals (Dunn & Smyth, 1996; see references): SD = {sd} and {over2}% of cases beyond ±2, against 1 and about 4.6% expected under a correct model."), sd = fmt_num(q$sd, 2), over2 = fmt_num(q$over2, 1)),
                 if (!is.null(sw)) {
-                    sprintf(.("Shapiro-Wilk test on these residuals: p %s. %s"), private$.pText(sw$p.value, fmt_num), if (sw$p.value < .05) .("They depart from the standard normal distribution, which points to a misspecified distribution (for example, overdispersion or excess zeros) or a misspecified mean.") else .("Compatible with the distribution the model assumes."))
+                    jmvcore::format(.("Shapiro-Wilk test on these residuals: p {pValue}. {pValue2}"), pValue = private$.pText(sw$p.value, fmt_num), pValue2 = if (sw$p.value < .05) .("They depart from the standard normal distribution, which points to a misspecified distribution (for example, overdispersion or excess zeros) or a misspecified mean.") else .("Compatible with the distribution the model assumes."))
                 } else {
                     .("The Shapiro-Wilk test is not computed on these residuals (it needs between 3 and 5000 cases); use the Q-Q plot.")
                 },
@@ -479,7 +479,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("The spline test could not be computed for any numeric predictor; use the partial residual plot.")
             } else {
                 c(
-                    sprintf(.("%s of %s numeric predictor(s) showed a significant departure from linearity on the log scale (spline likelihood ratio test; Harrell, 2015; see references)%s"), n_significant, n_tested, if (length(flagged) > 0) sprintf(.(": %s."), paste(flagged, collapse = ", ")) else "."),
+                    jmvcore::format(.("{nSignificant} of {nTested} numeric predictor(s) showed a significant departure from linearity on the log scale (spline likelihood ratio test; Harrell, 2015; see references){flagged}"), nSignificant = n_significant, nTested = n_tested, flagged = if (length(flagged) > 0) jmvcore::format(.(": {flagged}."), flagged = paste(flagged, collapse = ", ")) else "."),
                     if (identical(family, "poisson") && isTRUE(disp$over))
                         .("With overdispersed data, the Poisson spline test rejects linearity too often, because its likelihood ratio assumes the Poisson variance; check linearity again with the negative binomial model before acting on a significant result."),
                     .("Common error: checking linearity on the raw count scale. The model is linear in log(μ), so a curved scatterplot of the count against the predictor is expected even when the assumption holds; the partial residual plot is the right view."),
@@ -508,7 +508,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             v <- tryCatch(suppressWarnings(car::vif(fit)), error = function(e) e)
             if (inherits(v, "error")) {
                 .al_add_row(table, "mc_fail", values = list(predictor = .("All predictors"), gvif = NA_real_, df = NA_integer_, gvifAdj = NA_real_))
-                table$addFootnote(rowKey = "mc_fail", col = "gvif", note = sprintf(.("Not computable: %s"), conditionMessage(v)))
+                table$addFootnote(rowKey = "mc_fail", col = "gvif", note = jmvcore::format(.("Not computable: {v}"), v = conditionMessage(v)))
                 self$results$multicollinearityInterpretation$setContent(html_block(.("Applied Interpretation"), .("The variance inflation factors could not be computed; this usually means an exact linear dependency among predictors (an aliased coefficient)."), paragraphs = TRUE))
                 return(NA_real_)
             }
@@ -523,7 +523,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             max_adj <- max(v[, 3], na.rm = TRUE)
             worst <- .al_strip_qname(rownames(v)[which.max(v[, 3])])
             self$results$multicollinearityInterpretation$setContent(html_block(.("Applied Interpretation"), c(
-                sprintf(.("Largest adjusted GVIF: %s (%s), equivalent to a VIF of %s (Fox & Monette, 1992; see references)."), fmt_num(max_adj, 2), worst, fmt_num(max_adj^2, 2)),
+                jmvcore::format(.("Largest adjusted GVIF: {maxAdj} ({worst}), equivalent to a VIF of {maxAdj2} (Fox & Monette, 1992; see references)."), maxAdj = fmt_num(max_adj, 2), worst = worst, maxAdj2 = fmt_num(max_adj^2, 2)),
                 if (max_adj^2 >= 5) .("There is relevant collinearity: the rate ratios of the predictors involved are unstable and their intervals wide. Consider combining or removing redundant predictors.") else .("Collinearity is low; it does not compromise the interpretation of individual rate ratios.")
             ), paragraphs = TRUE))
 
@@ -556,13 +556,13 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             }
             for (i in shown)
                 .al_add_row(table, paste0("case_", i), values = list(case = i, cooksD = .al_clean_num(cooks_d[i]), leverage = .al_clean_num(leverage[i]), stdResid = .al_clean_num(std_resid[i])))
-            table$setNote("cutoffs", sprintf(.("Cases flagged by Cook's D > 4/n = %s or leverage > 2p/n = %s; at most 30 are listed, ordered by Cook's D. Case numbers refer to the complete cases."), fmt_num(cook_cut, 4), fmt_num(lev_cut, 4)))
+            table$setNote("cutoffs", jmvcore::format(.("Cases flagged by Cook's D > 4/n = {cookCut} or leverage > 2p/n = {levCut}; at most 30 are listed, ordered by Cook's D. Case numbers refer to the complete cases."), cookCut = fmt_num(cook_cut, 4), levCut = fmt_num(lev_cut, 4)))
 
             pct <- 100 * n_influential / n_complete
             max_idx <- which.max(cooks_d)
             self$results$influenceInterpretation$setContent(html_block(.("Applied Interpretation"), c(
-                sprintf(.("%s of %s cases (%s%%) exceed the Cook's D or leverage cutoffs used here (Pregibon, 1981; see references)."), n_influential, n_complete, fmt_num(pct, 1)),
-                if (length(max_idx) == 1) sprintf(.("The most influential case is case %s, with Cook's D = %s and an observed count of %s against a fitted %s."), max_idx, fmt_num(cooks_d[max_idx], 3), fit$y[max_idx], fmt_num(stats::fitted(fit)[max_idx], 2)),
+                jmvcore::format(.("{nInfluential} of {nComplete} cases ({pct}%) exceed the Cook's D or leverage cutoffs used here (Pregibon, 1981; see references)."), nInfluential = n_influential, nComplete = n_complete, pct = fmt_num(pct, 1)),
+                if (length(max_idx) == 1) jmvcore::format(.("The most influential case is case {maxIdx}, with Cook's D = {cooksD} and an observed count of {maxIdx2} against a fitted {fit}."), maxIdx = max_idx, cooksD = fmt_num(cooks_d[max_idx], 3), maxIdx2 = fit$y[max_idx], fit = fmt_num(stats::fitted(fit)[max_idx], 2)),
                 .("Common error: removing every flagged case automatically. With cutoffs this permissive some flags are expected even in well-behaved data; treat them as a shortlist to inspect, and if you refit without a case, report both models.")
             ), paragraphs = TRUE))
 
@@ -600,12 +600,12 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             interp <- c(
                 if (length(p_slopes) > 0 && any(!is.na(p_slopes))) {
                     k <- names(p_slopes)[which.min(p_slopes)]
-                    sprintf(.("Strongest association: %s, IRR = %s (p %s)."), .al_strip_qname(k), fmt_num(exp(coefs[k]), 2), private$.pText(p_slopes[k], fmt_num))
+                    jmvcore::format(.("Strongest association: {k}, IRR = {coefs} (p {pSlopes})."), k = .al_strip_qname(k), coefs = fmt_num(exp(coefs[k]), 2), pSlopes = private$.pText(p_slopes[k], fmt_num))
                 } else {
                     .("The model has no predictors, so only the baseline count is estimated.")
                 },
                 if (!is.null(exposure_var))
-                    sprintf(.("Because %s enters as an offset, each IRR compares rates per unit of exposure, not raw counts."), exposure_var),
+                    jmvcore::format(.("Because {exposureVar} enters as an offset, each IRR compares rates per unit of exposure, not raw counts."), exposureVar = exposure_var),
                 if (identical(family, "poisson") && isTRUE(disp$over))
                     .("Caution: the data are overdispersed and these intervals come from the Poisson model, so they are too narrow and the p-values too small. Prefer the negative binomial model before reporting them.")
                 else
@@ -635,7 +635,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (isTRUE(zeros$excess_nb))
                 decisions <- c(decisions, .("There are more zeros than the negative binomial model expects; consider a zero-inflated or hurdle model, with a substantive justification."))
             if (lin$n_significant > 0)
-                decisions <- c(decisions, sprintf(.("At least one numeric predictor is not linear on the log scale (%s); consider a spline, a polynomial or a transformation."), paste(lin$flagged, collapse = ", ")))
+                decisions <- c(decisions, jmvcore::format(.("At least one numeric predictor is not linear on the log scale ({flagged}); consider a spline, a polynomial or a transformation."), flagged = paste(lin$flagged, collapse = ", ")))
             if (!is.na(max_gvif) && max_gvif^2 >= 5)
                 decisions <- c(decisions, .("There is relevant multicollinearity; review redundant predictors before interpreting individual rate ratios."))
             if (infl$n_influential > 0 && infl$pct >= 10)
@@ -644,9 +644,9 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 decisions <- .("No diagnostic points to a serious problem; the model can be interpreted, reporting the diagnostics.")
 
             self$results$notes$setContent(html_block(.("Notes and recommendation"), c(
-                sprintf(.("Suggested decision: %s"), decisions[1]),
+                jmvcore::format(.("Suggested decision: {decisions}"), decisions = decisions[1]),
                 if (length(decisions) > 1) decisions[-1],
-                sprintf(.("Model fitted with %s cases."), n_complete)
+                jmvcore::format(.("Model fitted with {nComplete} cases."), nComplete = n_complete)
             ), paragraphs = TRUE))
 
             invisible(NULL)

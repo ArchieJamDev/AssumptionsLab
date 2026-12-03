@@ -360,7 +360,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 if (n == 1) {
                     frag <- templ$single[[tiers[1]]]
                     if (is.null(frag)) return(NULL)
-                    return(sprintf(frag, tests[1]))
+                    return(jmvcore::format(frag, test = tests[1]))
                 }
 
                 # Some domains (currently: cointegration/johansen) never produce a
@@ -383,16 +383,16 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
                 if (all(tiers == "none")) {
                     if (is.null(templ$all_none)) return(NULL)
-                    sprintf(templ$all_none, n)
+                    jmvcore::format(templ$all_none, n = n)
                 } else if (!any(tiers == "none")) {
                     if (is.null(templ$all_deviant)) return(NULL)
-                    sprintf(templ$all_deviant, n)
+                    jmvcore::format(templ$all_deviant, n = n)
                 } else {
                     if (is.null(templ$mixed)) return(NULL)
                     dissenting <- tests[tiers != "none"]
                     n_agree <- sum(tiers == "none")
                     verb <- if (length(dissenting) == 1) .("does") else .("do")
-                    sprintf(templ$mixed, n_agree, n, paste(dissenting, collapse = ", "), verb)
+                    jmvcore::format(templ$mixed, nAgree = n_agree, n = n, dissenting = paste(dissenting, collapse = ", "), verb = verb)
                 }
             }
 
@@ -466,9 +466,9 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 if (show_action && !is.null(action_key)) {
                     action_entry <- if (!is.null(model_actions)) model_actions[[action_key]] else NULL
                     connector <- switch(cl$tier,
-                        clear = .("It is recommended to "),
-                        moderate = .("It may be worth considering "),
-                        .("It may be advisable to consider ")
+                        clear = .("It is recommended to {suggestion}"),
+                        moderate = .("It may be worth considering {suggestion}"),
+                        .("It may be advisable to consider {suggestion}")
                     )
                     if (is.null(action_entry)) {
                         action_text <- .("No specific recommendation is registered for this diagnostic.")
@@ -477,7 +477,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         sugg <- action_entry$suggestion
                         action_text <- paste0(
                             if (!is.null(just) && nzchar(just)) paste0(just, " ") else "",
-                            connector, sugg
+                            jmvcore::format(connector, suggestion = sugg)
                         )
                     } else {
                         # Backward-compatible fallback for any action entry still stored
@@ -628,14 +628,14 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 }
 
                 if (n_complete < n_total) {
-                    push_note(sprintf(.("%s row(s) with missing data were excluded (%s of %s used)."), n_total - n_complete, n_complete, n_total))
+                    push_note(jmvcore::format(.("{nTotal} row(s) with missing data were excluded ({nComplete} of {nTotal2} used)."), nTotal = n_total - n_complete, nComplete = n_complete, nTotal2 = n_total))
                 }
 
                 min_obs <- if (needs_multivariate) 30 else 20
 
                 if (n_complete < min_obs) {
 
-                    push_note(sprintf(.("Too few complete observations (%s) to run this model's diagnostics reliably; at least %s are recommended."), n_complete, min_obs))
+                    push_note(jmvcore::format(.("Too few complete observations ({nComplete}) to run this model's diagnostics reliably; at least {minObs} are recommended."), nComplete = n_complete, minObs = min_obs))
 
                 } else {
 
@@ -655,7 +655,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     })
 
                     if (!is.null(diag_result)) {
-                        push_note(sprintf(.("The diagnostic battery could not complete: %s"), diag_result))
+                        push_note(jmvcore::format(.("The diagnostic battery could not complete: {diagResult}"), diagResult = diag_result))
                     }
                 }
 
@@ -994,7 +994,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                               lb_s$statistic, lb_s$p.value, "low_bad", "ljungBoxSeasonal")
                 } else {
                     push_diag(.("Ljung-Box at seasonal lags"), NA, NA,
-                              "low_bad", "ljungBoxSeasonal", footnote = sprintf(.("Could not be computed with %s residuals at the seasonal lag order (%s)."), n, lb_lag_s))
+                              "low_bad", "ljungBoxSeasonal", footnote = jmvcore::format(.("Could not be computed with {value} residuals at the seasonal lag order ({lbLagS})."), value = n, lbLagS = lb_lag_s))
                 }
             }
 
@@ -1101,7 +1101,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             x <- x[is.finite(x)]
             n <- length(x)
             if (n < 8) {
-                return(sprintf(.("the series has only %s usable observations (fewer than the ~8 these tests need)"), n))
+                return(jmvcore::format(.("the series has only {value} usable observations (fewer than the ~8 these tests need)"), value = n))
             }
             sd_x <- stats::sd(x, na.rm = TRUE)
             if (!is.finite(sd_x) || sd_x == 0) {
@@ -1157,9 +1157,9 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     return(invisible(NULL))
                 }
                 fnote <- if (!is.null(reason))
-                    sprintf(.("%s could not be computed because %s."), label_txt, reason)
+                    jmvcore::format(.("{labelTxt} could not be computed because {reason}."), labelTxt = label_txt, reason = reason)
                 else
-                    sprintf(.("%s could not be computed for this series."), label_txt)
+                    jmvcore::format(.("{labelTxt} could not be computed for this series."), labelTxt = label_txt)
                 push_diag(label_txt, NA, NA, direction, "stationarity", footnote = fnote)
             }
 
@@ -1196,7 +1196,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             sd_resid <- stats::sd(resid, na.rm = TRUE)
             no_variation <- !is.finite(sd_resid) || sd_resid == 0
 
-            lb_reason <- if (n <= lb_lag) sprintf(.("there are only %s residuals for the chosen lag order (%s)"), n, lb_lag) else if (no_variation) .("the residuals have no variation") else NULL
+            lb_reason <- if (n <= lb_lag) jmvcore::format(.("there are only {value} residuals for the chosen lag order ({lbLag})"), value = n, lbLag = lb_lag) else if (no_variation) .("the residuals have no variation") else NULL
 
             lb <- tryCatch(
                 stats::Box.test(resid, lag = lb_lag, type = "Ljung-Box", fitdf = min(n_params, lb_lag - 1)),
@@ -1213,7 +1213,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           lb$statistic, lb$p.value, "low_bad", "ljungBox")
             } else {
                 fnote <- if (!is.null(lb_reason))
-                    sprintf(.("Ljung-Box could not be computed because %s."), lb_reason)
+                    jmvcore::format(.("Ljung-Box could not be computed because {lbReason}."), lbReason = lb_reason)
                 else
                     .("Ljung-Box could not be computed for these residuals.")
                 push_diag(.("Ljung-Box (residuals)"), NA, NA, "low_bad", "ljungBox", footnote = fnote)
@@ -1236,7 +1236,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           jb$statistic, jb$p.value, "low_bad", "jarqueBera")
             } else {
                 fnote <- if (!is.null(jb_reason))
-                    sprintf(.("Jarque-Bera could not be computed because %s."), jb_reason)
+                    jmvcore::format(.("Jarque-Bera could not be computed because {jbReason}."), jbReason = jb_reason)
                 else
                     .("Jarque-Bera could not be computed for these residuals.")
                 push_diag(.("Jarque-Bera (residuals)"), NA, NA, "low_bad", "jarqueBera", footnote = fnote)
@@ -1513,7 +1513,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                               lb$statistic, lb$p.value, "low_bad", "ljungBox")
                 } else {
                     push_diag(.("Ljung-Box (standardized residuals)"), NA, NA,
-                              "low_bad", "ljungBox", footnote = sprintf(.("Could not be computed with %s standardized residuals at this lag order (%s)."), length(std_resid), lb_lag))
+                              "low_bad", "ljungBox", footnote = jmvcore::format(.("Could not be computed with {stdResid} standardized residuals at this lag order ({lbLag})."), stdResid = length(std_resid), lbLag = lb_lag))
                 }
 
                 arch_post <- arch_lm_test(std_resid, lags = min(12, max(4, floor(n / 10))))

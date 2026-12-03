@@ -519,8 +519,8 @@
         return(NULL)
 
     switch(info$reason,
-        n_too_small = sprintf(.("Could not be computed - fewer than %s valid observations."), info$min_n),
-        n_too_large = sprintf(.("Could not be computed - more than %s observations (outside this test's valid range)."), info$min_n),
+        n_too_small = jmvcore::format(.("Could not be computed - fewer than {minN} valid observations."), minN = info$min_n),
+        n_too_large = jmvcore::format(.("Could not be computed - more than {minN} observations (outside this test's valid range)."), minN = info$min_n),
         no_variation = .("Could not be computed - the data have no variation (they are constant)."),
         .("Could not be computed for this data.")
     )
@@ -947,7 +947,7 @@
     . <- lang$tr
     floor_p <- 1 / (B + 1)
     floor_p_str <- sub("^0", "", sprintf("%.3f", floor_p))
-    sprintf(.("Method: dCor and CE p-values are obtained by permutation (B = %d permutations, seed = %d). The minimum achievable p at this resolution is %s; a p equal to this value should be read as p ≤ %s (Monte Carlo), not as an exact value."), B, seed, floor_p_str, floor_p_str)
+    jmvcore::format(.("Method: dCor and CE p-values are obtained by permutation (B = {B} permutations, seed = {seed}). The minimum achievable p at this resolution is {floorPStr}; a p equal to this value should be read as p ≤ {floorPStr} (Monte Carlo), not as an exact value."), B = sprintf("%d", B), seed = sprintf("%d", seed), floorPStr = floor_p_str, floorPStr = floor_p_str)
 }
 
 # -----------------------------------------------------------------------------

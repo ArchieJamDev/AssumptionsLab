@@ -280,7 +280,7 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             })
 
             if (is.null(model)) {
-                jmvcore::reject(sprintf(.("Error fitting the model: %s"), model_error))
+                jmvcore::reject(jmvcore::format(.("Error fitting the model: {modelError}"), modelError = model_error))
             }
 
             model_summary <- summary(model)
@@ -290,11 +290,11 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # Report introduction.
             # ES: Introducción del informe.
             # -----------------------------------------------------------------------------
-            self$results$intro$setContent(sprintf(.("<div style=\"max-width: 7.25in; width: 100%%; box-sizing: border-box;\"><p style=\"font-weight: 700; margin: 0 0 0.10em 0; line-height: 1.25;\">AssumptionsLab</p><p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">Assumption check for logistic regression</p><p style=\"margin: 0 0 0.25em 0;\"> </p><p style=\"margin: 0 0 0.55em 0; line-height: 1.35;\">Use this analysis when you want to review whether a logistic regression model has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data.</p><p style=\"margin: 0 0 0.25em 0;\"> </p>%s</div>"), html_block(NULL, c(
-                sprintf(.("<b>Reference level (0):</b> %s | <b>Event (1):</b> %s"), html_escape(reference_label), html_escape(event_label)),
-                sprintf(.("<b>Complete cases:</b> %s | <b>Events:</b> %s | <b>Non-events:</b> %s"), n_complete, n_events, n_non_events),
-                sprintf(.("<b>EPV (least-frequent category):</b> %s"), fmt_num(epv, 1))
-            ), paragraphs = TRUE, escape = FALSE)))
+            self$results$intro$setContent(paste0("<div style=\"max-width: 7.25in; width: 100%; box-sizing: border-box;\">", "<p style=\"font-weight: 700; margin: 0 0 0.10em 0; line-height: 1.25;\">", "AssumptionsLab", "</p>", "<p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">", .("Assumption check for logistic regression"), "</p>", "<p style=\"margin: 0 0 0.25em 0;\">", " ", "</p>", "<p style=\"margin: 0 0 0.55em 0; line-height: 1.35;\">", .("Use this analysis when you want to review whether a logistic regression model has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data."), "</p>", "<p style=\"margin: 0 0 0.25em 0;\">", " ", "</p>", html_block(NULL, c(
+                paste0("<b>", .("Reference level (0):"), "</b> ", html_escape(reference_label), " | ", "<b>", .("Event (1):"), "</b> ", html_escape(event_label)),
+                paste0("<b>", .("Complete cases:"), "</b> ", n_complete, " | ", "<b>", .("Events:"), "</b> ", n_events, " | ", "<b>", .("Non-events:"), "</b> ", n_non_events),
+                paste0("<b>", .("EPV (least-frequent category):"), "</b> ", fmt_num(epv, 1))
+            ), paragraphs = TRUE, escape = FALSE), "</div>"))
 
             # -----------------------------------------------------------------------------
             # Model design.
@@ -371,9 +371,9 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("Applied Interpretation"),
                 if (n_separations > 0) {
                     c(
-                        sprintf(.("%s of %s predictor(s) show coefficients and standard errors consistent with complete or quasi-complete separation. Estimates for these predictors are not reliable and should not be interpreted at face value."), n_separations, n_predictors),
+                        jmvcore::format(.("{nSeparations} of {nPredictors} predictor(s) show coefficients and standard errors consistent with complete or quasi-complete separation. Estimates for these predictors are not reliable and should not be interpreted at face value."), nSeparations = n_separations, nPredictors = n_predictors),
                         .("Common error: reporting the odds ratio for a separated predictor as if it were a normal, stable estimate; a coefficient of, say, 8 with a standard error of 4 does not mean a huge, precise effect - it means the algorithm could not find a finite solution."),
-                        sprintf(.("Sample-size context: with %s events and %s non-events, small or unevenly split subgroups within a predictor are the most common cause of this pattern."), n_events, n_non_events),
+                        jmvcore::format(.("Sample-size context: with {nEvents} events and {nNonEvents} non-events, small or unevenly split subgroups within a predictor are the most common cause of this pattern."), nEvents = n_events, nNonEvents = n_non_events),
                         .("Consider Firth's (1993; see references) penalized logistic regression, which corrects the maximum-likelihood bias and yields finite estimates under separation, or combine rare categories before trusting these coefficients.")
                     )
                 } else {
@@ -491,18 +491,18 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             } else {
                 linearity_interp <- c(
                     paste0(
-                        sprintf(.("%s of %s numeric predictor(s) showed a significant Box-Tidwell interaction (Box & Tidwell, 1962; see references), suggesting the relationship with the logit may not be linear for those predictors."), bt_significant, bt_tested)
+                        jmvcore::format(.("{btSignificant} of {btTested} numeric predictor(s) showed a significant Box-Tidwell interaction (Box & Tidwell, 1962; see references), suggesting the relationship with the logit may not be linear for those predictors."), btSignificant = bt_significant, btTested = bt_tested)
                     ),
                     .("Common error: applying this check to categorical predictors, or concluding non-linearity from the raw scatterplot of the outcome against the predictor. Linearity in the logit is only meaningful for numeric predictors and is properly assessed with the interaction test or the \"Empirical Logit vs Predictor\" chart, not with the raw 0/1 scatter."),
-                    sprintf(.("Sample-size caveat: with %s complete cases, the Box-Tidwell interaction term has less power to detect real curvature than the main effects do; a non-significant result here is weaker evidence of linearity than a non-significant result would be with a much larger sample."), n_complete),
+                    jmvcore::format(.("Sample-size caveat: with {nComplete} complete cases, the Box-Tidwell interaction term has less power to detect real curvature than the main effects do; a non-significant result here is weaker evidence of linearity than a non-significant result would be with a much larger sample."), nComplete = n_complete),
                     .("If non-linearity is confirmed, consider adding a quadratic or spline term for that predictor, or categorizing it into clinically or theoretically meaningful groups.")
                 )
             }
 
             if (length(bt_skipped) > 0) {
-                linearity_interp <- c(linearity_interp, paste0(
-                    .("Not tested (non-positive or non-numeric values): "),
-                    paste(bt_skipped, collapse = ", ")
+                linearity_interp <- c(linearity_interp, jmvcore::format(
+                    .("Not tested (non-positive or non-numeric values): {predictors}"),
+                    predictors = paste(bt_skipped, collapse = ", ")
                 ))
             }
 
@@ -577,13 +577,13 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$goodnessOfFitInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 c(
-                    sprintf(.("Deviance / df ratio: %s. Values well above 1 suggest overdispersion or poor fit, though this ratio is only a rough signal."), fmt_num(deviance_val / deviance_df, 2)),
+                    jmvcore::format(.("Deviance / df ratio: {devianceVal}. Values well above 1 suggest overdispersion or poor fit, though this ratio is only a rough signal."), devianceVal = fmt_num(deviance_val / deviance_df, 2)),
                     .("Caveat: the residual-deviance chi-square approximation is only strictly valid when data are grouped (repeated covariate patterns); with individual-level data, as here, it is an approximate reference, not a precise test."),
                     if (!is.null(hl_test)) {
                         hl_p_str <- if (hl_test$p.value < .001) "< .001" else paste0("= ", fmt_num(hl_test$p.value, 3))
-                        sprintf(.("Hosmer-Lemeshow (1980; see references): p %s. %s"), hl_p_str, if (hl_test$p.value >= .05) .("Compatible with adequate fit across probability groups.") else .("Suggests the model does not fit well in some probability range; review the \"Calibration by Probability Decile\" chart."))
+                        jmvcore::format(.("Hosmer-Lemeshow (1980; see references): p {hlPStr}. {pValue}"), hlPStr = hl_p_str, pValue = if (hl_test$p.value >= .05) .("Compatible with adequate fit across probability groups.") else .("Suggests the model does not fit well in some probability range; review the \"Calibration by Probability Decile\" chart."))
                     } else {
-                        sprintf(.("Hosmer-Lemeshow: %s"), hl_reason)
+                        jmvcore::format(.("Hosmer-Lemeshow: {hlReason}"), hlReason = hl_reason)
                     },
                     .("Common error: treating a non-significant Hosmer-Lemeshow test as proof the model fits well. The test loses power with very large samples and its result depends on the number of groups chosen (commonly 10); always read it together with the calibration plot rather than in isolation.")
                 ),
@@ -642,15 +642,15 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     auc_ci_hi <- min(1, auc_val + 1.96 * auc_se)
 
                     c(
-                        sprintf(.("AUC = %s (approx. 95%% CI %s-%s; Hanley & McNeil, 1982; see references). %s"), fmt_num(auc_val, 3), fmt_num(auc_ci_lo, 3), fmt_num(auc_ci_hi, 3), if (auc_val >= .8) .("Good discrimination between events and non-events.") else if (auc_val >= .7) .("Acceptable discrimination.") else if (auc_val >= .6) .("Weak discrimination; interpret with caution.") else .("Discrimination close to chance level.")),
+                        jmvcore::format(.("AUC = {aucVal} (approx. 95% CI {aucCiLo}-{aucCiHi}; Hanley & McNeil, 1982; see references). {aucVal2}"), aucVal = fmt_num(auc_val, 3), aucCiLo = fmt_num(auc_ci_lo, 3), aucCiHi = fmt_num(auc_ci_hi, 3), aucVal2 = if (auc_val >= .8) .("Good discrimination between events and non-events.") else if (auc_val >= .7) .("Acceptable discrimination.") else if (auc_val >= .6) .("Weak discrimination; interpret with caution.") else .("Discrimination close to chance level.")),
                         if (auc_val < .5) {
-                            sprintf(.("An AUC below .50 means the predicted probability ranking runs opposite to the event category as coded; reversing the classification rule would give an equivalent discrimination of approximately %s, still close to chance."), fmt_num(1 - auc_val, 3))
+                            jmvcore::format(.("An AUC below .50 means the predicted probability ranking runs opposite to the event category as coded; reversing the classification rule would give an equivalent discrimination of approximately {aucVal}, still close to chance."), aucVal = fmt_num(1 - auc_val, 3))
                         },
                         .("Common error: treating AUC as evidence of good calibration, or as a measure of overall model accuracy. A model can discriminate well and still produce poorly calibrated probabilities; use the \"Calibration by Probability Decile\" chart to check that separately."),
-                        sprintf(.("Sample-size caveat: with only %s events and %s non-events, the AUC confidence interval reported in the Discrimination table reflects real sampling uncertainty in this estimate, not just a point value."), n_events, n_non_events)
+                        jmvcore::format(.("Sample-size caveat: with only {nEvents} events and {nNonEvents} non-events, the AUC confidence interval reported in the Discrimination table reflects real sampling uncertainty in this estimate, not just a point value."), nEvents = n_events, nNonEvents = n_non_events)
                     )
                 } else {
-                    sprintf(.("AUC: %s"), auc_reason)
+                    jmvcore::format(.("AUC: {aucReason}"), aucReason = auc_reason)
                 },
                 paragraphs = TRUE
             ))
@@ -740,13 +740,13 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("Applied Interpretation"),
                 if (!is.na(max_vif)) {
                     c(
-                        sprintf(.("Maximum VIF: %s (predictor: %s). Values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (Marquardt, 1970; see references)."), fmt_num(max_vif, 2), max_vif_name),
-                        sprintf(.("In practical terms, a VIF of %s%s"), fmt_num(max_vif, 2), sprintf(.(" means that predictor's standard error is about %s times larger than it would be without collinearity - which widens its confidence interval and odds-ratio range accordingly."), fmt_num(sqrt(max_vif), 2))),
+                        jmvcore::format(.("Maximum VIF: {maxVif} (predictor: {maxVifName}). Values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (Marquardt, 1970; see references)."), maxVif = fmt_num(max_vif, 2), maxVifName = max_vif_name),
+                        jmvcore::format(.("In practical terms, a VIF of {maxVif} means that predictor's standard error is about {sqrtVif} times larger than it would be without collinearity - which widens its confidence interval and odds-ratio range accordingly."), maxVif = fmt_num(max_vif, 2), sqrtVif = fmt_num(sqrt(max_vif), 2)),
                         if (!is.na(max_ci))
-                            sprintf(.("Condition index (whole design matrix): %s. Values above 15 raise a moderate concern and above 30 a severe one, complementing VIF by diagnosing collinearity across the whole matrix at once."), fmt_num(max_ci, 2))
+                            jmvcore::format(.("Condition index (whole design matrix): {maxCi}. Values above 15 raise a moderate concern and above 30 a severe one, complementing VIF by diagnosing collinearity across the whole matrix at once."), maxCi = fmt_num(max_ci, 2))
                         else "",
                         .("Common error: assuming a high VIF means the predictor should be removed. The model may still predict and discriminate well overall; the issue is isolating that predictor's individual effect from the others, not the model's usefulness as a whole."),
-                        sprintf(.("Sample-size caveat: this threshold is a convention, not a statistical law. With %s complete cases here, even moderate collinearity can make coefficients noticeably unstable; with much larger samples a similar VIF is usually more tolerable."), n_complete)
+                        jmvcore::format(.("Sample-size caveat: this threshold is a convention, not a statistical law. With {nComplete} complete cases here, even moderate collinearity can make coefficients noticeably unstable; with much larger samples a similar VIF is usually more tolerable."), nComplete = n_complete)
                     )
                 } else if (n_predictors <= 1) {
                     .("Multicollinearity requires at least two predictors; it does not apply here.")
@@ -866,7 +866,7 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
                 self$results$correlationMatrixNote$setContent(html_block(NULL,
                     c(
-                        sprintf(.("%s * p < .05, ** p < .01, *** p < .001 (dependent variable coded 0/1: point-biserial correlation)."), sprintf("N = %d.", n_complete)),
+                        jmvcore::format(.("{nComplete} * p < .05, ** p < .01, *** p < .001 (dependent variable coded 0/1: point-biserial correlation)."), nComplete = sprintf("N = %d.", n_complete)),
                         .al_dcor_na_note(lang)
                     ),
                     paragraphs = FALSE
@@ -911,13 +911,13 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     if (k < 2)
                         .("Not applicable: fewer than two numeric model variables.")
                     else
-                        sprintf(.("No pair shows a Pearson/dCor gap greater than %.2f; there is no indication of unmodeled non-linear association among the model's numeric variables."), gapThreshold),
+                        jmvcore::format(.("No pair shows a Pearson/dCor gap greater than {gapThreshold}; there is no indication of unmodeled non-linear association among the model's numeric variables."), gapThreshold = sprintf("%.2f", gapThreshold)),
                     paragraphs = FALSE
                 ))
             } else {
                 self$results$correlationComparisonInterpretation$setContent(html_block(
                     .("Applied Interpretation"),
-                    sprintf(.("%d pair(s) show a Pearson/dCor gap greater than %.2f: %s. Inspect a scatterplot of each flagged pair (recall the dependent variable is binary, so its correlations are point-biserial)."), length(flaggedPairs), gapThreshold, paste(flaggedPairs, collapse = ", ")),
+                    jmvcore::format(.("{flaggedPairs} pair(s) show a Pearson/dCor gap greater than {gapThreshold}: {flaggedPairs2}. Inspect a scatterplot of each flagged pair (recall the dependent variable is binary, so its correlations are point-biserial)."), flaggedPairs = sprintf("%d", length(flaggedPairs)), gapThreshold = sprintf("%.2f", gapThreshold), flaggedPairs2 = paste(flaggedPairs, collapse = ", ")),
                     paragraphs = FALSE
                 ))
             }
@@ -981,9 +981,9 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("Applied Interpretation"),
                 c(
                     paste0(
-                        sprintf(.("%s of %s cases (%s%%) exceed the Cook's D or leverage cutoffs used here (Pregibon, 1981; see references)."), n_influential, n_complete, fmt_num(pct_influential, 1))
+                        jmvcore::format(.("{nInfluential} of {nComplete} cases ({pctInfluential}%) exceed the Cook's D or leverage cutoffs used here (Pregibon, 1981; see references)."), nInfluential = n_influential, nComplete = n_complete, pctInfluential = fmt_num(pct_influential, 1))
                     ),
-                    sprintf(.("The single most influential observation is case %s%s"), max_cooks_idx, sprintf(.(", with Cook's D = %s."), fmt_num(max_cooks_val, 3))),
+                    jmvcore::format(.("The single most influential observation is case {maxCooksIdx}, with Cook's D = {maxCooksVal}."), maxCooksIdx = max_cooks_idx, maxCooksVal = fmt_num(max_cooks_val, 3)),
                     .("Common error: removing every flagged case automatically to 'clean' the model. With cutoffs this permissive, some flags are expected even in well-behaved data; treat this as a shortlist to inspect, not a deletion list."),
                     .("An influential case should not be removed automatically; review whether it is a recording error, a valid but extreme case, or a sign the model does not represent all subgroups well. If you do remove or refit without a case, report both versions of the model.")
                 ),
@@ -1068,16 +1068,17 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         # desalineamiento silencioso para un índice de predictor más
                         # fuerte que exceda el propio número de filas de coef_table.
                         strongest_p <- p_values_by_name[strongest_idx]
-                        paste0(
-                            .("Strongest association: "), strip_qname(names(ors)[strongest_idx]),
-                            sprintf(.(", OR = %s (p %s)."), fmt_num(ors[strongest_idx], 2), if (!is.na(strongest_p) && strongest_p < .001) "< .001" else paste0("= ", fmt_num(strongest_p, 3)))
+                        jmvcore::format(
+                            .("Strongest association: {predictor}, OR = {ors} (p {strongestP})."),
+                            predictor = strip_qname(names(ors)[strongest_idx]),
+                            ors = fmt_num(ors[strongest_idx], 2), strongestP = if (!is.na(strongest_p) && strongest_p < .001) "< .001" else paste0("= ", fmt_num(strongest_p, 3))
                         )
                     } else {
                         .("No predictor reached conventional significance in this model.")
                     },
                     .("Read the confidence interval, not only the point estimate: if it includes 1, the effect is not statistically distinguishable from no association."),
                     paste0(
-                        sprintf(.("Common error: interpreting the OR as a relative risk. They coincide only when the event is rare; here the event prevalence is %s%%, so with common events like this the OR systematically overstates the real relative effect (Zhang & Yu, 1998; see references)."), fmt_num(event_prevalence, 1))
+                        jmvcore::format(.("Common error: interpreting the OR as a relative risk. They coincide only when the event is rare; here the event prevalence is {eventPrevalence}%, so with common events like this the OR systematically overstates the real relative effect (Zhang & Yu, 1998; see references)."), eventPrevalence = fmt_num(event_prevalence, 1))
                     ),
                     .("For audiences unfamiliar with odds ratios, consider also reporting predicted probabilities at representative predictor values, which are easier to communicate than the OR itself.")
                 ),
@@ -1121,9 +1122,9 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$notes$setContent(html_block(
                 .("Notes and recommendation"),
                 c(
-                    sprintf(.("Suggested decision: %s"), recommendation),
-                    sprintf(.("Model fitted with %s cases."), n_complete),
-                    sprintf(.("EPV (least-frequent category): %s - %s"), fmt_num(epv, 1), epv_note)
+                    jmvcore::format(.("Suggested decision: {recommendation}"), recommendation = recommendation),
+                    jmvcore::format(.("Model fitted with {nComplete} cases."), nComplete = n_complete),
+                    jmvcore::format(.("EPV (least-frequent category): {epv} - {epvNote}"), epv = fmt_num(epv, 1), epvNote = epv_note)
                 ),
                 paragraphs = TRUE
             ))

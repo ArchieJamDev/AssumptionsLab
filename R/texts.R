@@ -737,101 +737,101 @@
         reading = list(
             stationarity = list(
                 single = list(
-                    none = .("The %s test finds no evidence of a unit root/non-stationarity in the series, supporting treating it as stationary."),
-                    moderate = .("The %s test offers moderate evidence of non-stationarity in the series."),
-                    clear = .("The %s test offers clear evidence of non-stationarity in the series."),
-                    info = .("The %s test is reported for informational purposes."),
-                    na = .("The %s test could not be computed for this run.")
+                    none = .("The {test} test finds no evidence of a unit root/non-stationarity in the series, supporting treating it as stationary."),
+                    moderate = .("The {test} test offers moderate evidence of non-stationarity in the series."),
+                    clear = .("The {test} test offers clear evidence of non-stationarity in the series."),
+                    info = .("The {test} test is reported for informational purposes."),
+                    na = .("The {test} test could not be computed for this run.")
                 ),
-                all_none = .("The %d unit-root/stationarity tests run agree in showing no evidence of non-stationarity, supporting treating the series as stationary."),
-                all_deviant = .("The %d unit-root/stationarity tests run agree in signaling evidence of non-stationarity."),
-                mixed = .("Of the %2$d unit-root/stationarity tests run, %1$d show no evidence of non-stationarity, while %3$s %4$s signal it; the evidence on the series' stationarity is mixed.")
+                all_none = .("The {n} unit-root/stationarity tests run agree in showing no evidence of non-stationarity, supporting treating the series as stationary."),
+                all_deviant = .("The {n} unit-root/stationarity tests run agree in signaling evidence of non-stationarity."),
+                mixed = .("Of the {n} unit-root/stationarity tests run, {nAgree} show no evidence of non-stationarity, while {dissenting} {verb} signal it; the evidence on the series' stationarity is mixed.")
             ),
             residualAutocorr = list(
                 single = list(
-                    none = .("The %s test finds no evidence of residual autocorrelation, supporting that the model captured the relevant temporal structure."),
-                    moderate = .("The %s test offers moderate evidence of residual autocorrelation not captured by the model."),
-                    clear = .("The %s test offers clear evidence of residual autocorrelation not captured by the model."),
-                    info = .("The %s test is reported for informational purposes."),
-                    na = .("The %s test could not be computed for this run.")
+                    none = .("The {test} test finds no evidence of residual autocorrelation, supporting that the model captured the relevant temporal structure."),
+                    moderate = .("The {test} test offers moderate evidence of residual autocorrelation not captured by the model."),
+                    clear = .("The {test} test offers clear evidence of residual autocorrelation not captured by the model."),
+                    info = .("The {test} test is reported for informational purposes."),
+                    na = .("The {test} test could not be computed for this run.")
                 ),
-                all_none = .("The %d residual-autocorrelation tests run agree in showing no evidence of remaining temporal structure, supporting the current model specification."),
-                all_deviant = .("The %d residual-autocorrelation tests run agree in signaling temporal structure not captured by the model."),
-                mixed = .("Of the %2$d residual-autocorrelation tests run, %1$d show no evidence of remaining structure, while %3$s %4$s signal it; the evidence on the adequacy of the specification is mixed.")
+                all_none = .("The {n} residual-autocorrelation tests run agree in showing no evidence of remaining temporal structure, supporting the current model specification."),
+                all_deviant = .("The {n} residual-autocorrelation tests run agree in signaling temporal structure not captured by the model."),
+                mixed = .("Of the {n} residual-autocorrelation tests run, {nAgree} show no evidence of remaining structure, while {dissenting} {verb} signal it; the evidence on the adequacy of the specification is mixed.")
             ),
             heteroscedasticity = list(
                 single = list(
-                    none = .("The %s test finds no evidence of conditional heteroscedasticity in the residuals."),
-                    moderate = .("The %s test offers moderate evidence of conditional heteroscedasticity not captured in the residuals."),
-                    clear = .("The %s test offers clear evidence of conditional heteroscedasticity not captured in the residuals."),
-                    info = .("The %s test is reported for informational purposes."),
-                    na = .("The %s test could not be computed for this run.")
+                    none = .("The {test} test finds no evidence of conditional heteroscedasticity in the residuals."),
+                    moderate = .("The {test} test offers moderate evidence of conditional heteroscedasticity not captured in the residuals."),
+                    clear = .("The {test} test offers clear evidence of conditional heteroscedasticity not captured in the residuals."),
+                    info = .("The {test} test is reported for informational purposes."),
+                    na = .("The {test} test could not be computed for this run.")
                 ),
-                all_none = .("The %d conditional-heteroscedasticity tests run agree in showing no evidence of uncaptured residual variance."),
-                all_deviant = .("The %d conditional-heteroscedasticity tests run agree in signaling uncaptured residual variance."),
-                mixed = .("Of the %2$d conditional-heteroscedasticity tests run, %1$d show no evidence of uncaptured residual variance, while %3$s %4$s signal it; the evidence is mixed.")
+                all_none = .("The {n} conditional-heteroscedasticity tests run agree in showing no evidence of uncaptured residual variance."),
+                all_deviant = .("The {n} conditional-heteroscedasticity tests run agree in signaling uncaptured residual variance."),
+                mixed = .("Of the {n} conditional-heteroscedasticity tests run, {nAgree} show no evidence of uncaptured residual variance, while {dissenting} {verb} signal it; the evidence is mixed.")
             ),
             normality = list(
                 single = list(
-                    none = .("The %s test finds no evidence of deviation from normality in the residuals."),
-                    moderate = .("The %s test offers moderate evidence of non-normality in the residuals."),
-                    clear = .("The %s test offers clear evidence of non-normality in the residuals; keep in mind this is a complementary diagnostic, not a strict mathematical requirement for most models covered here."),
-                    info = .("The %s test is reported for informational purposes."),
-                    na = .("The %s test could not be computed for this run.")
+                    none = .("The {test} test finds no evidence of deviation from normality in the residuals."),
+                    moderate = .("The {test} test offers moderate evidence of non-normality in the residuals."),
+                    clear = .("The {test} test offers clear evidence of non-normality in the residuals; keep in mind this is a complementary diagnostic, not a strict mathematical requirement for most models covered here."),
+                    info = .("The {test} test is reported for informational purposes."),
+                    na = .("The {test} test could not be computed for this run.")
                 ),
-                all_none = .("The %d normality tests run agree in showing no evidence of deviation from normality in the residuals."),
-                all_deviant = .("The %d normality tests run agree in signaling deviation from normality in the residuals."),
-                mixed = .("Of the %2$d normality tests run, %1$d show no evidence of deviation from normality, while %3$s %4$s signal it; the evidence is mixed.")
+                all_none = .("The {n} normality tests run agree in showing no evidence of deviation from normality in the residuals."),
+                all_deviant = .("The {n} normality tests run agree in signaling deviation from normality in the residuals."),
+                mixed = .("Of the {n} normality tests run, {nAgree} show no evidence of deviation from normality, while {dissenting} {verb} signal it; the evidence is mixed.")
             ),
             stability = list(
                 single = list(
-                    none = .("The %s diagnostic shows no evidence of instability in the fitted model."),
-                    moderate = .("The %s diagnostic offers moderate evidence of instability in the fitted model."),
-                    clear = .("The %s diagnostic offers clear evidence of instability in the fitted model."),
-                    info = .("The %s diagnostic is reported for informational purposes."),
-                    na = .("The %s diagnostic could not be computed for this run.")
+                    none = .("The {test} diagnostic shows no evidence of instability in the fitted model."),
+                    moderate = .("The {test} diagnostic offers moderate evidence of instability in the fitted model."),
+                    clear = .("The {test} diagnostic offers clear evidence of instability in the fitted model."),
+                    info = .("The {test} diagnostic is reported for informational purposes."),
+                    na = .("The {test} diagnostic could not be computed for this run.")
                 ),
-                all_none = .("The %d stability diagnostics run agree in showing no evidence of instability in the fitted model."),
-                all_deviant = .("The %d stability diagnostics run agree in signaling instability in the fitted model."),
-                mixed = .("Of the %2$d stability diagnostics run, %1$d show no evidence of instability, while %3$s %4$s signal it; the evidence on the model's stability is mixed.")
+                all_none = .("The {n} stability diagnostics run agree in showing no evidence of instability in the fitted model."),
+                all_deviant = .("The {n} stability diagnostics run agree in signaling instability in the fitted model."),
+                mixed = .("Of the {n} stability diagnostics run, {nAgree} show no evidence of instability, while {dissenting} {verb} signal it; the evidence on the model's stability is mixed.")
             ),
             cointegration = list(
                 single = list(
-                    none = .("%s finds no evidence of cointegration between the series."),
-                    moderate = .("%s offers moderate evidence of cointegration between the series."),
-                    clear = .("%s offers clear evidence of cointegration between the series."),
-                    info = .("%s suggests, for informational purposes, a cointegration rank."),
-                    na = .("%s could not be computed for this run.")
+                    none = .("{test} finds no evidence of cointegration between the series."),
+                    moderate = .("{test} offers moderate evidence of cointegration between the series."),
+                    clear = .("{test} offers clear evidence of cointegration between the series."),
+                    info = .("{test} suggests, for informational purposes, a cointegration rank."),
+                    na = .("{test} could not be computed for this run.")
                 ),
                 informational = .("The Johansen tests run (trace and max-eigenvalue) suggest, for informational purposes, a cointegration rank; it should be weighed against theoretical judgment and the full trace matrix before being fixed."),
-                all_none = .("The %d cointegration tests run agree in showing no evidence of a cointegrating relationship."),
-                all_deviant = .("The %d cointegration tests run agree in signaling a cointegrating relationship between the series."),
-                mixed = .("Of the %2$d cointegration tests run, %1$d show no evidence of cointegration, while %3$s %4$s signal it; the evidence is mixed.")
+                all_none = .("The {n} cointegration tests run agree in showing no evidence of a cointegrating relationship."),
+                all_deviant = .("The {n} cointegration tests run agree in signaling a cointegrating relationship between the series."),
+                mixed = .("Of the {n} cointegration tests run, {nAgree} show no evidence of cointegration, while {dissenting} {verb} signal it; the evidence is mixed.")
             ),
             garchPersistence = list(
                 single = list(
-                    none = .("%s falls within a typical range, with no sign of a near-integrated variance process."),
-                    moderate = .("%s is reported at a moderate level of evidence."),
-                    clear = .("%s is very high, close to integration, suggesting volatility shocks decay very slowly."),
-                    info = .("%s is reported for informational purposes."),
+                    none = .("{test} falls within a typical range, with no sign of a near-integrated variance process."),
+                    moderate = .("{test} is reported at a moderate level of evidence."),
+                    clear = .("{test} is very high, close to integration, suggesting volatility shocks decay very slowly."),
+                    info = .("{test} is reported for informational purposes."),
                     na = .("Conditional variance persistence could not be computed for this run.")
                 )
             ),
             garchAsymmetry = list(
                 single = list(
-                    none = .("The %s test finds no evidence of asymmetry in the variance's response to positive/negative shocks."),
-                    moderate = .("The %s test offers moderate evidence of asymmetry in the variance's response."),
-                    clear = .("The %s test offers clear evidence of asymmetry in the variance's response to positive/negative shocks."),
-                    info = .("The %s test is reported for informational purposes."),
+                    none = .("The {test} test finds no evidence of asymmetry in the variance's response to positive/negative shocks."),
+                    moderate = .("The {test} test offers moderate evidence of asymmetry in the variance's response."),
+                    clear = .("The {test} test offers clear evidence of asymmetry in the variance's response to positive/negative shocks."),
+                    info = .("The {test} test is reported for informational purposes."),
                     na = .("The sign-bias test could not be computed for this run.")
                 )
             ),
             garchGof = list(
                 single = list(
-                    none = .("The %s test finds no evidence that the distribution assumed for the innovations is inadequate."),
-                    moderate = .("The %s test offers moderate evidence that the assumed distribution does not fit well."),
-                    clear = .("The %s test offers clear evidence that the assumed distribution does not fit the innovations well."),
-                    info = .("The %s test is reported for informational purposes."),
+                    none = .("The {test} test finds no evidence that the distribution assumed for the innovations is inadequate."),
+                    moderate = .("The {test} test offers moderate evidence that the assumed distribution does not fit well."),
+                    clear = .("The {test} test offers clear evidence that the assumed distribution does not fit the innovations well."),
+                    info = .("The {test} test is reported for informational purposes."),
                     na = .("The goodness-of-fit test could not be computed for this run.")
                 )
             )
