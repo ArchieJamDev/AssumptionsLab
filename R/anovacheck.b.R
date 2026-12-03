@@ -536,7 +536,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             p_model <- length(stats::coef(fit))
 
-            private$.setResidualPlots(., plot_guide, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model)
+            private$.setResidualPlots(., plot_guide, complete, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model)
 
             normality_problem <- FALSE
             variance_problem <- FALSE
@@ -600,14 +600,14 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             private$.setPlotVisibility(., block96, html_list_guide, normality_problem, variance_problem, slopes_problem, linearity_problem, influence_problem, design_problem, dcor_problem)
         },
 
-        .setResidualPlots = function(., plot_guide, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model) {
+        .setResidualPlots = function(., plot_guide, complete, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model) {
             std_resid_anova <- tryCatch(
                 stats::rstandard(fit),
                 error = function(e) residuals_raw / stats::sd(residuals_raw, na.rm = TRUE)
             )
 
             private$.plotData <- data.frame(
-                case = seq_len(n_used),
+                case = .al_case_ids(self$data, complete),
                 fitted = as.numeric(fitted_values),
                 residual = as.numeric(residuals_raw),
                 stdResidual = as.numeric(std_resid_anova),
@@ -1582,7 +1582,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             criteria <- .infl$criteria
             influence_problem <- .infl$problem
             ord <- .infl$ord
-            complete_indices <- which(complete)
+            complete_indices <- .al_case_ids(self$data, complete)
 
             for (k in seq_along(ord)) {
                 i <- ord[k]

@@ -17214,12 +17214,10 @@ msgstr ""
 #: R/countcheck.b.R
 msgid ""
 "Cases flagged by Cook's D > 4/n = {cookCut} or leverage > 2p/n = {levCut}; "
-"at most 30 are listed, ordered by Cook's D. Case numbers refer to the "
-"complete cases."
+"at most 30 are listed, ordered by Cook's D."
 msgstr ""
 "Casos señalados por Cook's D > 4/n = {cookCut} o leverage > 2p/n = {levCut};"
-" se listan como máximo 30, ordenados por Cook's D. Los números de caso se "
-"refieren a los casos completos."
+" se listan como máximo 30, ordenados por Cook's D."
 
 #: R/countcheck.b.R
 msgid ""

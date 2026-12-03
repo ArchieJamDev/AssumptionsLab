@@ -1227,3 +1227,21 @@
     }
     invisible(NULL)
 }
+
+# Case numbers as jamovi shows them: the row names of self$data (the
+# spreadsheet row numbers, which stay correct when rows are filtered or
+# dropped for missing values). `keep` selects the rows used by the model,
+# e.g. a complete.cases() mask. Falls back to 1..n if the row names are
+# not integers.
+# ES: Números de caso tal como los muestra jamovi: los nombres de fila de
+# self$data (el número de fila de la hoja, correcto aunque haya filtros o
+# filas excluidas por datos perdidos). `keep` elige las filas del modelo,
+# p. ej. una máscara de complete.cases(). Si los nombres de fila no son
+# enteros, se usa 1..n.
+.al_case_ids <- function(data, keep = NULL) {
+    n <- nrow(data)
+    ids <- suppressWarnings(as.integer(rownames(data)))
+    if (length(ids) != n || anyNA(ids))
+        ids <- seq_len(n)
+    if (is.null(keep)) ids else ids[keep]
+}

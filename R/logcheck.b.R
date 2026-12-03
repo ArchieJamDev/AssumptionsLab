@@ -933,6 +933,9 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$influenceGuide$setContent(html_guide(.("Influential cases"), "influenceGuide"))
 
             cooks_d <- cooks.distance(model)
+            case_ids <- .al_case_ids(stats::model.frame(model))
+            if (length(case_ids) != length(cooks_d))
+                case_ids <- seq_along(cooks_d)
             leverage_vals <- hatvalues(model)
             n_influential <- 0
 
@@ -966,7 +969,7 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 if (cooks_ok || leverage_ok) {
                     n_influential <- n_influential + 1
                     .al_add_row(self$results$influence, paste0("case_", i), values = list(
-                        case = i,
+                        case = case_ids[i],
                         cooksD = clean_num(cooks_d[i]),
                         leverage = clean_num(leverage_vals[i])
                     ))
@@ -983,7 +986,7 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     paste0(
                         jmvcore::format(.("{nInfluential} of {nComplete} cases ({pctInfluential}%) exceed the Cook's D or leverage cutoffs used here (Pregibon, 1981; see references)."), nInfluential = n_influential, nComplete = n_complete, pctInfluential = fmt_num(pct_influential, 1))
                     ),
-                    jmvcore::format(.("The single most influential observation is case {maxCooksIdx}, with Cook's D = {maxCooksVal}."), maxCooksIdx = max_cooks_idx, maxCooksVal = fmt_num(max_cooks_val, 3)),
+                    jmvcore::format(.("The single most influential observation is case {maxCooksIdx}, with Cook's D = {maxCooksVal}."), maxCooksIdx = case_ids[max_cooks_idx], maxCooksVal = fmt_num(max_cooks_val, 3)),
                     .("Common error: removing every flagged case automatically to 'clean' the model. With cutoffs this permissive, some flags are expected even in well-behaved data; treat this as a shortlist to inspect, not a deletion list."),
                     .("An influential case should not be removed automatically; review whether it is a recording error, a valid but extreme case, or a sign the model does not represent all subgroups well. If you do remove or refit without a case, report both versions of the model.")
                 ),
@@ -1169,6 +1172,7 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$influencePlot$setState(list(
                 cooks_d = cooks_d,
                 leverage = leverage_vals,
+                case = .al_case_ids(model_data_complete),
                 n = n_complete,
                 p = n_model_params
             ))
@@ -1533,7 +1537,7 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             label_mode <- tryCatch(self$options$influenceLabelMode, error = function(e) "top5")
 
             plot_df <- data.frame(
-                case = seq_along(cooks_d),
+                case = if (length(st$case) == length(cooks_d)) st$case else seq_along(cooks_d),
                 cooksD = as.numeric(cooks_d),
                 leverage = as.numeric(leverage)
             )

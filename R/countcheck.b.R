@@ -540,6 +540,9 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             cooks_d <- as.numeric(stats::cooks.distance(fit))
             leverage <- as.numeric(stats::hatvalues(fit))
             std_resid <- as.numeric(suppressWarnings(stats::rstandard(fit)))
+            case_ids <- .al_case_ids(stats::model.frame(fit))
+            if (length(case_ids) != length(cooks_d))
+                case_ids <- seq_along(cooks_d)
             n_params <- length(stats::coef(fit))
             cook_cut <- 4 / n_complete
             lev_cut <- 2 * n_params / n_complete
@@ -555,18 +558,18 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 table$addFootnote(rowKey = "none", col = "case", note = .("No case exceeds the Cook's D or leverage cutoffs."))
             }
             for (i in shown)
-                .al_add_row(table, paste0("case_", i), values = list(case = i, cooksD = .al_clean_num(cooks_d[i]), leverage = .al_clean_num(leverage[i]), stdResid = .al_clean_num(std_resid[i])))
-            table$setNote("cutoffs", jmvcore::format(.("Cases flagged by Cook's D > 4/n = {cookCut} or leverage > 2p/n = {levCut}; at most 30 are listed, ordered by Cook's D. Case numbers refer to the complete cases."), cookCut = fmt_num(cook_cut, 4), levCut = fmt_num(lev_cut, 4)))
+                .al_add_row(table, paste0("case_", i), values = list(case = case_ids[i], cooksD = .al_clean_num(cooks_d[i]), leverage = .al_clean_num(leverage[i]), stdResid = .al_clean_num(std_resid[i])))
+            table$setNote("cutoffs", jmvcore::format(.("Cases flagged by Cook's D > 4/n = {cookCut} or leverage > 2p/n = {levCut}; at most 30 are listed, ordered by Cook's D."), cookCut = fmt_num(cook_cut, 4), levCut = fmt_num(lev_cut, 4)))
 
             pct <- 100 * n_influential / n_complete
             max_idx <- which.max(cooks_d)
             self$results$influenceInterpretation$setContent(html_block(.("Applied Interpretation"), c(
                 jmvcore::format(.("{nInfluential} of {nComplete} cases ({pct}%) exceed the Cook's D or leverage cutoffs used here (Pregibon, 1981; see references)."), nInfluential = n_influential, nComplete = n_complete, pct = fmt_num(pct, 1)),
-                if (length(max_idx) == 1) jmvcore::format(.("The most influential case is case {maxIdx}, with Cook's D = {cooksD} and an observed count of {maxIdx2} against a fitted {fit}."), maxIdx = max_idx, cooksD = fmt_num(cooks_d[max_idx], 3), maxIdx2 = fit$y[max_idx], fit = fmt_num(stats::fitted(fit)[max_idx], 2)),
+                if (length(max_idx) == 1) jmvcore::format(.("The most influential case is case {maxIdx}, with Cook's D = {cooksD} and an observed count of {maxIdx2} against a fitted {fit}."), maxIdx = case_ids[max_idx], cooksD = fmt_num(cooks_d[max_idx], 3), maxIdx2 = fit$y[max_idx], fit = fmt_num(stats::fitted(fit)[max_idx], 2)),
                 .("Common error: removing every flagged case automatically. With cutoffs this permissive some flags are expected even in well-behaved data; treat them as a shortlist to inspect, and if you refit without a case, report both models.")
             ), paragraphs = TRUE))
 
-            list(cooks_d = cooks_d, leverage = leverage, n_params = n_params, n_influential = n_influential, pct = pct)
+            list(cooks_d = cooks_d, leverage = leverage, case_ids = case_ids, n_params = n_params, n_influential = n_influential, pct = pct)
         },
 
         .fillRateRatios = function(., html_block, html_guide, fmt_num, fit, family, disp, exposure_var) {
@@ -685,7 +688,7 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$residualPlot$setState(list(eta = resid$eta, pearson = resid$pearson, deviance = resid$deviance))
             self$results$quantileResidualPlot$setState(list(quantile = resid$quantile))
             self$results$linearityPlot$setState(list(partial = lin$partial))
-            self$results$influencePlot$setState(list(cooks_d = infl$cooks_d, leverage = infl$leverage, n = length(infl$cooks_d), p = infl$n_params))
+            self$results$influencePlot$setState(list(cooks_d = infl$cooks_d, leverage = infl$leverage, case = infl$case_ids, n = length(infl$cooks_d), p = infl$n_params))
 
             show <- isTRUE(self$options$showPlots)
             visibility <- c(
@@ -873,7 +876,8 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             p_count <- if (is.null(st$p) || !is.finite(st$p) || st$p < 1) 1 else st$p
             cooks_threshold <- 4 / n
             leverage_threshold <- 2 * p_count / n
-            df <- data.frame(case = seq_along(st$cooks_d), cooksD = st$cooks_d, leverage = st$leverage)
+            case_ids <- if (length(st$case) == length(st$cooks_d)) st$case else seq_along(st$cooks_d)
+            df <- data.frame(case = case_ids, cooksD = st$cooks_d, leverage = st$leverage)
             df <- df[is.finite(df$cooksD), , drop = FALSE]
             df$flag <- df$cooksD > cooks_threshold
 

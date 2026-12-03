@@ -366,7 +366,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             y_plot <- dat2[[dep]]
 
             private$.plotData <- data.frame(
-                case = seq_along(y_plot),
+                case = .al_case_ids(data, complete),
                 observed = as.numeric(y_plot),
                 fitted = as.numeric(fitted_values),
                 residual = as.numeric(residuals_raw),
@@ -1871,7 +1871,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             criteria <- .infl$criteria
             influence_problem <- .infl$problem
             ord <- .infl$ord
-            complete_indices <- which(complete)
+            complete_indices <- .al_case_ids(self$data, complete)
 
             for (k in seq_along(ord)) {
                 i <- ord[k]

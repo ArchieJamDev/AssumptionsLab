@@ -1379,7 +1379,7 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 for (i in flagged) {
                     n_influential <- n_influential + 1
                     add_row(self$results$influence, paste0("case_", i), list(
-                        case = i,
+                        case = .al_case_ids(model_data_complete)[i],
                         observed = as.character(model_data_complete$dep_nom[i]),
                         pearsonStat = pearson_resid[i],
                         p = resid_p[i]
@@ -1530,7 +1530,8 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             ))
             self$results$influencePlot$setState(list(
                 n = n_complete,
-                pearson_resid = if (!is.null(fitted_probs)) pearson_resid else rep(NA_real_, n_complete)
+                pearson_resid = if (!is.null(fitted_probs)) pearson_resid else rep(NA_real_, n_complete),
+                case = .al_case_ids(model_data_complete)
             ))
 
             lin_show <- tryCatch(isTRUE(self$options$linShowPlots), error = function(e) TRUE)
@@ -1726,7 +1727,7 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             show_threshold <- tryCatch(isTRUE(self$options$influenceShowThreshold), error = function(e) TRUE)
             label_mode <- tryCatch(self$options$influenceLabelMode, error = function(e) "top5")
 
-            plot_df <- data.frame(case = seq_along(resid_vals), resid = as.numeric(resid_vals))
+            plot_df <- data.frame(case = if (length(st$case) == length(resid_vals)) st$case else seq_along(resid_vals), resid = as.numeric(resid_vals))
             plot_df$flag <- abs(plot_df$resid) > threshold
 
             p <- ggplot2::ggplot(plot_df, ggplot2::aes(x = case, y = resid))
