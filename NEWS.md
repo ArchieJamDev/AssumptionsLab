@@ -1,4 +1,4 @@
-# AssumptionsLab 1.8.1 (unreleased)
+# AssumptionsLab 1.8.1 (2026-12-03)
 
 Answers jamovi's audit of 1.8.0 (accepted into the jamovi Library on
 2026-12-03). Results do not change and saved analyses open as before.
