@@ -130,10 +130,24 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         .plotVolatilityData = NULL,
         .plotN = NULL,
 
+        # -----------------------------------------------------------------------------
+        # The model profile and the conditions/decisions matrices depend only on
+        # the options (series, model, regressors), so they are built whole here,
+        # before .run() computes anything.
+        # ES: El perfil del modelo y las matrices de condiciones/decisiones
+        # dependen solo de las opciones (series, modelo, regresores), así que se
+        # construyen enteras aquí, antes de que .run() calcule nada.
+        # -----------------------------------------------------------------------------
+        .init = function() {
+            lang <- .al_lang(self$options)
+            . <- lang$tr
+            txt <- function(section, key) .al_text(lang, section, key)
+            model <- self$options$model
+            private$.fillModelProfile(self$options$series, self$options$exogenous, model, ., txt)
+            private$.fillConditions(model, txt)
+        },
+
         .run = function() {
-            # Hide the fixed guides when "Explanations" is off (see
-            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
-            on.exit(.al_apply_guides(self), add = TRUE)
 
             series <- self$options$series
             date_var <- self$options$dateVar
@@ -171,13 +185,6 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 element <- tryCatch(self$results[[name]], error = function(e) NULL)
                 if (is.null(element)) return(invisible(FALSE))
                 tryCatch(element$setContent(html), error = function(e) invisible(FALSE))
-                invisible(TRUE)
-            }
-
-            set_visible_safe <- function(name, visible) {
-                element <- tryCatch(self$results[[name]], error = function(e) NULL)
-                if (is.null(element)) return(invisible(FALSE))
-                tryCatch(element$setVisible(visible), error = function(e) invisible(FALSE))
                 invisible(TRUE)
             }
 
@@ -259,14 +266,6 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 stat <- length(y) * r2
                 p <- 1 - stats::pchisq(stat, df = lags)
                 list(statistic = stat, p.value = p)
-            }
-
-            require_pkgs <- function(pkgs) {
-                all(vapply(pkgs, function(p) requireNamespace(p, quietly = TRUE), logical(1)))
-            }
-
-            missing_pkgs <- function(pkgs) {
-                pkgs[!vapply(pkgs, function(p) requireNamespace(p, quietly = TRUE), logical(1))]
             }
 
             # -----------------------------------------------------------------------------
@@ -358,7 +357,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 if (n == 1) {
                     frag <- templ$single[[tiers[1]]]
                     if (is.null(frag)) return(NULL)
-                    return(sprintf(frag, tests[1]))
+                    return(jmvcore::format(frag, test = tests[1]))
                 }
 
                 # Some domains (currently: cointegration/johansen) never produce a
@@ -381,16 +380,16 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
                 if (all(tiers == "none")) {
                     if (is.null(templ$all_none)) return(NULL)
-                    sprintf(templ$all_none, n)
+                    jmvcore::format(templ$all_none, n = n)
                 } else if (!any(tiers == "none")) {
                     if (is.null(templ$all_deviant)) return(NULL)
-                    sprintf(templ$all_deviant, n)
+                    jmvcore::format(templ$all_deviant, n = n)
                 } else {
                     if (is.null(templ$mixed)) return(NULL)
                     dissenting <- tests[tiers != "none"]
                     n_agree <- sum(tiers == "none")
                     verb <- if (length(dissenting) == 1) .("does") else .("do")
-                    sprintf(templ$mixed, n_agree, n, paste(dissenting, collapse = ", "), verb)
+                    jmvcore::format(templ$mixed, nAgree = n_agree, n = n, dissenting = paste(dissenting, collapse = ", "), verb = verb)
                 }
             }
 
@@ -464,9 +463,9 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 if (show_action && !is.null(action_key)) {
                     action_entry <- if (!is.null(model_actions)) model_actions[[action_key]] else NULL
                     connector <- switch(cl$tier,
-                        clear = .("It is recommended to "),
-                        moderate = .("It may be worth considering "),
-                        .("It may be advisable to consider ")
+                        clear = .("It is recommended to {suggestion}"),
+                        moderate = .("It may be worth considering {suggestion}"),
+                        .("It may be advisable to consider {suggestion}")
                     )
                     if (is.null(action_entry)) {
                         action_text <- .("No specific recommendation is registered for this diagnostic.")
@@ -475,7 +474,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         sugg <- action_entry$suggestion
                         action_text <- paste0(
                             if (!is.null(just) && nzchar(just)) paste0(just, " ") else "",
-                            connector, sugg
+                            jmvcore::format(connector, suggestion = sugg)
                         )
                     } else {
                         # Backward-compatible fallback for any action entry still stored
@@ -506,11 +505,6 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 invisible(NULL)
             }
 
-
-
-
-            private$.fillModelProfile(series, exogenous, model, ., txt)
-
             # -----------------------------------------------------------------------------
             # Model description: what the selected model is, when to use it, what it
             # offers and its main limitations, so this decision is not left implicit.
@@ -523,28 +517,17 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (!is.null(model_description))
                 set_html_safe("modelDescription", html_block(NULL, model_description, paragraphs = FALSE))
 
-            private$.fillConditions(model, txt)
-
             # -----------------------------------------------------------------------------
             # Guard: decide whether the diagnostic battery can run at all (enough
-            # series selected, required packages available), before touching any data.
+            # series selected), before touching any data. The model packages are
+            # in Imports, so they are always installed.
             # ES: Guarda: decide si la batería de diagnóstico puede ejecutarse (series
-            # suficientes seleccionadas, paquetes requeridos disponibles), antes de
-            # tocar cualquier dato.
+            # suficientes seleccionadas), antes de tocar cualquier dato. Los paquetes
+            # de los modelos están en Imports, así que siempre están instalados.
             # -----------------------------------------------------------------------------
             n_series <- if (is.null(series)) 0 else length(series)
             needs_multivariate <- model %in% c("var", "vecm")
             min_series_needed <- if (needs_multivariate) 2 else 1
-
-            required_pkgs <- switch(model,
-                arima = c("forecast", "tseries"),
-                sarima = c("forecast", "tseries"),
-                ets = c("forecast", "tseries"),
-                var = c("vars", "tseries", "strucchange"),
-                vecm = c("vars", "urca", "tseries"),
-                garch = c("rugarch", "tseries"),
-                c("forecast", "tseries")
-            )
 
             notice <- NULL
 
@@ -552,14 +535,6 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 notice <- .("Select at least one time series to run the diagnostics below.")
             } else if (n_series < min_series_needed) {
                 notice <- .("VAR and VECM require at least two series. Add another series or choose a univariate model.")
-            } else {
-                missing <- missing_pkgs(required_pkgs)
-                if (length(missing) > 0) {
-                    notice <- sprintf(
-                        .("This model's diagnostics require the following R package(s), which are not installed: %s. Please install them from R before running this diagnostic battery."),
-                        paste(missing, collapse = ", ")
-                    )
-                }
             }
 
             if (!is.null(notice)) {
@@ -650,14 +625,14 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 }
 
                 if (n_complete < n_total) {
-                    push_note(sprintf(.("%s row(s) with missing data were excluded (%s of %s used)."), n_total - n_complete, n_complete, n_total))
+                    push_note(jmvcore::format(.("{nTotal} row(s) with missing data were excluded ({nComplete} of {nTotal2} used)."), nTotal = n_total - n_complete, nComplete = n_complete, nTotal2 = n_total))
                 }
 
                 min_obs <- if (needs_multivariate) 30 else 20
 
                 if (n_complete < min_obs) {
 
-                    push_note(sprintf(.("Too few complete observations (%s) to run this model's diagnostics reliably; at least %s are recommended."), n_complete, min_obs))
+                    push_note(jmvcore::format(.("Too few complete observations ({nComplete}) to run this model's diagnostics reliably; at least {minObs} are recommended."), nComplete = n_complete, minObs = min_obs))
 
                 } else {
 
@@ -677,35 +652,32 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     })
 
                     if (!is.null(diag_result)) {
-                        push_note(sprintf(.("The diagnostic battery could not complete: %s"), diag_result))
+                        push_note(jmvcore::format(.("The diagnostic battery could not complete: {diagResult}"), diagResult = diag_result))
                     }
                 }
 
                 for (i in seq_along(results_rows))
-                    self$results$diagnosticsResults$addRow(rowKey = i, values = results_rows[[i]])
+                    .al_add_row(self$results$diagnosticsResults, i, values = results_rows[[i]])
 
                 for (fn in note_footnotes)
                     self$results$diagnosticsResults$addFootnote(col = "evidence", note = fn$text, rowNo = fn$row)
 
                 for (i in seq_along(actions_rows))
-                    self$results$diagnosticsActions$addRow(rowKey = i, values = actions_rows[[i]])
+                    .al_add_row(self$results$diagnosticsActions, i, values = actions_rows[[i]])
             }
 
             # -----------------------------------------------------------------------------
-            # Plot visibility: each plot's private data field is populated only when
-            # that plot is applicable and computable, so visibility is just whether
-            # showPlots is on and the corresponding data field ended up non-empty.
-            # ES: Visibilidad de gráficos: el campo privado de datos de cada gráfico
-            # solo se llena cuando ese gráfico aplica y es calculable, así que la
-            # visibilidad es simplemente si showPlots está activo y el campo de datos
-            # correspondiente terminó con contenido.
+            # Plot visibility is declared in timecheck.r.yaml (showPlots and the model
+            # each plot applies to). Here, once the series are selected, a plot that
+            # applies to the model but could not be computed gets an error that says
+            # why, instead of an empty frame.
+            # ES: La visibilidad de los gráficos se declara en timecheck.r.yaml
+            # (showPlots y el modelo al que aplica cada gráfico). Aquí, con las series
+            # ya seleccionadas, un gráfico que aplica al modelo pero no pudo calcularse
+            # recibe un error que explica por qué, en vez de un marco vacío.
             # -----------------------------------------------------------------------------
-            plots_on <- isTRUE(self$options$showPlots)
-            set_visible_safe("seriesPlot", plots_on && !is.null(private$.plotSeriesData) && nrow(private$.plotSeriesData) > 0)
-            set_visible_safe("acfPlot", plots_on && !is.null(private$.plotAcfData))
-            set_visible_safe("pacfPlot", plots_on && !is.null(private$.plotPacfData))
-            set_visible_safe("residualsPlot", plots_on && !is.null(private$.plotResidualsData))
-            set_visible_safe("volatilityPlot", plots_on && !is.null(private$.plotVolatilityData))
+            if (isTRUE(self$options$showPlots) && is.null(notice))
+                private$.setPlotErrors(model, .)
 
             private$.fillFoundations(model, txt, html_block, set_html_safe)
 
@@ -736,17 +708,17 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             profile_table <- self$results$modelProfile
             profile_table$deleteRows()
-            profile_table$addRow(rowKey = "series", values = list(
+            .al_add_row(profile_table, "series", values = list(
                 element = txt("time", "seriesRowLabel"),
                 value = series_value
             ))
-            profile_table$addRow(rowKey = "model", values = list(
+            .al_add_row(profile_table, "model", values = list(
                 element = txt("time", "modelRowLabel"),
                 value = model_label
             ))
 
             if (model %in% c("arima", "sarima") && !is.null(exogenous) && length(exogenous) > 0) {
-                profile_table$addRow(rowKey = "exogenous", values = list(
+                .al_add_row(profile_table, "exogenous", values = list(
                     element = .("External regressors (ARIMAX/SARIMAX)"),
                     value = paste(exogenous, collapse = ", ")
                 ))
@@ -774,12 +746,12 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (!is.null(model_rows)) {
                 for (i in seq_along(model_rows)) {
                     row <- model_rows[[i]]
-                    conditions_table$addRow(rowKey = i, values = list(
+                    .al_add_row(conditions_table, i, values = list(
                         area = row[1],
                         condition = row[2],
                         diagnostic = row[3]
                     ))
-                    decisions_table$addRow(rowKey = i, values = list(
+                    .al_add_row(decisions_table, i, values = list(
                         area = row[1],
                         condition = row[2],
                         role = row[4],
@@ -1019,7 +991,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                               lb_s$statistic, lb_s$p.value, "low_bad", "ljungBoxSeasonal")
                 } else {
                     push_diag(.("Ljung-Box at seasonal lags"), NA, NA,
-                              "low_bad", "ljungBoxSeasonal", footnote = sprintf(.("Could not be computed with %s residuals at the seasonal lag order (%s)."), n, lb_lag_s))
+                              "low_bad", "ljungBoxSeasonal", footnote = jmvcore::format(.("Could not be computed with {value} residuals at the seasonal lag order ({lbLagS})."), value = n, lbLagS = lb_lag_s))
                 }
             }
 
@@ -1126,7 +1098,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             x <- x[is.finite(x)]
             n <- length(x)
             if (n < 8) {
-                return(sprintf(.("the series has only %s usable observations (fewer than the ~8 these tests need)"), n))
+                return(jmvcore::format(.("the series has only {value} usable observations (fewer than the ~8 these tests need)"), value = n))
             }
             sd_x <- stats::sd(x, na.rm = TRUE)
             if (!is.finite(sd_x) || sd_x == 0) {
@@ -1182,9 +1154,9 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     return(invisible(NULL))
                 }
                 fnote <- if (!is.null(reason))
-                    sprintf(.("%s could not be computed because %s."), label_txt, reason)
+                    jmvcore::format(.("{labelTxt} could not be computed because {reason}."), labelTxt = label_txt, reason = reason)
                 else
-                    sprintf(.("%s could not be computed for this series."), label_txt)
+                    jmvcore::format(.("{labelTxt} could not be computed for this series."), labelTxt = label_txt)
                 push_diag(label_txt, NA, NA, direction, "stationarity", footnote = fnote)
             }
 
@@ -1221,7 +1193,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             sd_resid <- stats::sd(resid, na.rm = TRUE)
             no_variation <- !is.finite(sd_resid) || sd_resid == 0
 
-            lb_reason <- if (n <= lb_lag) sprintf(.("there are only %s residuals for the chosen lag order (%s)"), n, lb_lag) else if (no_variation) .("the residuals have no variation") else NULL
+            lb_reason <- if (n <= lb_lag) jmvcore::format(.("there are only {value} residuals for the chosen lag order ({lbLag})"), value = n, lbLag = lb_lag) else if (no_variation) .("the residuals have no variation") else NULL
 
             lb <- tryCatch(
                 stats::Box.test(resid, lag = lb_lag, type = "Ljung-Box", fitdf = min(n_params, lb_lag - 1)),
@@ -1238,7 +1210,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           lb$statistic, lb$p.value, "low_bad", "ljungBox")
             } else {
                 fnote <- if (!is.null(lb_reason))
-                    sprintf(.("Ljung-Box could not be computed because %s."), lb_reason)
+                    jmvcore::format(.("Ljung-Box could not be computed because {lbReason}."), lbReason = lb_reason)
                 else
                     .("Ljung-Box could not be computed for these residuals.")
                 push_diag(.("Ljung-Box (residuals)"), NA, NA, "low_bad", "ljungBox", footnote = fnote)
@@ -1261,7 +1233,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           jb$statistic, jb$p.value, "low_bad", "jarqueBera")
             } else {
                 fnote <- if (!is.null(jb_reason))
-                    sprintf(.("Jarque-Bera could not be computed because %s."), jb_reason)
+                    jmvcore::format(.("Jarque-Bera could not be computed because {jbReason}."), jbReason = jb_reason)
                 else
                     .("Jarque-Bera could not be computed for these residuals.")
                 push_diag(.("Jarque-Bera (residuals)"), NA, NA, "low_bad", "jarqueBera", footnote = fnote)
@@ -1285,11 +1257,6 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         # -----------------------------------------------------------------------------
         .computeVar = function(mat, ., push_diag, push_note, arch_lm_test, fmt_stat) {
             . <- .al_lang(self$options)$tr
-
-            if (!requireNamespace("vars", quietly = TRUE)) {
-                push_note(.("The 'vars' package is not installed; VAR diagnostics cannot be computed."))
-                return(invisible(NULL))
-            }
 
             private$.stationarityPerVariable(mat, ., push_diag)
 
@@ -1343,22 +1310,18 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 push_diag(.("Jarque-Bera (multivariate normality)"),
                           norm_mv$jb.mul$JB$statistic, norm_mv$jb.mul$JB$p.value, "low_bad", "jarqueBera")
 
-            if (requireNamespace("strucchange", quietly = TRUE)) {
-                cusum_p <- tryCatch({
-                    ps <- vapply(fit$varresult, function(eq) {
-                        efp_fit <- strucchange::efp(formula(eq), data = eq$model, type = "OLS-CUSUM")
-                        sc <- strucchange::sctest(efp_fit)
-                        sc$p.value
-                    }, numeric(1))
-                    ps
-                }, error = function(e) NULL)
-                if (!is.null(cusum_p) && length(cusum_p) > 0 && !all(is.na(cusum_p))) {
-                    worst_p <- min(cusum_p, na.rm = TRUE)
-                    push_diag(.("OLS-CUSUM (parameter stability, worst equation)"),
-                              NA, worst_p, "low_bad", "cusum")
-                }
-            } else {
-                push_note(.("The 'strucchange' package is not installed; the OLS-CUSUM stability test was skipped."))
+            cusum_p <- tryCatch({
+                ps <- vapply(fit$varresult, function(eq) {
+                    efp_fit <- strucchange::efp(formula(eq), data = eq$model, type = "OLS-CUSUM")
+                    sc <- strucchange::sctest(efp_fit)
+                    sc$p.value
+                }, numeric(1))
+                ps
+            }, error = function(e) NULL)
+            if (!is.null(cusum_p) && length(cusum_p) > 0 && !all(is.na(cusum_p))) {
+                worst_p <- min(cusum_p, na.rm = TRUE)
+                push_diag(.("OLS-CUSUM (parameter stability, worst equation)"),
+                          NA, worst_p, "low_bad", "cusum")
             }
 
             invisible(NULL)
@@ -1379,11 +1342,6 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         # -----------------------------------------------------------------------------
         .computeVecm = function(mat, ., push_diag, push_note, arch_lm_test, fmt_stat) {
             . <- .al_lang(self$options)$tr
-
-            if (!requireNamespace("vars", quietly = TRUE) || !requireNamespace("urca", quietly = TRUE)) {
-                push_note(.("The 'vars' and/or 'urca' packages are not installed; VECM diagnostics cannot be computed."))
-                return(invisible(NULL))
-            }
 
             private$.stationarityPerVariable(mat, ., push_diag)
 
@@ -1522,11 +1480,6 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           else
                           .("No clear ARCH effects detected in the raw series."))
 
-            if (!requireNamespace("rugarch", quietly = TRUE)) {
-                push_note(.("The 'rugarch' package is not installed; the GARCH fit and its post-fit diagnostics were skipped."))
-                return(invisible(NULL))
-            }
-
             spec <- tryCatch(rugarch::ugarchspec(
                 variance.model = list(model = "sGARCH", garchOrder = c(1, 1)),
                 mean.model = list(armaOrder = c(0, 0), include.mean = TRUE)
@@ -1557,7 +1510,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                               lb$statistic, lb$p.value, "low_bad", "ljungBox")
                 } else {
                     push_diag(.("Ljung-Box (standardized residuals)"), NA, NA,
-                              "low_bad", "ljungBox", footnote = sprintf(.("Could not be computed with %s standardized residuals at this lag order (%s)."), length(std_resid), lb_lag))
+                              "low_bad", "ljungBox", footnote = jmvcore::format(.("Could not be computed with {stdResid} standardized residuals at this lag order ({lbLag})."), stdResid = length(std_resid), lbLag = lb_lag))
                 }
 
                 arch_post <- arch_lm_test(std_resid, lags = min(12, max(4, floor(n / 10))))
@@ -1713,23 +1666,53 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         # data.frame directamente — así que esta guarda desenvuelve cualquiera de
         # las dos formas antes de verificar que esté presente y no vacía.
         .requirePlot = function(image) {
-            . <- .al_lang(self$options)$tr
             if (!isTRUE(self$options$showPlots))
                 return(FALSE)
 
-            if (!requireNamespace("ggplot2", quietly = TRUE)) {
-                image$setError(.("The ggplot2 package is required to draw diagnostic plots."))
-                return(FALSE)
-            }
-
+            # No data: either nothing is selected yet (the image stays empty) or
+            # .setPlotErrors() already gave the image its error in .run().
+            # ES: Sin datos: o aún no hay nada seleccionado (la imagen queda vacía)
+            # o .setPlotErrors() ya le dio su error a la imagen en .run().
             st <- image$state
             d <- if (is.list(st) && !is.data.frame(st)) st$data else st
-            if (is.null(st) || is.null(d) || (is.data.frame(d) && nrow(d) == 0)) {
-                image$setError(.("No plot data are available."))
+            if (is.null(st) || is.null(d) || (is.data.frame(d) && nrow(d) == 0))
                 return(FALSE)
-            }
 
             TRUE
+        },
+
+        # -----------------------------------------------------------------------------
+        # Gives each plot that applies to the chosen model, but has no data after
+        # the diagnostics ran, an error that explains why. Which plots apply to
+        # which model mirrors the visible: expressions in timecheck.r.yaml.
+        # ES: Da a cada gráfico que aplica al modelo elegido, pero quedó sin datos
+        # tras los diagnósticos, un error que explica por qué. Qué gráficos aplican
+        # a qué modelo replica las expresiones visible: de timecheck.r.yaml.
+        # -----------------------------------------------------------------------------
+        .setPlotErrors = function(model, .) {
+            no_data <- function(d) is.null(d) || (is.data.frame(d) && nrow(d) == 0)
+            set_error <- function(name, message) {
+                image <- tryCatch(self$results[[name]], error = function(e) NULL)
+                if (!is.null(image))
+                    tryCatch(image$setError(message), error = function(e) NULL)
+            }
+
+            if (no_data(private$.plotSeriesData))
+                set_error("seriesPlot", .("The series could not be plotted because no complete observations are available."))
+
+            if (model %in% c("arima", "sarima", "ets", "garch")) {
+                if (no_data(private$.plotAcfData))
+                    set_error("acfPlot", .("The autocorrelation function could not be computed because there are too few complete observations."))
+                if (no_data(private$.plotPacfData))
+                    set_error("pacfPlot", .("The partial autocorrelation function could not be computed because there are too few complete observations."))
+                if (no_data(private$.plotResidualsData))
+                    set_error("residualsPlot", .("No residuals are available because there are too few complete observations or the model could not be fitted."))
+            }
+
+            if (model == "garch" && no_data(private$.plotVolatilityData))
+                set_error("volatilityPlot", .("No conditional volatility is available because there are too few complete observations or the GARCH model could not be fitted."))
+
+            invisible(NULL)
         },
 
         .plotSeries = function(image, ggtheme, theme, ...) {

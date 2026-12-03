@@ -121,6 +121,36 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         .qqPlotSelected = NULL,
 
         # -----------------------------------------------------------------------------
+        # Lay out the rows whose keys are known from the options alone, with their
+        # labels; .run() fills them with setRow() (via .al_add_row()). The rows per
+        # group level, per case and the two-group F test depend on the data and
+        # are still added in .run().
+        # ES: Crea las filas cuyas claves se conocen solo con las opciones, con sus
+        # etiquetas; .run() las rellena con setRow() (vía .al_add_row()). Las filas
+        # por nivel del grupo, por caso y la prueba F de dos grupos dependen de los
+        # datos y se siguen añadiendo en .run().
+        # -----------------------------------------------------------------------------
+        .init = function() {
+            . <- .al_lang(self$options)$tr
+
+            .al_init_rows(self$results$design,
+                c("design", "total", "validGroup", "missingGroup", "groups", "missingDep"),
+                list(list(item = .("Detected design")),
+                     list(item = .("Total rows")),
+                     list(item = .("Rows with valid group value")),
+                     list(item = .("Rows without group value")),
+                     list(item = .("Detected groups")),
+                     list(item = .("Missing dependent values"))))
+
+            .al_init_rows(self$results$homogeneity, paste0("hom_", 1:5),
+                list(list(test = .("Levene (median-centered)")),
+                     list(test = "Brown-Forsythe"),
+                     list(test = "Levene"),
+                     list(test = "Bartlett"),
+                     list(test = "Fligner-Killeen")))
+        },
+
+        # -----------------------------------------------------------------------------
         # Main analysis entry point.
         # ES: Punto de entrada principal del análisis.
         #
@@ -138,9 +168,6 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         # informe seleccionado por el usuario.
         # -----------------------------------------------------------------------------
         .run = function() {
-            # Hide the fixed guides when "Explanations" is off (see
-            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
-            on.exit(.al_apply_guides(self), add = TRUE)
             data <- self$data
             dep <- self$options$dep
             group <- self$options$group
@@ -301,15 +328,15 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             # -----------------------------------------------------------------------------
             render_groupcheck_intro <- function(show_vars = TRUE) {
 
-                title_block <- .("<p style=\"font-weight:700; margin:0 0 0.10em 0;\">AssumptionsLab</p><p style=\"margin:0 0 0.35em 0;\">Assumption check for independent groups</p>")
+                title_block <- paste0("<p style=\"font-weight:700; margin:0 0 0.10em 0;\">", "AssumptionsLab", "</p>", "<p style=\"margin:0 0 0.35em 0;\">", .("Assumption check for independent groups"), "</p>")
 
                 use_paragraph <- .("Use this analysis when you want to review whether a comparison between independent groups has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data.")
 
                 var_lines <- character(0)
                 if (isTRUE(show_vars)) {
                     var_lines <- c(
-                        sprintf(.("<b>Dependent variable:</b> %s"), html_escape(dep)),
-                        sprintf(.("<b>Grouping variable:</b> %s"), html_escape(group))
+                        paste0("<b>", .("Dependent variable:"), "</b> ", html_escape(dep)),
+                        paste0("<b>", .("Grouping variable:"), "</b> ", html_escape(group))
                     )
                 }
 
@@ -540,32 +567,32 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 .("Only one group detected")
             }
 
-            self$results$design$addRow(rowKey = "design", values = list(
+            .al_add_row(self$results$design, "design", values = list(
                 item = .("Detected design"),
                 value = design_text
             ))
 
-            self$results$design$addRow(rowKey = "total", values = list(
+            .al_add_row(self$results$design, "total", values = list(
                 item = .("Total rows"),
                 value = as.character(n_total)
             ))
 
-            self$results$design$addRow(rowKey = "validGroup", values = list(
+            .al_add_row(self$results$design, "validGroup", values = list(
                 item = .("Rows with valid group value"),
                 value = as.character(n_used)
             ))
 
-            self$results$design$addRow(rowKey = "missingGroup", values = list(
+            .al_add_row(self$results$design, "missingGroup", values = list(
                 item = .("Rows without group value"),
                 value = as.character(n_no_group)
             ))
 
-            self$results$design$addRow(rowKey = "groups", values = list(
+            .al_add_row(self$results$design, "groups", values = list(
                 item = .("Detected groups"),
                 value = as.character(n_groups)
             ))
 
-            self$results$design$addRow(rowKey = "missingDep", values = list(
+            .al_add_row(self$results$design, "missingDep", values = list(
                 item = .("Missing dependent values"),
                 value = paste0(n_missing_dep, " (", missing_dep_pct, "%)")
             ))
@@ -599,8 +626,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             summary_table <- do.call(rbind, summary_rows)
 
             for (i in seq_len(nrow(summary_table))) {
-                self$results$descriptives$addRow(
-                    rowKey = paste0("desc_", i),
+                .al_add_row(self$results$descriptives, paste0("desc_", i),
                     values = list(
                         group = summary_table$group[i],
                         n = summary_table$n[i],
@@ -727,8 +753,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             outlier_table <- do.call(rbind, outlier_rows)
 
             for (i in seq_len(nrow(outlier_table))) {
-                self$results$outliers$addRow(
-                    rowKey = paste0("out_", i),
+                .al_add_row(self$results$outliers, paste0("out_", i),
                     values = list(
                         group = outlier_table$group[i],
                         n = outlier_table$n[i],
@@ -829,8 +854,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             if (max_cases_to_show > 0) {
                 for (i in seq_len(max_cases_to_show)) {
-                    self$results$caseDiagnostics$addRow(
-                        rowKey = paste0("case_", i),
+                    .al_add_row(self$results$caseDiagnostics, paste0("case_", i),
                         values = list(
                             case = case_diag$case[i],
                             group = case_diag$group[i],
@@ -869,10 +893,10 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             self$results$caseDiagnosticsInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 block96(paste(
-                    sprintf(.("Across %s cases in %s group(s), the IQR rule flagged %s outlier value(s) (%s of them extreme) spread across %s group(s). Separately, the case-level model (n = %s) flagged %s case(s) by Cook's D (cutoff = %s) and %s case(s) by Mahalanobis distance, for %s unique case(s) flagged by at least one of these two criteria."), n_total, n_groups, n_iqr_outliers, n_iqr_extreme, n_groups_with_outliers, n_model, n_cook_flagged, round(cook_cutoff, 4), n_mahal_flagged, n_any_flagged),
+                    jmvcore::format(.("Across {nTotal} cases in {nGroups} group(s), the IQR rule flagged {nIqrOutliers} outlier value(s) ({nIqrExtreme} of them extreme) spread across {nGroupsWithOutliers} group(s). Separately, the case-level model (n = {nModel}) flagged {nCookFlagged} case(s) by Cook's D (cutoff = {cookCutoff}) and {nMahalFlagged} case(s) by Mahalanobis distance, for {nAnyFlagged} unique case(s) flagged by at least one of these two criteria."), nTotal = n_total, nGroups = n_groups, nIqrOutliers = n_iqr_outliers, nIqrExtreme = n_iqr_extreme, nGroupsWithOutliers = n_groups_with_outliers, nModel = n_model, nCookFlagged = n_cook_flagged, cookCutoff = round(cook_cutoff, 4), nMahalFlagged = n_mahal_flagged, nAnyFlagged = n_any_flagged),
                     .("These two diagnostics answer related but distinct questions: the IQR rule flags values that are unusual relative to their own group's spread, while Cook's D and Mahalanobis distance flag cases that are unusual relative to the fitted group-comparison model as a whole. A case can be flagged by one and not the other."),
                     .("Why it matters: in group comparisons, a flagged case can shift a group's mean, its variance, or the overall homogeneity-of-variance conclusion enough to change which comparisons look defensible, especially in small or unbalanced groups."),
-                    sprintf(.("A flagged case should not be removed mechanically to \"clean up\" the data — first check whether it reflects a data entry mistake, a valid but extreme case, or substantive information about that group, comparing results with and without it before deciding. Worth keeping in mind while doing so: the 4/n threshold used for Cook's D (here 4/%s = %s) is numerically larger — more lenient — as the model sample shrinks, and smaller — stricter — as it grows, yet small or unbalanced groups often still flag several cases because individual Cook's D values tend to be inflated when n is small. Treat 4/n as a screening threshold, not confirmed influence."), n_model, round(cook_cutoff, 4)),
+                    jmvcore::format(.("A flagged case should not be removed mechanically to \"clean up\" the data — first check whether it reflects a data entry mistake, a valid but extreme case, or substantive information about that group, comparing results with and without it before deciding. Worth keeping in mind while doing so: the 4/n threshold used for Cook's D (here 4/{nModel} = {cookCutoff}) is numerically larger — more lenient — as the model sample shrinks, and smaller — stricter — as it grows, yet small or unbalanced groups often still flag several cases because individual Cook's D values tend to be inflated when n is small. Treat 4/n as a screening threshold, not confirmed influence."), nModel = n_model, cookCutoff = round(cook_cutoff, 4)),
                     sep = "\n\n"
                 ))
             ))
@@ -1047,8 +1071,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     group_label <- if (j == 1) as.character(level) else ""
 
                     row_key <- paste0("norm_", row_counter)
-                    self$results$normality$addRow(
-                        rowKey = row_key,
+                    .al_add_row(self$results$normality, row_key,
                         values = list(
                             group = group_label,
                             test = sub_norm$test[j],
@@ -1088,8 +1111,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     .("At least one sig. test")
                 }
 
-                self$results$normalitySummary$addRow(
-                    rowKey = paste0("normsum_", i),
+                .al_add_row(self$results$normalitySummary, paste0("normsum_", i),
                     values = list(
                         group = as.character(level),
                         significant = significant,
@@ -1173,7 +1195,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 )
             }
 
-            if (length(unique(g_complete)) >= 2 && requireNamespace("car", quietly = TRUE)) {
+            if (length(unique(g_complete)) >= 2) {
 
                 lev_median <- tryCatch(
                     car::leveneTest(y_complete, g_complete, center = median),
@@ -1302,18 +1324,18 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
                     if (length(strong_levels) > 0) {
                         strong_desc <- paste0(strong_levels, " (", group_sig_counts[strong_levels], "/", group_valid_counts[strong_levels], ")", collapse = ", ")
-                        parts <- c(parts, sprintf(
+                        parts <- c(parts, jmvcore::format(
                             if (length(strong_levels) == 1)
-                                .("Looking beyond Shapiro-Wilk alone at the full battery, %s accumulates agreement across several tests, a more consistent signal of non-normality.")
+                                .("Looking beyond Shapiro-Wilk alone at the full battery, {groups} accumulates agreement across several tests, a more consistent signal of non-normality.")
                             else
-                                .("Looking beyond Shapiro-Wilk alone at the full battery, %s accumulate agreement across several tests, a more consistent signal of non-normality."),
-                            strong_desc
+                                .("Looking beyond Shapiro-Wilk alone at the full battery, {groups} accumulate agreement across several tests, a more consistent signal of non-normality."),
+                            groups = strong_desc
                         ))
                     }
 
                     if (length(weak_levels) > 0) {
                         weak_desc <- paste(weak_levels, collapse = ", ")
-                        parts <- c(parts, sprintf(.("For %s, only a single test out of the battery was significant, which is more consistent with an isolated, possibly spurious result than with a real departure from normality."), weak_desc))
+                        parts <- c(parts, jmvcore::format(.("For {weakDesc}, only a single test out of the battery was significant, which is more consistent with an isolated, possibly spurious result than with a real departure from normality."), weakDesc = weak_desc))
                     }
 
                     if (length(parts) == 0) {
@@ -1326,7 +1348,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 self$results$normalitySummaryInterpretation$setContent(html_block(
                     .("Applied Interpretation"),
                     block96(paste(
-                        sprintf(.("%s of %s groups showed a significant Shapiro-Wilk deviation from normality (n = %s total, %s groups)."), n_sig_shapiro, n_valid_shapiro, n_total, n_groups),
+                        jmvcore::format(.("{nSigShapiro} of {nValidShapiro} groups showed a significant Shapiro-Wilk deviation from normality (n = {nTotal} total, {nGroups} groups)."), nSigShapiro = n_sig_shapiro, nValidShapiro = n_valid_shapiro, nTotal = n_total, nGroups = n_groups),
                         if (n_sig_shapiro > 0 && n_total >= 200) {
                             .("Key message: the tests detect deviations, but with this sample size that does not automatically mean parametric tests are inadequate — large samples make Shapiro-Wilk detect even small, practically irrelevant departures from normality.")
                         } else {
@@ -1368,13 +1390,13 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 self$results$homogeneityInterpretation$setContent(html_block(
                     .("Applied Interpretation"),
                     block96(paste(
-                        sprintf(.("Levene (primary test): p = %s (n = %s, %s groups)."), fmt_p(lev_mean_p), n_total, n_groups),
+                        jmvcore::format(.("Levene (primary test): p = {levMeanP} (n = {nTotal}, {nGroups} groups)."), levMeanP = fmt_p(lev_mean_p), nTotal = n_total, nGroups = n_groups),
                         .("Levene's test is used as the primary test because it is the classical, most widely recognized test for equality of variances across groups (Levene, 1960; see references). Brown-Forsythe (median-centered) and Fligner-Killeen are more robust when normality is doubtful, and are reported alongside for comparison."),
                         if (homog_coh_total > 0) {
                             if (homog_coh_agree_dir == homog_coh_total) {
-                                sprintf(.("The other %s test(s) in the table agree with this conclusion."), homog_coh_total)
+                                jmvcore::format(.("The other {homogCohTotal} test(s) in the table agree with this conclusion."), homogCohTotal = homog_coh_total)
                             } else {
-                                sprintf(.("%s of the other %s tests in the table agree with this conclusion; check the table to see which one(s) differ."), homog_coh_agree_dir, homog_coh_total)
+                                jmvcore::format(.("{homogCohAgreeDir} of the other {homogCohTotal} tests in the table agree with this conclusion; check the table to see which one(s) differ."), homogCohAgreeDir = homog_coh_agree_dir, homogCohTotal = homog_coh_total)
                             }
                         } else "",
                         .("Unequal variances (heteroscedasticity) mainly threaten the classical Student's t-test and standard ANOVA when group sizes are also unequal — with equal group sizes, these tests are fairly robust to moderate variance differences — which is why a significant Levene test is not, by itself, a reason to abandon the comparison entirely: the direct remedy is switching to Welch's t-test or Welch's ANOVA, which do not assume equal variances, rather than discarding the analysis."),
@@ -1609,8 +1631,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             for (i in seq_len(nrow(homogeneity_table))) {
                 row_key <- paste0("hom_", i)
-                self$results$homogeneity$addRow(
-                    rowKey = row_key,
+                .al_add_row(self$results$homogeneity, row_key,
                     values = list(
                         test = homogeneity_table$test[i],
                         statistic = homogeneity_table$statistic[i],
@@ -1654,7 +1675,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             total_extreme <- sum(outlier_table$extreme, na.rm = TRUE)
 
             normality_group_note <- if (length(group_levels) >= 2) {
-                sprintf(.("Normality table groups: Grupo 1 = %s; Grupo 2 = %s."), group_levels[1], group_levels[2])
+                jmvcore::format(.("Normality table groups: Grupo 1 = {groupLevels}; Grupo 2 = {groupLevels2}."), groupLevels = group_levels[1], groupLevels2 = group_levels[2])
             } else {
                 ""
             }
@@ -1676,7 +1697,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             caution_text <- if (length(caution_sources) == 0) {
                 .("No major assumption warning was detected by the selected screening rules.")
             } else {
-                sprintf(.("Caution is suggested because the following source(s) require review: %s."), paste(caution_sources, collapse = ", "))
+                jmvcore::format(.("Caution is suggested because the following source(s) require review: {cautionSources}."), cautionSources = paste(caution_sources, collapse = ", "))
             }
 
             # -----------------------------------------------------------------------------
@@ -1726,7 +1747,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             evidence_title <- .("Evidence considered:")
 
-            evidence_items <- c(sprintf(.("Detected groups: %s."), n_groups), sprintf(.("Normality tests with significant results: %s."), normality_significant), sprintf(.("Variance tests with significant results: %s."), homogeneity_significant), sprintf(.("Extreme values detected by the IQR rule: %s."), total_extreme))
+            evidence_items <- c(jmvcore::format(.("Detected groups: {nGroups}."), nGroups = n_groups), jmvcore::format(.("Normality tests with significant results: {normalitySignificant}."), normalitySignificant = normality_significant), jmvcore::format(.("Variance tests with significant results: {homogeneitySignificant}."), homogeneitySignificant = homogeneity_significant), jmvcore::format(.("Extreme values detected by the IQR rule: {totalExtreme}."), totalExtreme = total_extreme))
 
             # -----------------------------------------------------------------------------
             # Narrative guidance text by design and evidence pattern.
@@ -1752,7 +1773,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     c(.("The evidence suggests that the equal-variance assumption may not be fully defensible."), .("In this situation, Welch's t-test is usually preferable to the classic equal-variance t-test because it adjusts the inference for unequal variances."), .("A non-parametric alternative such as Mann-Whitney U may be considered if distributional concerns are also important or if the interpretation focuses on ranks rather than means."), .("Do not choose the test mechanically: report the evidence, explain the assumption concern, and justify the selected strategy."))
                 } else {
                     if (n_model >= 30) {
-                        c(sprintf(.("The independent-samples t-test is defensible for this comparison given the sample size (n = %s) and the homogeneous variances observed; by the central limit theorem, the sampling distribution of the group means is approximately normal at this size even when individual normality tests flag deviations."), n_model), caution_text, .("As a sensitivity check, Welch's t-test and Mann-Whitney U can additionally be reported; a comparable conclusion across all three would reinforce the result."))
+                        c(jmvcore::format(.("The independent-samples t-test is defensible for this comparison given the sample size (n = {nModel}) and the homogeneous variances observed; by the central limit theorem, the sampling distribution of the group means is approximately normal at this size even when individual normality tests flag deviations."), nModel = n_model), caution_text, .("As a sensitivity check, Welch's t-test and Mann-Whitney U can additionally be reported; a comparable conclusion across all three would reinforce the result."))
                     } else {
                     c(.("The variance assumption appears acceptable, but at least one diagnostic suggests that the distributional evidence should be reviewed carefully."), caution_text, .("A parametric comparison may still be defensible when deviations are limited, the sample size is adequate, and the substantive interpretation focuses on group means."), .("Welch's t-test is a useful robust parametric option. Mann-Whitney U is appropriate when the analyst prioritizes a non-parametric interpretation or when distributional concerns are considered substantively important."))
                     }
@@ -1766,7 +1787,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     c(.("The evidence suggests that the equal-variance assumption may not be fully defensible."), .("Welch ANOVA is usually preferable to classic one-way ANOVA when variances are heterogeneous, especially with unequal group sizes."), .("A robust ANOVA procedure may also be considered, depending on the research question and available methods."), .("The report should explain that the choice is based on the observed variance evidence rather than on a purely automatic rule."))
                 } else {
                     if (n_model >= 30) {
-                        c(sprintf(.("One-way ANOVA is defensible for this comparison given the sample size (n = %s) and the homogeneous variances observed; by the central limit theorem, the sampling distribution of the group means is approximately normal at this size even when individual normality tests flag deviations."), n_model), caution_text, .("As a sensitivity check, Welch ANOVA and Kruskal-Wallis can additionally be reported; a comparable conclusion across all three would reinforce the result."))
+                        c(jmvcore::format(.("One-way ANOVA is defensible for this comparison given the sample size (n = {nModel}) and the homogeneous variances observed; by the central limit theorem, the sampling distribution of the group means is approximately normal at this size even when individual normality tests flag deviations."), nModel = n_model), caution_text, .("As a sensitivity check, Welch ANOVA and Kruskal-Wallis can additionally be reported; a comparable conclusion across all three would reinforce the result."))
                     } else {
                     c(.("The variance assumption appears acceptable, but at least one diagnostic suggests that the distributional evidence should be reviewed carefully."), caution_text, .("One-way ANOVA may still be defensible when deviations are limited and sample sizes are adequate."), .("Welch ANOVA provides a robust parametric alternative. Kruskal-Wallis is appropriate when the analyst prioritizes a non-parametric comparison."))
                     }
@@ -1793,32 +1814,32 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             check_mark <- "\u2713"
 
             outlier_line <- if (total_outliers == 0 && total_extreme == 0) {
-                sprintf(.("%s No outliers were detected by the IQR rule."), check_mark)
+                jmvcore::format(.("{checkMark} No outliers were detected by the IQR rule."), checkMark = check_mark)
             } else {
-                sprintf(.("%s %s outlier(s) and %s extreme value(s) were detected by the IQR rule — worth a quick look, not automatically a problem."), check_mark, total_outliers, total_extreme)
+                jmvcore::format(.("{checkMark} {totalOutliers} outlier(s) and {totalExtreme} extreme value(s) were detected by the IQR rule — worth a quick look, not automatically a problem."), checkMark = check_mark, totalOutliers = total_outliers, totalExtreme = total_extreme)
             }
 
             influence_line <- if (n_any_flagged == 0) {
-                sprintf(.("%s No potentially influential cases were flagged (Cook's D / Mahalanobis)."), check_mark)
+                jmvcore::format(.("{checkMark} No potentially influential cases were flagged (Cook's D / Mahalanobis)."), checkMark = check_mark)
             } else {
-                sprintf(.("%s %s potentially influential case(s) were flagged and are worth reviewing."), check_mark, n_any_flagged)
+                jmvcore::format(.("{checkMark} {nAnyFlagged} potentially influential case(s) were flagged and are worth reviewing."), checkMark = check_mark, nAnyFlagged = n_any_flagged)
             }
 
             normality_line <- if (normality_significant == 0) {
-                sprintf(.("%s Normality shows no relevant deviations."), check_mark)
+                jmvcore::format(.("{checkMark} Normality shows no relevant deviations."), checkMark = check_mark)
             } else if (n_total >= 200) {
-                sprintf(.("%s Normality shows deviations expected at this sample size, not necessarily a practical problem."), check_mark)
+                jmvcore::format(.("{checkMark} Normality shows deviations expected at this sample size, not necessarily a practical problem."), checkMark = check_mark)
             } else {
-                sprintf(.("%s Normality shows deviations that should be weighed in the decision."), check_mark)
+                jmvcore::format(.("{checkMark} Normality shows deviations that should be weighed in the decision."), checkMark = check_mark)
             }
 
             homogeneity_line <- if (homogeneity_significant == 0) {
-                sprintf(.("%s Variance homogeneity is satisfied."), check_mark)
+                jmvcore::format(.("{checkMark} Variance homogeneity is satisfied."), checkMark = check_mark)
             } else {
-                sprintf(.("%s Variance homogeneity is not fully satisfied."), check_mark)
+                jmvcore::format(.("{checkMark} Variance homogeneity is not fully satisfied."), checkMark = check_mark)
             }
 
-            verdict_line <- sprintf(.("The comparison using %s is methodologically defensible."), decision_label)
+            verdict_line <- jmvcore::format(.("The comparison using {decisionLabel} is methodologically defensible."), decisionLabel = decision_label)
 
             self$results$executiveSummary$setContent(html_block(
                 .("Methodological Conclusion"),
@@ -1854,7 +1875,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                     paste0(
                         "<p style=\"margin: 0.15em 0 0.65em 0; line-height: 1.40;\">",
                         html_escape(.al_clean_text(c(
-                            sprintf(.("Suggested decision: %s."), decision_label),
+                            jmvcore::format(.("Suggested decision: {decisionLabel}."), decisionLabel = decision_label),
                             evidence_title
                         ))),
                         "</p>",

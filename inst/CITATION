@@ -1,10 +1,16 @@
+year <- "2026"
+note <- sprintf("Version %s [jamovi module]", meta$Version)
+
 bibentry(
     bibtype = "Manual",
-    title = "AssumptionsLab",
-    author = person("A.", "Chacon"),
-    year = "2026",
-    note = "Version 1.8.0 [jamovi module]",
+    title = "AssumptionsLab: A Jamovi Module for Statistical Assumptions",
+    author = person("Arquímedes De León", "Chacón Chacón"),
+    year = year,
+    note = note,
+    publisher = "Zenodo",
     doi = "10.5281/zenodo.22209135",
     url = "https://github.com/ArchieJamDev/AssumptionsLab",
-    textVersion = "Chacon, A. (2026). AssumptionsLab (Version 1.8.0) [jamovi module]. https://doi.org/10.5281/zenodo.22209135"
+    textVersion = sprintf(
+        "Chacón Chacón, A. D. L. (%s). AssumptionsLab: A Jamovi Module for Statistical Assumptions (Version %s) [Computer software]. Zenodo. https://doi.org/10.5281/zenodo.22209135",
+        year, meta$Version)
 )

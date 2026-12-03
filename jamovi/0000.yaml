@@ -1,7 +1,7 @@
 ---
 name: AssumptionsLab
 title: Assumption Lab
-version: 1.8.0
+version: 1.8.1
 jms: '1.0'
 authors:
   - Arquímedes De León Chacón Chacón
@@ -19,7 +19,6 @@ description: >
   bibliography lives in the module's documentation.
 usesNative: false
 minApp: 28.3.0
-icon: assets/assumptionslab-icon.png
 menuIcons:
   Assumption Lab: icons/assumptionslab.svg
 analyses:

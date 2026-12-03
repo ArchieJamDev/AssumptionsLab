@@ -105,6 +105,17 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
 
         .init = function() {
             private$.initCorrelationMatrix()
+
+            # Rows whose keys are known from the options alone, with their
+            # labels; .run() fills them with setRow() (via .al_add_row()).
+            # ES: Filas cuyas claves se conocen solo con las opciones, con sus
+            # etiquetas; .run() las rellena con setRow() (vía .al_add_row()).
+            . <- .al_lang(self$options)$tr
+            ds_items <- list(.("Selected measurements"), .("Number of measurements"),
+                             .("Total cases"), .("Complete cases used"),
+                             .("Cases excluded because of missing data"), .("Suggested analysis type"))
+            .al_init_rows(self$results$designSummary, paste0("ds_", seq_along(ds_items)),
+                          lapply(ds_items, function(x) list(item = x)))
         },
 
         .initCorrelationMatrix = function() {
@@ -142,9 +153,6 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
         # informe seleccionado por el usuario.
         # -----------------------------------------------------------------------------
         .run = function() {
-            # Hide the fixed guides when "Explanations" is off (see
-            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
-            on.exit(.al_apply_guides(self), add = TRUE)
 
         lang <- .al_lang(self$options)
         . <- lang$tr
@@ -190,24 +198,24 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                 p_value <- clean_num(p_value)
 
                 if (is.na(p_value))
-                    return(sprintf(.("%s: not calculated."), test))
+                    return(jmvcore::format(.("{test}: not calculated."), test = test))
 
                 if (p_value < .05)
-                    return(sprintf(.("%s: p = %s, n = %s. Significant deviation from normality."), test, format_p(p_value), n))
+                    return(jmvcore::format(.("{test}: p = {pValue}, n = {value}. Significant deviation from normality."), test = test, pValue = format_p(p_value), value = n))
 
-                sprintf(.("%s: p = %s, n = %s. Compatible with approximate normality."), test, format_p(p_value), n)
+                jmvcore::format(.("{test}: p = {pValue}, n = {value}. Compatible with approximate normality."), test = test, pValue = format_p(p_value), value = n)
             }
 
             interpret_symmetry <- function(comparison, p_value, n) {
                 p_value <- clean_num(p_value)
 
                 if (is.na(p_value))
-                    return(sprintf(.("%s: symmetry not calculated."), comparison))
+                    return(jmvcore::format(.("{comparison}: symmetry not calculated."), comparison = comparison))
 
                 if (p_value < .05)
-                    return(sprintf(.("%s: p = %s. Suggests significant asymmetry in the differences."), comparison, format_p(p_value)))
+                    return(jmvcore::format(.("{comparison}: p = {pValue}. Suggests significant asymmetry in the differences."), comparison = comparison, pValue = format_p(p_value)))
 
-                sprintf(.("%s: p = %s. Compatible with approximate symmetry."), comparison, format_p(p_value))
+                jmvcore::format(.("{comparison}: p = {pValue}. Compatible with approximate symmetry."), comparison = comparison, pValue = format_p(p_value))
             }
 
             interpret_sphericity <- function(p_value, n, k) {
@@ -220,13 +228,13 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                     return(.("Mauchly: not computable (the covariance matrix of the measurements needs more complete cases than measurements)."))
 
                 if (p_value < .05)
-                    return(sprintf(.("Mauchly: p = %s, n = %s. Significant deviation from sphericity."), format_p(p_value), n))
+                    return(jmvcore::format(.("Mauchly: p = {pValue}, n = {value}. Significant deviation from sphericity."), pValue = format_p(p_value), value = n))
 
-                sprintf(.("Mauchly: p = %s, n = %s. Compatible with approximate sphericity."), format_p(p_value), n)
+                jmvcore::format(.("Mauchly: p = {pValue}, n = {value}. Compatible with approximate sphericity."), pValue = format_p(p_value), value = n)
             }
 
             add_table_row <- function(table, key, values) {
-                table$addRow(rowKey = key, values = values)
+                .al_add_row(table, key, values = values)
             }
 
             wrap_text <- function(..., width = 96) {
@@ -349,13 +357,13 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
             self$results$intro$setContent(paste0(
             "<div style=\"line-height:1.25; margin:0.05em 0 0.35em 0;\">",
             "<p style=\"font-weight:700; margin:0 0 0.10em 0;\">AssumptionsLab</p>",
-            .("<p style=\"margin:0 0 0.20em 0;\">Assumption check for related groups</p>"),
+            paste0("<p style=\"margin:0 0 0.20em 0;\">", .("Assumption check for related groups"), "</p>"),
             "<p style=\"margin:0 0 0.20em 0;\">\u00A0</p>",
-            .("<p style=\"margin:0 0 0.20em 0;\">Use this analysis when you want to review whether a comparison between related groups has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data.</p>"),
+            paste0("<p style=\"margin:0 0 0.20em 0;\">", .("Use this analysis when you want to review whether a comparison between related groups has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data."), "</p>"),
             "<p style=\"margin:0 0 0.20em 0;\">\u00A0</p>",
-            sprintf(.("<p style=\"margin:0 0 0.08em 0;\"><b>Number of related measurements:</b> %s</p>"), k),
-            paste0("<p style=\"margin:0 0 0.08em 0;\">", .("<b>Measurements:</b> "), html_escape(paste(measures, collapse = ", ")), "</p>"),
-            .("<p style=\"margin:0 0 0.08em 0;\"><b>Design type:</b> "),
+            paste0("<p style=\"margin:0 0 0.08em 0;\">", "<b>", .("Number of related measurements:"), "</b>", " ", k, "</p>"),
+            paste0("<p style=\"margin:0 0 0.08em 0;\">", paste0("<b>", .("Measurements:"), "</b> "), html_escape(paste(measures, collapse = ", ")), "</p>"),
+            paste0("<p style=\"margin:0 0 0.08em 0;\">", "<b>", .("Design type:"), "</b>", " "),
                 html_escape(ifelse(k == 2, .("two paired measurements"), .("Three or more repeated measurements"))),
             "</p>",
             "</div>"
@@ -683,10 +691,10 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                 }
 
                 if (p_value < 0.05) {
-                    return(sprintf(.("%s | %s: p = %s, n = %s. Significant deviation from normality."), scope, test, format_p(p_value), n))
+                    return(jmvcore::format(.("{scope} | {test}: p = {pValue}, n = {value}. Significant deviation from normality."), scope = scope, test = test, pValue = format_p(p_value), value = n))
                 }
 
-                sprintf(.("%s | %s: p = %s, n = %s. Compatible with approximate normality."), scope, test, format_p(p_value), n)
+                jmvcore::format(.("{scope} | {test}: p = {pValue}, n = {value}. Compatible with approximate normality."), scope = scope, test = test, pValue = format_p(p_value), value = n)
             }
 
 
@@ -749,7 +757,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
 
                         normality_texts <- c(
                             normality_texts,
-                            sprintf(.("%s: tests not computed; at least 3 valid differences with non-zero variability are required."), nm)
+                            jmvcore::format(.("{nm}: tests not computed; at least 3 valid differences with non-zero variability are required."), nm = nm)
                         )
 
                         next
@@ -932,7 +940,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                         interpretation <- .("Compatible with approximate normality")
                         norm_recommendation <- .("The overall evidence does not suggest significant deviation.")
                     } else {
-                        interpretation <- sprintf(.("%s de %s tests suggest significant deviation"), significant, total)
+                        interpretation <- jmvcore::format(.("{significant} de {total} tests suggest significant deviation"), significant = significant, total = total)
                         norm_recommendation <- .("Review the Q-Q plot, outliers, and robustness of the decision.")
                     }
 
@@ -1144,7 +1152,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                     add_spher("Lower-bound epsilon", "epsilon",
                               sph$lb, NA_integer_, NA_real_)
                 } else {
-                    sph_reason <- if (n_used <= k) sprintf(.("Could not be computed - the covariance matrix of the %s measurements needs more than %s complete cases (there are %s)."), k, k, n_used) else .("Could not be computed for these measurements.")
+                    sph_reason <- if (n_used <= k) jmvcore::format(.("Could not be computed - the covariance matrix of the {k} measurements needs more than {k} complete cases (there are {nUsed})."), k = k, nUsed = n_used) else .("Could not be computed for these measurements.")
                     add_spher(.("Approximate Mauchly"), "W", NA_real_, NA_integer_, NA_real_, reason = sph_reason)
                     add_spher("Greenhouse-Geisser epsilon", "epsilon",
                               NA_real_, NA_integer_, NA_real_, reason = sph_reason)
@@ -1288,15 +1296,15 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                                 dcorSyms[[colName]] <- if (!is.null(pr)) .al_p_sig(pr$dcorP) else ""
                             }
                         }
-                        pearsonTable$addRow(rowKey = rowVar, values = pearsonVals)
+                        .al_add_row(pearsonTable, rowVar, values = pearsonVals)
                         for (cn in names(pearsonSyms)) if (nzchar(pearsonSyms[[cn]])) pearsonTable$addSymbol(rowNo = pearsonTable$rowCount, cn, pearsonSyms[[cn]])
-                        dcorTable$addRow(rowKey = rowVar, values = dcorVals)
+                        .al_add_row(dcorTable, rowVar, values = dcorVals)
                         for (cn in names(dcorSyms)) if (nzchar(dcorSyms[[cn]])) dcorTable$addSymbol(rowNo = dcorTable$rowCount, cn, dcorSyms[[cn]])
                     }
 
                     self$results$correlationMatrixNote$setContent(html_block(NULL,
                         c(
-                            sprintf(.("%s * p < .05, ** p < .01, *** p < .001"), sprintf("N = %d.", n_used)),
+                            jmvcore::format(.("{nUsed} * p < .05, ** p < .01, *** p < .001"), nUsed = sprintf("N = %d.", n_used)),
                             .al_dcor_na_note(lang)
                         ),
                         paragraphs = FALSE
@@ -1329,7 +1337,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                     gap <- pr$dcor - abs(pr$pearsonR)
                     if (gap <= gapThreshold) next()
                     flaggedPairs <- c(flaggedPairs, sprintf("%s-%s", pr$v1, pr$v2))
-                    compTable$addRow(rowKey = key, values = list(
+                    .al_add_row(compTable, key, values = list(
                         var1 = pr$v1, var2 = pr$v2,
                         pearson = pr$pearsonR, pearsonSig = .al_p_sig(pr$pearsonP),
                         dcor = pr$dcor, dcorSig = .al_p_sig(pr$dcorP),
@@ -1345,13 +1353,13 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                         if (k < 2)
                             .("Not applicable: fewer than two measured variables.")
                         else
-                            sprintf(.("No pair shows a Pearson/dCor gap greater than %.2f; there is no indication of unmodeled non-linear association among the measured variables."), gapThreshold),
+                            jmvcore::format(.("No pair shows a Pearson/dCor gap greater than {gapThreshold}; there is no indication of unmodeled non-linear association among the measured variables."), gapThreshold = sprintf("%.2f", gapThreshold)),
                         paragraphs = FALSE
                     ))
                 } else {
                     self$results$correlationComparisonInterpretation$setContent(html_block(
                         .("Applied Interpretation"),
-                        sprintf(.("%d pair(s) show a Pearson/dCor gap greater than %.2f: %s. Inspect a scatterplot of each flagged pair; when copula entropy is also significant for a pair, this reinforces the suspicion of an unmodeled non-linear dependency."), length(flaggedPairs), gapThreshold, paste(flaggedPairs, collapse = ", ")),
+                        jmvcore::format(.("{flaggedPairs} pair(s) show a Pearson/dCor gap greater than {gapThreshold}: {flaggedPairs2}. Inspect a scatterplot of each flagged pair; when copula entropy is also significant for a pair, this reinforces the suspicion of an unmodeled non-linear dependency."), flaggedPairs = sprintf("%d", length(flaggedPairs)), gapThreshold = sprintf("%.2f", gapThreshold), flaggedPairs2 = paste(flaggedPairs, collapse = ", ")),
                         paragraphs = FALSE
                     ))
                 }
@@ -1386,7 +1394,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                             case = as.integer(which(complete)[ii]),
                             comparison = nm,
                             difference = clean_num(d[ii]),
-                            criterion = sprintf(.("Outside %s"), sprintf("[%s, %s]", round(low, 4), round(high, 4)))
+                            criterion = jmvcore::format(.("Outside {round}"), round = sprintf("[%s, %s]", round(low, 4), round(high, 4)))
                         )
                     )
 
@@ -1424,13 +1432,13 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
             n_comparisons_with_outliers <- length(comparisons_with_outliers)
 
             outliers_finding_text <- if (n_outliers_total == 0) {
-                sprintf(.("Across %s paired comparison(s), the IQR rule flagged no outlier differences."), n_comparisons_total)
+                jmvcore::format(.("Across {nComparisonsTotal} paired comparison(s), the IQR rule flagged no outlier differences."), nComparisonsTotal = n_comparisons_total)
             } else {
                 comparisons_desc <- paste0(
                     comparisons_with_outliers, " (", outlier_counts_by_comparison[comparisons_with_outliers], ")",
                     collapse = ", "
                 )
-                sprintf(.("Across %s paired comparison(s), the IQR rule flagged %s difference value(s) as outliers, concentrated in %s comparison(s): %s."), n_comparisons_total, n_outliers_total, n_comparisons_with_outliers, comparisons_desc)
+                jmvcore::format(.("Across {nComparisonsTotal} paired comparison(s), the IQR rule flagged {nOutliersTotal} difference value(s) as outliers, concentrated in {nComparisonsWithOutliers} comparison(s): {comparisonsDesc}."), nComparisonsTotal = n_comparisons_total, nOutliersTotal = n_outliers_total, nComparisonsWithOutliers = n_comparisons_with_outliers, comparisonsDesc = comparisons_desc)
             }
 
             self$results$outliersInterpretation$setContent(html_block(
@@ -1628,7 +1636,7 @@ method_i <<- method_i + 1
 self$results$notes$setContent(html_block(
             .("Notes and recommendation"),
             block96(
-                sprintf(.("Suggested decision: %s"), recommendation),
+                jmvcore::format(.("Suggested decision: {recommendation}"), recommendation = recommendation),
                 .("Significance codes: * p < .05, ** p < .01, *** p < .001.")
             )
         ))
@@ -1802,10 +1810,10 @@ self$results$notes$setContent(html_block(
             if (n_cases > max_cases_to_draw) {
                 .al_local_seed(1234)
                 keep_cases <- sort(sample(case_id, max_cases_to_draw))
-                traj_note <- sprintf(.("Showing %s individual trajectories from %s cases to preserve readability."), max_cases_to_draw, n_cases)
+                traj_note <- jmvcore::format(.("Showing {maxCasesToDraw} individual trajectories from {nCases} cases to preserve readability."), maxCasesToDraw = max_cases_to_draw, nCases = n_cases)
             } else {
                 keep_cases <- case_id
-                traj_note <- sprintf(.("Individual trajectories are shown for the %s complete cases."), n_cases)
+                traj_note <- jmvcore::format(.("Individual trajectories are shown for the {nCases} complete cases."), nCases = n_cases)
             }
 
             long_draw <- long_df[long_df$case %in% keep_cases, , drop = FALSE]

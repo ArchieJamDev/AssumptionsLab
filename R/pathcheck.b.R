@@ -302,6 +302,25 @@ pathCheckClass <- R6::R6Class(
 
         .init = function() {
             private$.initCorrelationMatrix()
+
+            # The model structure (exogenous/endogenous variables) and the
+            # specified model depend only on the options (variables and
+            # relations), so their tables are built whole here, before .run()
+            # computes anything.
+            # ES: La estructura del modelo (variables exógenas/endógenas) y el
+            # modelo especificado dependen solo de las opciones (variables y
+            # relaciones), así que sus tablas se construyen enteras aquí, antes
+            # de que .run() calcule nada.
+            . <- .al_lang(self$options)$tr
+            vars  <- self$options$vars
+            edges <- private$.buildEdges(self$options$relations)
+            deps  <- unique(vapply(edges, function(e) e$dep, character(1)))
+            private$.fillStructure(., .al_html_block, function(name, html) {
+                element <- tryCatch(self$results[[name]], error = function(e) NULL)
+                if (!is.null(element)) tryCatch(element$setContent(html), error = function(e) NULL)
+                invisible(TRUE)
+            }, edges, setdiff(vars, deps), deps)
+            private$.fillSpecifiedModel(., edges, deps)
         },
 
         # Las matrices de Pearson y dCor tienen una columna numerada por
@@ -328,9 +347,6 @@ pathCheckClass <- R6::R6Class(
         },
 
         .run = function() {
-            # Hide the fixed guides when "Explanations" is off (see
-            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
-            on.exit(.al_apply_guides(self), add = TRUE)
             lang <- .al_lang(self$options)
             . <- lang$tr
 
@@ -368,7 +384,7 @@ pathCheckClass <- R6::R6Class(
             # Report introduction.
             # ES: Introducción del informe.
             # -----------------------------------------------------------------------------
-            set_html_safe("intro", .("<div style=\"max-width: 7.25in; width: 100%; box-sizing: border-box;\"><p style=\"font-weight: 700; margin: 0 0 0.10em 0; line-height: 1.25;\">AssumptionsLab</p><p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">Assumption check for path analysis</p><p style=\"margin: 0 0 0.25em 0;\"> </p><p style=\"margin: 0; line-height: 1.35;\">Use this analysis when you want to review whether a path model has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data.</p><p style=\"margin: 0 0 0.25em 0;\"> </p></div>"))
+            set_html_safe("intro", paste0("<div style=\"max-width: 7.25in; width: 100%; box-sizing: border-box;\">", "<p style=\"font-weight: 700; margin: 0 0 0.10em 0; line-height: 1.25;\">", "AssumptionsLab", "</p>", "<p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">", .("Assumption check for path analysis"), "</p>", "<p style=\"margin: 0 0 0.25em 0;\">", " ", "</p>", "<p style=\"margin: 0; line-height: 1.35;\">", .("Use this analysis when you want to review whether a path model has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data."), "</p>", "<p style=\"margin: 0 0 0.25em 0;\">", " ", "</p>", "</div>"))
 
 
 
@@ -431,10 +447,6 @@ pathCheckClass <- R6::R6Class(
                 casesPerRelation = casesPerRelation
             ))
 
-            private$.fillStructure(., html_block, set_html_safe, edges, exogenous, endogenous)
-
-            private$.fillSpecifiedModel(., edges, deps)
-
             # NULL means the model is not finalized or not valid: stop here.
             step <- private$.validateModel(., html_guide, set_html_safe, vars, isFinalized, edges, deps, isolated)
             if (is.null(step)) return()
@@ -496,14 +508,14 @@ pathCheckClass <- R6::R6Class(
             exogTable$deleteRows()
             for (v in exogenous) {
                 nOut <- sum(vapply(edges, function(e) identical(e$pred, v), logical(1)))
-                exogTable$addRow(rowKey = v, values = list(variable = v, outgoingPaths = nOut))
+                .al_add_row(exogTable, v, values = list(variable = v, outgoingPaths = nOut))
             }
 
             endogTable <- self$results$endogenousTable
             endogTable$deleteRows()
             for (v in endogenous) {
                 nIn <- sum(vapply(edges, function(e) identical(e$dep, v), logical(1)))
-                endogTable$addRow(rowKey = v, values = list(variable = v, incomingPaths = nIn))
+                .al_add_row(endogTable, v, values = list(variable = v, incomingPaths = nIn))
             }
 
             invisible(NULL)
@@ -516,7 +528,7 @@ pathCheckClass <- R6::R6Class(
             # -----------------------------------------------------------------------------
             self$results$specifiedModel$deleteRows()
             if (length(edges) == 0) {
-                self$results$specifiedModel$addRow(rowKey = "empty", values = list(
+                .al_add_row(self$results$specifiedModel, "empty", values = list(
                     dependent  = "—",
                     predictors = .("No relations have been defined yet.")
                 ))
@@ -525,7 +537,7 @@ pathCheckClass <- R6::R6Class(
                     preds_d <- vapply(
                         Filter(function(e) identical(e$dep, d), edges),
                         function(e) e$pred, character(1))
-                    self$results$specifiedModel$addRow(rowKey = d, values = list(
+                    .al_add_row(self$results$specifiedModel, d, values = list(
                         dependent  = d,
                         predictors = paste(unique(preds_d), collapse = " + ")
                     ))
@@ -542,7 +554,7 @@ pathCheckClass <- R6::R6Class(
             # -----------------------------------------------------------------------------
             self$results$validationSummary$deleteRows()
             addCheck <- function(key, check, ok, detailsOk, detailsFail) {
-                self$results$validationSummary$addRow(rowKey = key, values = list(
+                .al_add_row(self$results$validationSummary, key, values = list(
                     check   = check,
                     status  = if (ok) "\u2714" else "\u26A0",
                     details = if (ok) detailsOk else detailsFail
@@ -579,11 +591,12 @@ pathCheckClass <- R6::R6Class(
 
                 if (length(isolated) > 0) {
                     addCheck("isolated",
-                        paste0(paste(isolated, collapse = ", "),
-                               if (length(isolated) == 1)
-                                   .(" does not take part in any relation")
-                               else
-                                   .(" do not take part in any relation")),
+                        jmvcore::format(
+                            if (length(isolated) == 1)
+                                .("{variables} does not take part in any relation")
+                            else
+                                .("{variables} do not take part in any relation"),
+                            variables = paste(isolated, collapse = ", ")),
                         FALSE, "",
                         .("Add a relation for this variable or remove it from the model."))
                 }
@@ -684,7 +697,7 @@ pathCheckClass <- R6::R6Class(
                         est = co[rn, "Estimate"], se = co[rn, "Std. Error"],
                         t = co[rn, "t value"], p = co[rn, "Pr(>|t|)"], beta = beta
                     )
-                    coefTable$addRow(rowKey = paste(d, p, sep = "|"), values = list(
+                    .al_add_row(coefTable, paste(d, p, sep = "|"), values = list(
                         dep   = d,
                         pred  = p,
                         est   = co[rn, "Estimate"],
@@ -695,7 +708,7 @@ pathCheckClass <- R6::R6Class(
                     ))
                 }
 
-                r2Table$addRow(rowKey = d, values = list(
+                .al_add_row(r2Table, d, values = list(
                     var   = d,
                     r2    = s$r.squared,
                     adjR2 = s$adj.r.squared
@@ -724,13 +737,24 @@ pathCheckClass <- R6::R6Class(
             # necesita es peso innecesario en cada archivo de resultados
             # exportado o guardado). Coincide con cómo se empaqueta el estado en
             # el resto de la suite (p. ej. ordcheck.b.R/groupcheck.b.R).
-            pathFitsForPlots <- lapply(fits, function(f) list(
+            # Each plot gets only its own pieces: the diagram reads the
+            # coefficient table, R² and the standard deviations of the
+            # equation's variables (for the standardized betas); the residual
+            # plots read only the residuals.
+            # ES: Cada gráfico recibe solo sus piezas: el diagrama lee la tabla
+            # de coeficientes, el R² y las desviaciones típicas de las variables
+            # de la ecuación (para las betas estandarizadas); los gráficos de
+            # residuos leen solo los residuos.
+            diagramFits <- lapply(fits, function(f) list(
                 coefficients = summary(f$fit)$coefficients,
                 r2           = summary(f$fit)$r.squared,
-                residuals    = stats::residuals(f$fit)
+                sds          = vapply(f$data, function(v) tryCatch(stats::sd(v), error = function(e) NA_real_), numeric(1))
             ))
-            self$results$pathDiagram$setState(list(fits = pathFitsForPlots))
-            self$results$residualPlots$setState(list(fits = pathFitsForPlots))
+            residualFits <- lapply(fits, function(f) list(
+                residuals = stats::residuals(f$fit)
+            ))
+            self$results$pathDiagram$setState(list(fits = diagramFits))
+            self$results$residualPlots$setState(list(fits = residualFits))
 
             if (length(fits) == 0) return()
 
@@ -764,7 +788,7 @@ pathCheckClass <- R6::R6Class(
                     r1 <- resids[[pr[1]]]; r2 <- resids[[pr[2]]]
                     n <- min(length(r1), length(r2))
                     if (n < 3) next()
-                    covTable$addRow(rowKey = paste(pr, collapse = "|"), values = list(
+                    .al_add_row(covTable, paste(pr, collapse = "|"), values = list(
                         var1 = pr[1],
                         var2 = pr[2],
                         covariance  = stats::cov(r1, r2),
@@ -830,18 +854,19 @@ pathCheckClass <- R6::R6Class(
                         .("significantly")
                     else
                         .("without statistical significance")
-                    strongTag <- if (i == strongestIdx && length(rowsInfo) > 1)
-                        .(" (strongest direct predictor in this equation)")
-                    else ""
-                    sprintf(.("%s predicts %s %s and %s (β = %.3f, p %s)%s"), r$pred, d, dirWord, sigWord, r$beta, format_p(r$p), strongTag)
+                    template <- if (i == strongestIdx && length(rowsInfo) > 1)
+                        .("{pred} predicts {d} {dirWord} and {sigWord} (β = {beta}, p {p}) (strongest direct predictor in this equation)")
+                    else
+                        .("{pred} predicts {d} {dirWord} and {sigWord} (β = {beta}, p {p})")
+                    jmvcore::format(template, pred = r$pred, d = d, dirWord = dirWord, sigWord = sigWord, beta = sprintf("%.3f", r$beta), p = format_p(r$p))
                 }, character(1))
-                eqLine <- sprintf(.("Equation for %s (R² = %.3f, adjusted R² = %.3f): %s."), d, s$r.squared, s$adj.r.squared, paste(predSentences, collapse = "; "))
+                eqLine <- jmvcore::format(.("Equation for {d} (R² = {rSquared}, adjusted R² = {adjRSquared}): {predSentences}."), d = d, rSquared = sprintf("%.3f", s$r.squared), adjRSquared = sprintf("%.3f", s$adj.r.squared), predSentences = paste(predSentences, collapse = "; "))
                 depLines <- c(depLines, eqLine)
             }
 
             set_html_safe("coefficientsInterpretation", html_block(
                 .("Applied Interpretation"),
-                c(sprintf(.("%d of %d path coefficient(s) are statistically significant (p < .05)."), nSig, nCoef),
+                c(jmvcore::format(.("{nSig} of {nCoef} path coefficient(s) are statistically significant (p < .05)."), nSig = sprintf("%d", nSig), nCoef = sprintf("%d", nCoef)),
                   depLines,
                   .("Common error: interpreting a path coefficient as if it were the total effect; it only reflects the direct effect within its own equation. If a predictor also reaches the outcome through a mediator, see the \"Direct, Indirect and Total Effects\" section for the full decomposition."))
             ))
@@ -922,7 +947,7 @@ pathCheckClass <- R6::R6Class(
                         crit <- c(crit, sprintf("Cook > %.4f", cookThreshold))
                     if (length(crit) == 0) next()
 
-                    outlierTable$addRow(rowKey = i, values = list(
+                    .al_add_row(outlierTable, i, values = list(
                         case     = i,
                         d2       = mahaResult$d2[i],
                         pD2      = mahaResult$p[i],
@@ -935,7 +960,7 @@ pathCheckClass <- R6::R6Class(
                 nFlaggedD2 <- sum(mahaResult$d2 > mahaResult$threshold, na.rm = TRUE)
                 set_html_safe("outlierGuide", paste0(
                     html_guide(.("Multivariate Outliers"), "path", "outlierAnalysisGuide"),
-                    html_block(NULL, sprintf(.("%d of %d cases (%.1f%%) exceed the Mahalanobis D² threshold (p < .025)."), nFlaggedD2, n, 100 * nFlaggedD2 / n), paragraphs = FALSE)
+                    html_block(NULL, jmvcore::format(.("{nFlaggedD2} of {value} cases ({nFlaggedD22}%) exceed the Mahalanobis D² threshold (p < .025)."), nFlaggedD2 = sprintf("%d", nFlaggedD2), value = sprintf("%d", n), nFlaggedD22 = sprintf("%.1f", 100 * nFlaggedD2 / n)), paragraphs = FALSE)
                 ))
             }
 
@@ -965,7 +990,7 @@ pathCheckClass <- R6::R6Class(
 
                 add_norm <- function(testName, statistic, p, reason = NULL) {
                     key <- paste(d, testName, sep = "|")
-                    normTable$addRow(rowKey = key, values = list(
+                    .al_add_row(normTable, key, values = list(
                         dep = d, test = testName, statistic = statistic, p = p, pSig = p_sig_stars(p)
                     ))
                     if (!is.null(reason) && is.na(p))
@@ -1050,16 +1075,16 @@ pathCheckClass <- R6::R6Class(
             depNormLines <- vapply(names(fits), function(d) {
                 fail <- normFailByDep[[d]]; total <- normTotalByDep[[d]]
                 if (fail == 0) {
-                    sprintf(.("%s: residuals are compatible with normality (0 of %d tests significant)."), d, total)
+                    jmvcore::format(.("{d}: residuals are compatible with normality (0 of {total} tests significant)."), d = d, total = sprintf("%d", total))
                 } else {
                     testsTxt <- paste(normFailedTestsByDep[[d]], collapse = ", ")
-                    sprintf(.("%s: residuals depart from normality in %d of %d tests (%s). Because this equation has %d complete cases, %s"), d, fail, total, testsTxt, nCases, if (nCases >= 100) .("the sample is large enough that the significance tests on this equation's path coefficients should still be reasonably robust to this departure, but it is worth inspecting the \"Residual Diagnostics by Equation\" chart for the specific shape of the deviation (skew, heavy tails, a few extreme cases).") else .("with a moderate-to-small sample this departure is more likely to distort the significance tests on this equation's path coefficients; consider bootstrap standard errors or inspecting the \"Residual Diagnostics by Equation\" chart for a specific cause (e.g. remaining outliers, a skewed dependent variable)."))
+                    jmvcore::format(.("{d}: residuals depart from normality in {fail} of {total} tests ({testsTxt}). Because this equation has {nCases} complete cases, {nCases2}"), d = d, fail = sprintf("%d", fail), total = sprintf("%d", total), testsTxt = testsTxt, nCases = sprintf("%d", nCases), nCases2 = if (nCases >= 100) .("the sample is large enough that the significance tests on this equation's path coefficients should still be reasonably robust to this departure, but it is worth inspecting the \"Residual Diagnostics by Equation\" chart for the specific shape of the deviation (skew, heavy tails, a few extreme cases).") else .("with a moderate-to-small sample this departure is more likely to distort the significance tests on this equation's path coefficients; consider bootstrap standard errors or inspecting the \"Residual Diagnostics by Equation\" chart for a specific cause (e.g. remaining outliers, a skewed dependent variable)."))
                 }
             }, character(1))
 
             set_html_safe("normalityInterpretation", html_block(
                 .("Applied Interpretation"),
-                c(sprintf(.("%d of %d test-equation combination(s) show non-normal residuals (p < .05)."), nNormalityFail, nNormalityTotal),
+                c(jmvcore::format(.("{nNormalityFail} of {nNormalityTotal} test-equation combination(s) show non-normal residuals (p < .05)."), nNormalityFail = sprintf("%d", nNormalityFail), nNormalityTotal = sprintf("%d", nNormalityTotal)),
                   depNormLines)
             ))
 
@@ -1090,7 +1115,7 @@ pathCheckClass <- R6::R6Class(
 
                 add_homo <- function(testName, statistic, value, df, p, reason = NULL) {
                     key <- paste(d, testName, sep = "|")
-                    homoTable$addRow(rowKey = key, values = list(
+                    .al_add_row(homoTable, key, values = list(
                         dep = d, test = testName, statistic = statistic,
                         value = value, df = df, p = p, pSig = p_sig_stars(p)
                     ))
@@ -1159,16 +1184,16 @@ pathCheckClass <- R6::R6Class(
             depHomoLines <- vapply(names(fits), function(d) {
                 fail <- homoFailByDep[[d]]
                 if (fail == 0) {
-                    sprintf(.("%s: no test detects heteroscedasticity in this equation's residuals."), d)
+                    jmvcore::format(.("{d}: no test detects heteroscedasticity in this equation's residuals."), d = d)
                 } else {
                     testsTxt <- paste(homoFailedTestsByDep[[d]], collapse = ", ")
-                    sprintf(.("%s: %s detect(s) heteroscedasticity. This does not bias the path coefficients themselves, but it can bias their standard errors and therefore the p-values in the \"Path Coefficients\" table; consider re-checking the affected coefficients with heteroscedasticity-consistent (HC/robust) standard errors before drawing firm conclusions about their significance."), d, testsTxt)
+                    jmvcore::format(.("{d}: {testsTxt} detect(s) heteroscedasticity. This does not bias the path coefficients themselves, but it can bias their standard errors and therefore the p-values in the \"Path Coefficients\" table; consider re-checking the affected coefficients with heteroscedasticity-consistent (HC/robust) standard errors before drawing firm conclusions about their significance."), d = d, testsTxt = testsTxt)
                 }
             }, character(1))
 
             set_html_safe("homoscedasticityInterpretation", html_block(
                 .("Applied Interpretation"),
-                c(sprintf(.("%d of %d test-equation combination(s) show evidence of heteroscedasticity (p < .05)."), nHomoFail, nHomoTotal),
+                c(jmvcore::format(.("{nHomoFail} of {nHomoTotal} test-equation combination(s) show evidence of heteroscedasticity (p < .05)."), nHomoFail = sprintf("%d", nHomoFail), nHomoTotal = sprintf("%d", nHomoTotal)),
                   depHomoLines)
             ))
 
@@ -1194,7 +1219,7 @@ pathCheckClass <- R6::R6Class(
             add_multi_row <- function(d, diagnostic, item, statistic, value, reason = NULL) {
                 multiRowKey <<- multiRowKey + 1
                 key <- paste0("multi_", multiRowKey)
-                vifTable$addRow(rowKey = key, values = list(
+                .al_add_row(vifTable, key, values = list(
                     dep = d, diagnostic = diagnostic, item = item, statistic = statistic,
                     value = if (is.na(value)) NA_real_ else value
                 ))
@@ -1287,7 +1312,7 @@ pathCheckClass <- R6::R6Class(
                     .("a moderate multicollinearity concern")
                 else
                     .("no meaningful multicollinearity")
-                sprintf(.("%s: highest VIF is %.2f (%s), indicating %s among its predictors."), d, worstVal, worst, sevWord)
+                jmvcore::format(.("{d}: highest VIF is {worstVal} ({worst}), indicating {sevWord} among its predictors."), d = d, worstVal = sprintf("%.2f", worstVal), worst = worst, sevWord = sevWord)
             }, character(1))
             depVifLines <- depVifLines[nzchar(depVifLines)]
 
@@ -1296,9 +1321,9 @@ pathCheckClass <- R6::R6Class(
                 if (is.na(maxVif))
                     .("No equation has two or more predictors, so multicollinearity is not applicable.")
                 else
-                    c(sprintf(.("Maximum VIF across the whole model: %.2f (%s). Values between 5 and 10 raise a moderate concern, and above 10 are considered a severe problem (Marquardt, 1970; see references)."), maxVif, maxVifLabel),
+                    c(jmvcore::format(.("Maximum VIF across the whole model: {maxVif} ({maxVifLabel}). Values between 5 and 10 raise a moderate concern, and above 10 are considered a severe problem (Marquardt, 1970; see references)."), maxVif = sprintf("%.2f", maxVif), maxVifLabel = maxVifLabel),
                       if (!is.na(maxCi))
-                          sprintf(.("Maximum condition index across equations: %.2f (%s). Values above 15 raise a moderate concern and above 30 a severe one, complementing VIF by diagnosing collinearity across the whole design matrix at once."), maxCi, maxCiLabel)
+                          jmvcore::format(.("Maximum condition index across equations: {maxCi} ({maxCiLabel}). Values above 15 raise a moderate concern and above 30 a severe one, complementing VIF by diagnosing collinearity across the whole design matrix at once."), maxCi = sprintf("%.2f", maxCi), maxCiLabel = maxCiLabel)
                       else "",
                       depVifLines)
             ))
@@ -1343,7 +1368,7 @@ pathCheckClass <- R6::R6Class(
             }, error = function(e) NULL)
 
             if (!is.null(mardiaRes)) {
-                mardiaTable$addRow(rowKey = "skew", values = list(
+                .al_add_row(mardiaTable, "skew", values = list(
                     measure   = .("Mardia's skewness"),
                     value     = mardiaRes$b1p,
                     statistic = mardiaRes$skewStat,
@@ -1351,7 +1376,7 @@ pathCheckClass <- R6::R6Class(
                     p         = mardiaRes$skewP,
                     pSig      = p_sig_stars(mardiaRes$skewP)
                 ))
-                mardiaTable$addRow(rowKey = "kurt", values = list(
+                .al_add_row(mardiaTable, "kurt", values = list(
                     measure   = .("Mardia's kurtosis"),
                     value     = mardiaRes$b2p,
                     statistic = mardiaRes$kurtZ,
@@ -1365,8 +1390,8 @@ pathCheckClass <- R6::R6Class(
                 set_html_safe("mardiaInterpretation", html_block(
                     .("Applied Interpretation"),
                     c(
-                      sprintf(.("Multivariate skewness: %s (b1p = %.3f, χ²(%.1f) = %.2f, p %s)."), if (skewSig) .("statistically significant departure from multivariate normality") else .("compatible with multivariate normality"), mardiaRes$b1p, mardiaRes$skewDf, mardiaRes$skewStat, format_p(mardiaRes$skewP)),
-                      sprintf(.("Multivariate kurtosis: %s (b2p = %.3f, z = %.2f, p %s)."), if (kurtSig) .("statistically significant departure from multivariate normality") else .("compatible with multivariate normality"), mardiaRes$b2p, mardiaRes$kurtZ, format_p(mardiaRes$kurtP)),
+                      jmvcore::format(.("Multivariate skewness: {skewSig} (b1p = {b1p}, χ²({skewDf}) = {skewStat}, p {skewP})."), skewSig = if (skewSig) .("statistically significant departure from multivariate normality") else .("compatible with multivariate normality"), b1p = sprintf("%.3f", mardiaRes$b1p), skewDf = sprintf("%.1f", mardiaRes$skewDf), skewStat = sprintf("%.2f", mardiaRes$skewStat), skewP = format_p(mardiaRes$skewP)),
+                      jmvcore::format(.("Multivariate kurtosis: {kurtSig} (b2p = {b2p}, z = {kurtZ}, p {kurtP})."), kurtSig = if (kurtSig) .("statistically significant departure from multivariate normality") else .("compatible with multivariate normality"), b2p = sprintf("%.3f", mardiaRes$b2p), kurtZ = sprintf("%.2f", mardiaRes$kurtZ), kurtP = format_p(mardiaRes$kurtP)),
                       if (mardiaFail) .("Because this OLS-based path analysis estimates each equation separately, multivariate normality is not required for the coefficients or their significance tests to be valid; this diagnostic mainly matters if the same model is later re-specified as an SEM estimated by maximum likelihood, where it can affect standard errors and fit indices.") else .("The set of model variables is compatible with multivariate normality; this is a favorable (though not required) condition if the same model is later re-specified as an SEM estimated by maximum likelihood.")
                     )
                 ))
@@ -1412,7 +1437,6 @@ pathCheckClass <- R6::R6Class(
             # resultado se reutiliza en las matrices APA, en el análisis de
             # discordancia y en la tabla de entropía copular.
             k <- length(vars)
-            hasCopent <- requireNamespace("copent", quietly = TRUE)
 
             B_perm <- tryCatch(as.integer(self$options$permutations), error = function(e) NA_integer_)
             if (is.na(B_perm) || B_perm < 199) B_perm <- 999
@@ -1433,7 +1457,7 @@ pathCheckClass <- R6::R6Class(
                     x <- covData[[v1]]; y <- covData[[v2]]
                     ct <- tryCatch(stats::cor.test(x, y, method = "pearson"), error = function(e) NULL)
                     dRes <- tryCatch(private$.dCorTest(x, y, B = B_perm), error = function(e) NULL)
-                    ceRes <- if (hasCopent) tryCatch(private$.copentTest(x, y, B = B_perm, seed = seed_perm), error = function(e) NULL) else NULL
+                    ceRes <- tryCatch(private$.copentTest(x, y, B = B_perm, seed = seed_perm), error = function(e) NULL)
                     isConnected <- any(vapply(edges, function(e)
                         (identical(e$pred, v1) && identical(e$dep, v2)) ||
                         (identical(e$pred, v2) && identical(e$dep, v1)), logical(1)))
@@ -1471,9 +1495,9 @@ pathCheckClass <- R6::R6Class(
                         dcorSyms[[colName]] <- if (!is.null(pr)) .al_p_sig(pr$dcorP) else ""
                     }
                 }
-                pearsonTable$addRow(rowKey = rowVar, values = pearsonVals)
+                .al_add_row(pearsonTable, rowVar, values = pearsonVals)
                 for (cn in names(pearsonSyms)) if (nzchar(pearsonSyms[[cn]])) pearsonTable$addSymbol(rowNo = pearsonTable$rowCount, cn, pearsonSyms[[cn]])
-                dcorTable$addRow(rowKey = rowVar, values = dcorVals)
+                .al_add_row(dcorTable, rowVar, values = dcorVals)
                 for (cn in names(dcorSyms)) if (nzchar(dcorSyms[[cn]])) dcorTable$addSymbol(rowNo = dcorTable$rowCount, cn, dcorSyms[[cn]])
             }
 
@@ -1491,7 +1515,7 @@ pathCheckClass <- R6::R6Class(
             # -----------------------------------------------------------------------------
             set_html_safe("correlationComparisonGuide", html_block(
                 .("Pearson / dCor / Copula Entropy Discordance Analysis"),
-                .al_html_list(c(.("Because Pearson's r only captures linear association while dCor captures both linear and non-linear association, a pair whose dCor is notably larger than its Pearson |r| is a signal (not proof) of a non-linear relationship that a linear path model may be missing."), .("Pairs are flagged in the \"Pairs with a Notable Difference between Pearson and dCor\" table when the gap (dCor minus |Pearson r|) is greater than .10."), .("The copula entropy (CE, copent()) result for the same pair is shown alongside as a second, distribution-free line of evidence: when CE is also significant for a flagged pair, this reinforces the suspicion of an unmodeled non-linear dependency; when CE is not significant, the gap should be treated with more caution, since it may simply reflect sampling noise in the dCor permutation test."), .("This threshold is a heuristic, not a formal test; always inspect a scatterplot of any flagged pair before concluding the relationship is non-linear."), sprintf(.("Method: dCor and CE p-values are obtained by permutation (B = %d permutations, seed = %d). The minimum achievable p at this resolution is %s; a p equal to this value should be read as p ≤ %s (Monte Carlo), not as an exact value. Increase the number of permutations for higher resolution in a final report."), B_perm, seed_perm, floor_p_str, floor_p_str))),
+                .al_html_list(c(.("Because Pearson's r only captures linear association while dCor captures both linear and non-linear association, a pair whose dCor is notably larger than its Pearson |r| is a signal (not proof) of a non-linear relationship that a linear path model may be missing."), .("Pairs are flagged in the \"Pairs with a Notable Difference between Pearson and dCor\" table when the gap (dCor minus |Pearson r|) is greater than .10."), .("The copula entropy (CE, copent()) result for the same pair is shown alongside as a second, distribution-free line of evidence: when CE is also significant for a flagged pair, this reinforces the suspicion of an unmodeled non-linear dependency; when CE is not significant, the gap should be treated with more caution, since it may simply reflect sampling noise in the dCor permutation test."), .("This threshold is a heuristic, not a formal test; always inspect a scatterplot of any flagged pair before concluding the relationship is non-linear."), jmvcore::format(.("Method: dCor and CE p-values are obtained by permutation (B = {BPerm} permutations, seed = {seedPerm}). The minimum achievable p at this resolution is {floorPStr}; a p equal to this value should be read as p ≤ {floorPStr} (Monte Carlo), not as an exact value. Increase the number of permutations for higher resolution in a final report."), BPerm = sprintf("%d", B_perm), seedPerm = sprintf("%d", seed_perm), floorPStr = floor_p_str))),
                 raw = TRUE
             ))
 
@@ -1508,7 +1532,7 @@ pathCheckClass <- R6::R6Class(
                 if (gap <= gapThreshold) next()
                 flaggedPairs <- c(flaggedPairs, sprintf("%s-%s", pr$v1, pr$v2))
                 if (!is.na(pr$ceP) && pr$ceP < .05) flaggedCeSig <- flaggedCeSig + 1
-                compTable$addRow(rowKey = key, values = list(
+                .al_add_row(compTable, key, values = list(
                     var1  = pr$v1,
                     var2  = pr$v2,
                     pearson = pr$pearsonR, pearsonSig = .al_p_sig(pr$pearsonP),
@@ -1524,13 +1548,13 @@ pathCheckClass <- R6::R6Class(
             if (length(flaggedPairs) == 0) {
                 set_html_safe("correlationComparisonInterpretation", html_block(
                     .("Applied Interpretation"),
-                    sprintf(.("No pair shows a Pearson/dCor gap greater than %.2f; there is no indication of unmodeled non-linear association among the model's variables."), gapThreshold),
+                    jmvcore::format(.("No pair shows a Pearson/dCor gap greater than {gapThreshold}; there is no indication of unmodeled non-linear association among the model's variables."), gapThreshold = sprintf("%.2f", gapThreshold)),
                     paragraphs = FALSE
                 ))
             } else {
                 set_html_safe("correlationComparisonInterpretation", html_block(
                     .("Applied Interpretation"),
-                    sprintf(.("%d pair(s) show a Pearson/dCor gap greater than %.2f: %s. Of these, %d also show significant dependence by copula entropy (p < .05), which reinforces the suspicion of a non-linear relationship for that pair; for the rest, the gap should be treated with more caution and checked against a scatterplot."), length(flaggedPairs), gapThreshold, paste(flaggedPairs, collapse = ", "), flaggedCeSig),
+                    jmvcore::format(.("{flaggedPairs} pair(s) show a Pearson/dCor gap greater than {gapThreshold}: {flaggedPairs2}. Of these, {flaggedCeSig} also show significant dependence by copula entropy (p < .05), which reinforces the suspicion of a non-linear relationship for that pair; for the rest, the gap should be treated with more caution and checked against a scatterplot."), flaggedPairs = sprintf("%d", length(flaggedPairs)), gapThreshold = sprintf("%.2f", gapThreshold), flaggedPairs2 = paste(flaggedPairs, collapse = ", "), flaggedCeSig = sprintf("%d", flaggedCeSig)),
                     paragraphs = FALSE
                 ))
             }
@@ -1544,41 +1568,36 @@ pathCheckClass <- R6::R6Class(
             ceTable <- self$results$crossEntropyTable
             ceTable$deleteRows()
 
-            if (!hasCopent) {
-                set_html_safe("crossEntropyInterpretation", html_block(NULL,
-                    .("The 'copent' package is not installed; this section could not be computed. Install it with install.packages('copent')."),
-                    paragraphs = FALSE))
-            } else {
-                nCeSig <- 0
-                nCeTotal <- 0
-                connectedSigPairs <- character(0)
-                for (key in names(pairResults)) {
-                    pr <- pairResults[[key]]
-                    if (is.na(pr$ce)) next()
-                    ceTable$addRow(rowKey = key, values = list(
-                        var1      = pr$v1,
-                        var2      = pr$v2,
-                        connected = if (pr$connected) .("Yes") else .("No"),
-                        ce        = pr$ce,
-                        p         = pr$ceP,
-                        pSig      = p_sig_stars(pr$ceP)
-                    ))
-                    nCeTotal <- nCeTotal + 1
-                    if (!is.na(pr$ceP) && pr$ceP < .05) {
-                        nCeSig <- nCeSig + 1
-                        if (!pr$connected) connectedSigPairs <- c(connectedSigPairs, sprintf("%s-%s", pr$v1, pr$v2))
-                    }
-                }
-                unconnNote <- if (length(connectedSigPairs) > 0)
-                    sprintf(.(" Notably, %s show significant dependence despite not being directly connected in the model, which may indicate an omitted path or a common cause not currently included."), paste(connectedSigPairs, collapse = ", "))
-                else ""
-                methodNote <- sprintf(.(" Method: p-values by permutation (B = %d, seed = %d); minimum achievable p = %s (read as p ≤ %s, Monte Carlo)."), B_perm, seed_perm, floor_p_str, floor_p_str)
-                set_html_safe("crossEntropyInterpretation", html_block(
-                    .("Applied Interpretation"),
-                    paste0(sprintf(.("%d of %d variable pair(s) show statistically significant dependence by copula entropy (p < .05)."), nCeSig, nCeTotal), unconnNote, methodNote),
-                    paragraphs = FALSE
+            nCeSig <- 0
+            nCeTotal <- 0
+            connectedSigPairs <- character(0)
+            for (key in names(pairResults)) {
+                pr <- pairResults[[key]]
+                if (is.na(pr$ce)) next()
+                .al_add_row(ceTable, key, values = list(
+                    var1      = pr$v1,
+                    var2      = pr$v2,
+                    connected = if (pr$connected) .("Yes") else .("No"),
+                    ce        = pr$ce,
+                    p         = pr$ceP,
+                    pSig      = p_sig_stars(pr$ceP)
                 ))
+                nCeTotal <- nCeTotal + 1
+                if (!is.na(pr$ceP) && pr$ceP < .05) {
+                    nCeSig <- nCeSig + 1
+                    if (!pr$connected) connectedSigPairs <- c(connectedSigPairs, sprintf("%s-%s", pr$v1, pr$v2))
+                }
             }
+            unconnNote <- if (length(connectedSigPairs) > 0)
+                paste0(" ", jmvcore::format(.("Notably, {connectedSigPairs} show significant dependence despite not being directly connected in the model, which may indicate an omitted path or a common cause not currently included."), connectedSigPairs = paste(connectedSigPairs, collapse = ", ")))
+            else ""
+            methodNote <- paste0(" ", jmvcore::format(.("Method: p-values by permutation (B = {BPerm}, seed = {seedPerm}); minimum achievable p = {floorPStr} (read as p ≤ {floorPStr}, Monte Carlo)."), BPerm = sprintf("%d", B_perm), seedPerm = sprintf("%d", seed_perm), floorPStr = floor_p_str))
+            set_html_safe("crossEntropyInterpretation", html_block(
+                .("Applied Interpretation"),
+                paste0(jmvcore::format(.("{nCeSig} of {nCeTotal} variable pair(s) show statistically significant dependence by copula entropy (p < .05)."), nCeSig = sprintf("%d", nCeSig), nCeTotal = sprintf("%d", nCeTotal)), unconnNote, methodNote),
+                paragraphs = FALSE
+            ))
+        
 
             list(nCeSig = nCeSig, nCeTotal = nCeTotal, connectedSigPairs = connectedSigPairs,
                  flaggedPairs = flaggedPairs, flaggedCeSig = flaggedCeSig)
@@ -1626,7 +1645,7 @@ pathCheckClass <- R6::R6Class(
             }
 
             for (mr in mediationRows) {
-                medTable$addRow(rowKey = paste(mr$x, mr$m, mr$y, sep = "|"), values = list(
+                .al_add_row(medTable, paste(mr$x, mr$m, mr$y, sep = "|"), values = list(
                     x = mr$x, m = mr$m, y = mr$y,
                     directBeta = mr$directBeta, indirectBeta = mr$indirectBeta, totalBeta = mr$totalBeta,
                     sobelZ = mr$sobelZ, sobelP = mr$sobelP, sobelPSig = p_sig_stars(mr$sobelP)
@@ -1646,14 +1665,13 @@ pathCheckClass <- R6::R6Class(
                     else
                         .("not statistically significant")
                     pattern <- if (is.na(mr$directBeta))
-                        .("there is no direct path from %s to %s, so the entire effect is indirect through %s")
+                        .("there is no direct path from {x} to {y}, so the entire effect is indirect through {m}")
                     else if (sign(mr$directBeta) == sign(mr$indirectBeta))
-                        .("the direct and indirect effects point in the same direction, so %3$s partially explains the effect of %1$s on %2$s alongside the direct path")
+                        .("the direct and indirect effects point in the same direction, so {m} partially explains the effect of {x} on {y} alongside the direct path")
                     else
-                        .("the direct and indirect effects point in opposite directions (a suppression / inconsistent-mediation pattern), so the total effect of %1$s on %2$s is smaller than either path alone would suggest")
-                    patternTxt <- tryCatch(sprintf(pattern, mr$x, mr$y, mr$m), error = function(e)
-                        sprintf(pattern, mr$x, mr$y, mr$m))
-                    sprintf(.("%s -> %s -> %s: indirect effect β = %.3f (Sobel z = %.2f, p %s, %s); total effect β = %.3f. In this chain, %s."), mr$x, mr$m, mr$y, mr$indirectBeta, mr$sobelZ, format_p(mr$sobelP), sigWord, mr$totalBeta, patternTxt)
+                        .("the direct and indirect effects point in opposite directions (a suppression / inconsistent-mediation pattern), so the total effect of {x} on {y} is smaller than either path alone would suggest")
+                    patternTxt <- jmvcore::format(pattern, x = mr$x, y = mr$y, m = mr$m)
+                    jmvcore::format(.("{x} -> {m} -> {y}: indirect effect β = {indirectBeta} (Sobel z = {sobelZ}, p {sobelP}, {sigWord}); total effect β = {totalBeta}. In this chain, {patternTxt}."), x = mr$x, m = mr$m, y = mr$y, indirectBeta = sprintf("%.3f", mr$indirectBeta), sobelZ = sprintf("%.2f", mr$sobelZ), sobelP = format_p(mr$sobelP), sigWord = sigWord, totalBeta = sprintf("%.3f", mr$totalBeta), patternTxt = patternTxt)
                 }, character(1))
 
                 set_html_safe("indirectEffectsInterpretation", html_block(
@@ -1714,7 +1732,7 @@ pathCheckClass <- R6::R6Class(
                 sc <- sizeCriteria[[i]]
                 st <- sizeStatus(sc$required)
                 if (identical(st, .("Meets"))) nMet <- nMet + 1
-                szTable$addRow(rowKey = i, values = list(
+                .al_add_row(szTable, i, values = list(
                     criterion = sc$criterion, rule = sc$rule,
                     required = sc$required, actual = N, status = st
                 ))
@@ -1722,7 +1740,7 @@ pathCheckClass <- R6::R6Class(
 
             set_html_safe("sampleSizeInterpretation", html_block(
                 .("Applied Interpretation"),
-                sprintf(.("With N = %d complete cases, %d estimated path(s) across %d equation(s) (largest equation has %d predictor(s)), the model meets %d of %d sample-size criteria in the \"Sample-Size Assessment by Model Complexity\" table."), N, nRel, length(fits), maxPreds, nMet, length(sizeCriteria)),
+                jmvcore::format(.("With N = {N} complete cases, {nRel} estimated path(s) across {fits} equation(s) (largest equation has {maxPreds} predictor(s)), the model meets {nMet} of {sizeCriteria} sample-size criteria in the \"Sample-Size Assessment by Model Complexity\" table."), N = sprintf("%d", N), nRel = sprintf("%d", nRel), fits = sprintf("%d", length(fits)), maxPreds = sprintf("%d", maxPreds), nMet = sprintf("%d", nMet), sizeCriteria = sprintf("%d", length(sizeCriteria))),
                 paragraphs = FALSE
             ))
 
@@ -1761,29 +1779,29 @@ pathCheckClass <- R6::R6Class(
             concTable$deleteRows()
 
             addConc <- function(area, status, detail) {
-                concTable$addRow(rowKey = area, values = list(area = area, status = status, detail = detail))
+                .al_add_row(concTable, area, values = list(area = area, status = status, detail = detail))
             }
 
             addConc(.("Sample size"),
                     if (nMet == length(sizeCriteria)) .("No issues")
                     else if (nMet >= length(sizeCriteria) / 2) .("Attention")
                     else .("Problem"),
-                    sprintf(.("Meets %d of %d criteria (see section above)."), nMet, length(sizeCriteria)))
+                    jmvcore::format(.("Meets {nMet} of {sizeCriteria} criteria (see section above)."), nMet = sprintf("%d", nMet), sizeCriteria = sprintf("%d", length(sizeCriteria))))
 
             addConc(.("Multivariate outliers"),
                     if (is.na(outlierFlag)) .("Could not be computed")
                     else if (outlierFlag == 0) .("No issues")
                     else .("Attention"),
                     if (is.na(outlierFlag) || is.na(outlierN)) .("Could not be computed.")
-                    else sprintf(.("%d of %d cases exceed the Mahalanobis D² threshold."), outlierFlag, outlierN))
+                    else jmvcore::format(.("{outlierFlag} of {outlierN} cases exceed the Mahalanobis D² threshold."), outlierFlag = sprintf("%d", outlierFlag), outlierN = sprintf("%d", outlierN)))
 
             addConc(.("Residual normality"),
                     if (nNormalityFail == 0) .("No issues") else .("Attention"),
-                    sprintf(.("%d of %d test-equation combinations show non-normal residuals."), nNormalityFail, nNormalityTotal))
+                    jmvcore::format(.("{nNormalityFail} of {nNormalityTotal} test-equation combinations show non-normal residuals."), nNormalityFail = sprintf("%d", nNormalityFail), nNormalityTotal = sprintf("%d", nNormalityTotal)))
 
             addConc(.("Homoscedasticity"),
                     if (nHomoFail == 0) .("No issues") else .("Attention"),
-                    sprintf(.("%d of %d test-equation combinations show evidence of heteroscedasticity."), nHomoFail, nHomoTotal))
+                    jmvcore::format(.("{nHomoFail} of {nHomoTotal} test-equation combinations show evidence of heteroscedasticity."), nHomoFail = sprintf("%d", nHomoFail), nHomoTotal = sprintf("%d", nHomoTotal)))
 
             addConc(.("Multicollinearity"),
                     if (is.na(maxVif)) .("Not applicable")
@@ -1791,7 +1809,7 @@ pathCheckClass <- R6::R6Class(
                     else if (maxVif > 5) .("Attention")
                     else .("No issues"),
                     if (is.na(maxVif)) .("No equation has two or more predictors.")
-                    else sprintf(.("Maximum VIF = %.2f (%s)."), maxVif, maxVifLabel))
+                    else jmvcore::format(.("Maximum VIF = {maxVif} ({maxVifLabel})."), maxVif = sprintf("%.2f", maxVif), maxVifLabel = maxVifLabel))
 
             addConc(.("Multivariate normality (Mardia)"),
                     if (mardiaOk) .("No issues") else .("Attention"),
@@ -1800,21 +1818,21 @@ pathCheckClass <- R6::R6Class(
             addConc(.("Pearson/dCor discordance"),
                     if (gapFlaggedN == 0) .("No issues") else .("Attention"),
                     if (gapFlaggedN == 0) .("No pair shows a notable linear/non-linear gap.")
-                    else sprintf(.("%d pair(s) flagged, %d reinforced by a significant copula entropy test."), gapFlaggedN, gapCeReinf))
+                    else jmvcore::format(.("{gapFlaggedN} pair(s) flagged, {gapCeReinf} reinforced by a significant copula entropy test."), gapFlaggedN = sprintf("%d", gapFlaggedN), gapCeReinf = sprintf("%d", gapCeReinf)))
 
             addConc(.("Copula entropy independence"),
                     if (is.na(ceSigN)) .("Not computed (copent unavailable)")
                     else if (length(unconnCe) > 0) .("Attention")
                     else .("No issues"),
                     if (is.na(ceSigN)) .("Install the 'copent' package to enable this check.")
-                    else sprintf(.("%d of %d pairs significant; %d involve variables not directly connected in the model."), ceSigN, ceTotalN, length(unconnCe)))
+                    else jmvcore::format(.("{ceSigN} of {ceTotalN} pairs significant; {unconnCe} involve variables not directly connected in the model."), ceSigN = sprintf("%d", ceSigN), ceTotalN = sprintf("%d", ceTotalN), unconnCe = sprintf("%d", length(unconnCe))))
 
             addConc(.("Mediation (indirect effects)"),
                     if (length(mediationRows) == 0) .("Not applicable")
                     else if (medSigChains > 0) .("Notable")
                     else .("No issues"),
                     if (length(mediationRows) == 0) .("No single-mediator chain exists in this model.")
-                    else sprintf(.("%d of %d mediation chain(s) show a statistically significant indirect effect (Sobel)."), medSigChains, length(mediationRows)))
+                    else jmvcore::format(.("{medSigChains} of {mediationRows} mediation chain(s) show a statistically significant indirect effect (Sobel)."), medSigChains = sprintf("%d", medSigChains), mediationRows = sprintf("%d", length(mediationRows))))
 
             areaLabels <- c(
                 sampleSize        = .("sample size"),
@@ -1846,7 +1864,7 @@ pathCheckClass <- R6::R6Class(
             overallVerdict <- if (nFlaggedAreas == 0)
                 .("Every diagnostic check above is clean: the model shows no notable outliers, its residuals are compatible with normality and homoscedasticity, there is no relevant multicollinearity, the sample size meets the benchmarks reviewed, and no unexplained non-linear or omitted-path signal was detected. This is a well-behaved OLS-based path model given the checks implemented so far.")
             else
-                sprintf(.("%d of %d diagnostic areas need attention: %s. None of these individually invalidates the model, but taken together they indicate where interpretation should be most cautious; address these flagged areas (particularly any severe multicollinearity or heteroscedasticity, since those directly affect the reliability of the path coefficients' significance tests) before treating the model's conclusions as final."), nFlaggedAreas, totalAreas, paste(flaggedAreaLabels, collapse = ", "))
+                jmvcore::format(.("{nFlaggedAreas} of {totalAreas} diagnostic areas need attention: {flaggedAreaLabels}. None of these individually invalidates the model, but taken together they indicate where interpretation should be most cautious; address these flagged areas (particularly any severe multicollinearity or heteroscedasticity, since those directly affect the reliability of the path coefficients' significance tests) before treating the model's conclusions as final."), nFlaggedAreas = sprintf("%d", nFlaggedAreas), totalAreas = sprintf("%d", totalAreas), flaggedAreaLabels = paste(flaggedAreaLabels, collapse = ", "))
 
             set_html_safe("modelDiagnosticConclusionInterpretation", html_block(
                 .("Overall Verdict"),
@@ -1979,11 +1997,6 @@ pathCheckClass <- R6::R6Class(
 
         .plotPathDiagram = function(image, theme, ...) {
             . <- .al_lang(self$options)$tr
-            if (!requireNamespace("ggplot2", quietly = TRUE)) {
-                image$setError(.("The ggplot2 package is required to draw the path diagram."))
-                return(FALSE)
-            }
-
             vars <- self$options$vars
             if (length(vars) == 0) return(FALSE)
 
@@ -2057,9 +2070,14 @@ pathCheckClass <- R6::R6Class(
                             if (identical(edgeLabelMode, "coef")) {
                                 label <- sprintf("%.3f%s", co[rn, "Estimate"], stars)
                             } else {
+                                # sds is stored with the state; $data only in
+                                # states saved before 1.8.1.
+                                # ES: sds se guarda en el state; $data solo en
+                                # los guardados antes de la 1.8.1.
+                                sds <- fits[[e$dep]]$sds
                                 d <- fits[[e$dep]]$data
-                                sdY <- stats::sd(d[[e$dep]])
-                                sdX <- stats::sd(d[[e$pred]])
+                                sdY <- if (!is.null(sds) && e$dep %in% names(sds)) sds[[e$dep]] else if (!is.null(d)) stats::sd(d[[e$dep]]) else NA_real_
+                                sdX <- if (!is.null(sds) && e$pred %in% names(sds)) sds[[e$pred]] else if (!is.null(d)) stats::sd(d[[e$pred]]) else NA_real_
                                 beta <- co[rn, "Estimate"] * (sdX / sdY)
                                 label <- sprintf("%.3f%s", beta, stars)
                             }
@@ -2173,11 +2191,6 @@ pathCheckClass <- R6::R6Class(
 
         .plotResidualHistograms = function(image, ggtheme, theme, ...) {
             . <- .al_lang(self$options)$tr
-            if (!requireNamespace("ggplot2", quietly = TRUE)) {
-                image$setError(.("The ggplot2 package is required to draw diagnostic plots."))
-                return(FALSE)
-            }
-
             # Read from image$state instead of private$.pathFits: see the
             # export-context comment on the equivalent guard in
             # .plotPathDiagram()/at the setState() call site in .run().

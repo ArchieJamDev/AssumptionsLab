@@ -112,6 +112,20 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
         .init = function() {
             private$.initCorrelationMatrix()
+
+            # Rows whose keys are known from the options alone, with their
+            # labels; .run() fills them with setRow() (via .al_add_row()).
+            # ES: Filas cuyas claves se conocen solo con las opciones, con sus
+            # etiquetas; .run() las rellena con setRow() (vía .al_add_row()).
+            . <- .al_lang(self$options)$tr
+            ds_items <- list(.("Model"), .("Total cases"), .("Complete cases used"),
+                             .("Cases excluded for missing data"), .("Number of factors"),
+                             .("Number of covariates"), .("Number of observed cells"),
+                             .("Minimum cell size"), .("Maximum cell size"), .("Max/min ratio"))
+            .al_init_rows(self$results$designSummary, paste0("ds_", seq_along(ds_items)),
+                          lapply(ds_items, function(x) list(item = x)))
+            norm <- .al_norm_battery_labels(.)
+            .al_init_rows(self$results$residualNormality, paste0("norm_", seq_along(norm)), norm)
         },
 
         .initCorrelationMatrix = function() {
@@ -343,12 +357,12 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             plot_guide <- function(objective, x_axis, y_axis, expected, warning_txt, decision) {
                 html_list_guide(
                     .("Quick guide"),
-                    sprintf(.("Objective: %s"), objective),
-                    sprintf(.("X axis: %s"), x_axis),
-                    sprintf(.("Y axis: %s"), y_axis),
-                    sprintf(.("Expected pattern: %s"), expected),
-                    sprintf(.("Warning sign: %s"), warning_txt),
-                    sprintf(.("Possible decision: %s"), decision)
+                    jmvcore::format(.("Objective: {objective}"), objective = objective),
+                    jmvcore::format(.("X axis: {xAxis}"), xAxis = x_axis),
+                    jmvcore::format(.("Y axis: {yAxis}"), yAxis = y_axis),
+                    jmvcore::format(.("Expected pattern: {expected}"), expected = expected),
+                    jmvcore::format(.("Warning sign: {warningTxt}"), warningTxt = warning_txt),
+                    jmvcore::format(.("Possible decision: {decision}"), decision = decision)
                 )
             }
 
@@ -385,12 +399,12 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 p_value <- clean_num(p_value)
 
                 if (is.na(p_value))
-                    return(sprintf(.("%s: not computed."), test))
+                    return(jmvcore::format(.("{test}: not computed."), test = test))
 
                 if (p_value < .05)
-                    return(sprintf(.("%s: p = %s, n = %s. Significant deviation from normality."), test, format_p(p_value), n))
+                    return(jmvcore::format(.("{test}: p = {pValue}, n = {value}. Significant deviation from normality."), test = test, pValue = format_p(p_value), value = n))
 
-                sprintf(.("%s: p = %s, n = %s. Compatible with approximate normality."), test, format_p(p_value), n)
+                jmvcore::format(.("{test}: p = {pValue}, n = {value}. Compatible with approximate normality."), test = test, pValue = format_p(p_value), value = n)
             }
 
             interpret_variance <- function(test, p_value, n, groups, family) {
@@ -400,12 +414,12 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     return(.("Hartley Fmax: descriptive variance ratio. High values suggest checking heterogeneity."))
 
                 if (is.na(p_value))
-                    return(sprintf(.("%s: not computed."), test))
+                    return(jmvcore::format(.("{test}: not computed."), test = test))
 
                 if (p_value < .05)
-                    return(sprintf(.("%s: p = %s, n = %s. Significant differences between variances."), test, format_p(p_value), n))
+                    return(jmvcore::format(.("{test}: p = {pValue}, n = {value}. Significant differences between variances."), test = test, pValue = format_p(p_value), value = n))
 
-                sprintf(.("%s: p = %s, n = %s. Compatible with homogeneous variances."), test, format_p(p_value), n)
+                jmvcore::format(.("{test}: p = {pValue}, n = {value}. Compatible with homogeneous variances."), test = test, pValue = format_p(p_value), value = n)
             }
 
             interpret_slope <- function(fac, cov, p_value, n) {
@@ -415,12 +429,12 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     return(.("Not applicable: requires covariates."))
 
                 if (is.na(p_value))
-                    return(sprintf(.("%s × %s: not computed."), fac, cov))
+                    return(jmvcore::format(.("{fac} × {cov}: not computed."), fac = fac, cov = cov))
 
                 if (p_value < .05)
-                    return(sprintf(.("%s × %s: p = %s. Different slopes between groups."), fac, cov, format_p(p_value)))
+                    return(jmvcore::format(.("{fac} × {cov}: p = {pValue}. Different slopes between groups."), fac = fac, cov = cov, pValue = format_p(p_value)))
 
-                sprintf(.("%s × %s: p = %s. Compatible with homogeneous slopes."), fac, cov, format_p(p_value))
+                jmvcore::format(.("{fac} × {cov}: p = {pValue}. Compatible with homogeneous slopes."), fac = fac, cov = cov, pValue = format_p(p_value))
             }
 
             interpret_covariate_linearity <- function(cov, test, p_value, n, extra_r = NA_real_, stat_value = NA_real_) {
@@ -434,31 +448,31 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     pearson_r <- clean_num(extra_r)
 
                     if (is.na(dcor_val))
-                        return(sprintf(.("%s on %s: not computed."), test, cov))
+                        return(jmvcore::format(.("{test} on {cov}: not computed."), test = test, cov = cov))
 
                     gap <- if (is.na(pearson_r)) NA_real_ else dcor_val - abs(pearson_r)
 
                     if (!is.na(gap) && gap > 0.10 && !is.na(p_value) && p_value < .05) {
-                        return(sprintf(.("%s on %s: dCor = %s, Pearson r = %s. dCor detects dependence that Pearson's r does not fully capture; inspect a scatterplot and consider a non-linear term or transformation for this covariate."), test, cov, format(round(dcor_val, 3), nsmall = 3), format(round(pearson_r, 3), nsmall = 3)))
+                        return(jmvcore::format(.("{test} on {cov}: dCor = {dcorVal}, Pearson r = {pearsonR}. dCor detects dependence that Pearson's r does not fully capture; inspect a scatterplot and consider a non-linear term or transformation for this covariate."), test = test, cov = cov, dcorVal = format(round(dcor_val, 3), nsmall = 3), pearsonR = format(round(pearson_r, 3), nsmall = 3)))
                     }
 
-                    return(sprintf(.("%s on %s: dCor = %s. Consistent with the linear association already shown by Pearson's r; no additional non-linear structure is evident."), test, cov, format(round(dcor_val, 3), nsmall = 3)))
+                    return(jmvcore::format(.("{test} on {cov}: dCor = {dcorVal}. Consistent with the linear association already shown by Pearson's r; no additional non-linear structure is evident."), test = test, cov = cov, dcorVal = format(round(dcor_val, 3), nsmall = 3)))
                 }
 
                 if (is.na(p_value))
-                    return(sprintf(.("%s on %s: not computed."), test, cov))
+                    return(jmvcore::format(.("{test} on {cov}: not computed."), test = test, cov = cov))
 
                 if (test == .("Bivariate correlation"))
-                    return(sprintf(.("%s on %s: p = %s. Simple linear association."), test, cov, format_p(p_value)))
+                    return(jmvcore::format(.("{test} on {cov}: p = {pValue}. Simple linear association."), test = test, cov = cov, pValue = format_p(p_value)))
 
                 if (p_value < .05)
-                    return(sprintf(.("%s on %s: p = %s. Possible deviation from linearity."), test, cov, format_p(p_value)))
+                    return(jmvcore::format(.("{test} on {cov}: p = {pValue}. Possible deviation from linearity."), test = test, cov = cov, pValue = format_p(p_value)))
 
-                sprintf(.("%s on %s: p = %s. Compatible with approximate linearity."), test, cov, format_p(p_value))
+                jmvcore::format(.("{test} on {cov}: p = {pValue}. Compatible with approximate linearity."), test = test, cov = cov, pValue = format_p(p_value))
             }
 
             add_table_row <- function(table, key, values) {
-                table$addRow(rowKey = key, values = values)
+                .al_add_row(table, key, values = values)
             }
 
             dep <- self$options$dep
@@ -510,7 +524,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             })
 
             if (is.null(fit)) {
-                jmvcore::reject(sprintf(.("It was not possible to fit the ANOVA/ANCOVA model: %s"), fit_error))
+                jmvcore::reject(jmvcore::format(.("It was not possible to fit the ANOVA/ANCOVA model: {fitError}"), fitError = fit_error))
             }
 
             residuals_raw <- tryCatch(stats::residuals(fit), error = function(e) NA_real_)
@@ -522,7 +536,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             p_model <- length(stats::coef(fit))
 
-            private$.setResidualPlots(., plot_guide, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model)
+            private$.setResidualPlots(., plot_guide, complete, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model)
 
             normality_problem <- FALSE
             variance_problem <- FALSE
@@ -586,14 +600,14 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             private$.setPlotVisibility(., block96, html_list_guide, normality_problem, variance_problem, slopes_problem, linearity_problem, influence_problem, design_problem, dcor_problem)
         },
 
-        .setResidualPlots = function(., plot_guide, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model) {
+        .setResidualPlots = function(., plot_guide, complete, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model) {
             std_resid_anova <- tryCatch(
                 stats::rstandard(fit),
                 error = function(e) residuals_raw / stats::sd(residuals_raw, na.rm = TRUE)
             )
 
             private$.plotData <- data.frame(
-                case = seq_len(n_used),
+                case = .al_case_ids(self$data, complete),
                 fitted = as.numeric(fitted_values),
                 residual = as.numeric(residuals_raw),
                 stdResidual = as.numeric(std_resid_anova),
@@ -619,12 +633,19 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # resultados, y ese sí sobrevive a ese contexto de exportación. Sin
             # esto, estos gráficos se ven bien en pantalla pero exportan en
             # blanco (hallazgo de la revisión de jamovi).
-            self$results$residualsFittedPlot$setState(private$.plotData)
-            self$results$qqResidualsPlot$setState(private$.plotData)
-            self$results$residualHistogramPlot$setState(private$.plotData)
-            self$results$residualNormalCurvePlot$setState(private$.plotData)
-            self$results$residualsLeveragePlot$setState(private$.plotData)
-            self$results$cooksDPlot$setState(private$.plotData)
+            # Each plot keeps only the columns its own render function reads
+            # (the influence plots also need what .labelPlotCases() reads).
+            # ES: Cada gráfico guarda solo las columnas que lee su propia
+            # función de dibujo (los de influencia, además, lo que lee
+            # .labelPlotCases()).
+            plot_cols <- function(cols) private$.plotData[, cols, drop = FALSE]
+            influence_cols <- c("case", "leverage", "studResidual", "cooksD", "pModel")
+            self$results$residualsFittedPlot$setState(plot_cols(c("fitted", "residual")))
+            self$results$qqResidualsPlot$setState(plot_cols("stdResidual"))
+            self$results$residualHistogramPlot$setState(plot_cols("stdResidual"))
+            self$results$residualNormalCurvePlot$setState(plot_cols("stdResidual"))
+            self$results$residualsLeveragePlot$setState(plot_cols(influence_cols))
+            self$results$cooksDPlot$setState(plot_cols(influence_cols))
 
             self$results$residualsFittedGuide$setContent(plot_guide(
                 .("check for residual patterns not captured by group or cell means."),
@@ -680,17 +701,17 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0;\">\u00A0</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
-                .("<b>Dependent variable:</b> "), html_escape(dep),
+                paste0("<b>", .("Dependent variable:"), "</b> "), html_escape(dep),
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
-                .("<b>Factors:</b> "), html_escape(paste(factors, collapse = ", ")),
+                paste0("<b>", .("Factors:"), "</b> "), html_escape(paste(factors, collapse = ", ")),
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
-                .("<b>Covariates:</b> "),
+                paste0("<b>", .("Covariates:"), "</b> "),
                 html_escape(ifelse(length(covs) == 0, .("None"), paste(covs, collapse = ", "))),
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
-                .("<b>Analysis type:</b> "),
+                paste0("<b>", .("Analysis type:"), "</b> "),
                 ifelse(length(covs) == 0, "ANOVA", "ANCOVA"),
                 "</p>",
                 "</div>"
@@ -772,11 +793,11 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             small_cells <- names(cell_n)[cell_n < 5]
 
             design_finding <- if (!design_problem) {
-                sprintf(.("Cell sizes range from %d to %d (max/min ratio %.2f), which is compatible with a reasonably balanced design."), min_cell, max_cell, balance_ratio)
+                jmvcore::format(.("Cell sizes range from {minCell} to {maxCell} (max/min ratio {balanceRatio}), which is compatible with a reasonably balanced design."), minCell = sprintf("%d", min_cell), maxCell = sprintf("%d", max_cell), balanceRatio = sprintf("%.2f", balance_ratio))
             } else if (length(small_cells) > 0) {
-                sprintf(.("%d of %d cell(s) have fewer than 5 cases (%s); the max/min ratio is %.2f."), length(small_cells), length(cell_n), paste(small_cells, collapse = ", "), balance_ratio)
+                jmvcore::format(.("{smallCells} of {cellN} cell(s) have fewer than 5 cases ({smallCells2}); the max/min ratio is {balanceRatio}."), smallCells = sprintf("%d", length(small_cells)), cellN = sprintf("%d", length(cell_n)), smallCells2 = paste(small_cells, collapse = ", "), balanceRatio = sprintf("%.2f", balance_ratio))
             } else {
-                sprintf(.("No cell has fewer than 5 cases, but the max/min ratio is %.2f, above the balance threshold."), balance_ratio)
+                jmvcore::format(.("No cell has fewer than 5 cases, but the max/min ratio is {balanceRatio}, above the balance threshold."), balanceRatio = sprintf("%.2f", balance_ratio))
             }
 
             self$results$designInterpretation$setContent(
@@ -915,13 +936,13 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             normality_integration <- if (norm_total_count == 0) {
                 ""
             } else if (norm_sig_count == 0) {
-                sprintf(.("None of the %d normality tests computed reached significance: consistent evidence of approximate normality."), norm_total_count)
+                jmvcore::format(.("None of the {normTotalCount} normality tests computed reached significance: consistent evidence of approximate normality."), normTotalCount = sprintf("%d", norm_total_count))
             } else if (norm_sig_count == norm_total_count) {
-                sprintf(.("All %d normality tests computed reached significance: consistent evidence of a real deviation from normality."), norm_total_count)
+                jmvcore::format(.("All {normTotalCount} normality tests computed reached significance: consistent evidence of a real deviation from normality."), normTotalCount = sprintf("%d", norm_total_count))
             } else if (norm_sig_count == 1) {
-                sprintf(.("Only 1 of %d normality tests reached significance. An isolated signal like this, uncorroborated by the rest of the battery, deserves more caution than a result confirmed across multiple tests."), norm_total_count)
+                jmvcore::format(.("Only 1 of {normTotalCount} normality tests reached significance. An isolated signal like this, uncorroborated by the rest of the battery, deserves more caution than a result confirmed across multiple tests."), normTotalCount = sprintf("%d", norm_total_count))
             } else {
-                sprintf(.("%d of %d normality tests reached significance. This level of agreement across multiple tests strengthens the case for a real deviation from normality, beyond what a single isolated test would indicate."), norm_sig_count, norm_total_count)
+                jmvcore::format(.("{normSigCount} of {normTotalCount} normality tests reached significance. This level of agreement across multiple tests strengthens the case for a real deviation from normality, beyond what a single isolated test would indicate."), normSigCount = sprintf("%d", norm_sig_count), normTotalCount = sprintf("%d", norm_total_count))
             }
 
             self$results$residualNormalityInterpretation$setContent(
@@ -996,7 +1017,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # dispersión intra-celda - así que un fallo en cualquiera de
             # ellas casi siempre se explica por la celda más pequeña, no por
             # un fallo computacional aleatorio.
-            variance_test_reason <- if (length(cell_n) > 0 && min(cell_n) < 2) sprintf(.("Could not be computed - the smallest factor-level combination has only %s observation(s); at least 2 are needed in every cell."), min(cell_n)) else .("Could not be computed for this design.")
+            variance_test_reason <- if (length(cell_n) > 0 && min(cell_n) < 2) jmvcore::format(.("Could not be computed - the smallest factor-level combination has only {cellN} observation(s); at least 2 are needed in every cell."), cellN = min(cell_n)) else .("Could not be computed for this design.")
 
             lev <- tryCatch(.al_levene_manual(y, cell_factor, "mean"), error = function(e) NULL)
 
@@ -1242,7 +1263,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     if (!is.null(ce_res)) {
                         add_covlin(cv, .("Copula entropy (copent)"), "CE", ce_res$ce, ce_res$p)
                     } else {
-                        ce_reason <- if (!requireNamespace("copent", quietly = TRUE)) .("The 'copent' package is not installed.") else .("Could not be computed for this covariate (copula entropy needs enough distinct values to estimate a copula density).")
+                        ce_reason <- .("Could not be computed for this covariate (copula entropy needs enough distinct values to estimate a copula density).")
                         add_covlin(cv, .("Copula entropy (copent)"), "CE", NA_real_, NA_real_, reason = ce_reason)
                     }
                 }
@@ -1389,7 +1410,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             self$results$multicollinearityInterpretation$setContent(block96(
                 .("Applied Interpretation"),
-                if (length(covs) > 0) sprintf(.("Maximum VIF: %s%s. By convention, values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (Marquardt, 1970; see references)."), format(round(clean_num(max_vif), 2), nsmall = 2), if (!is.na(max_vif_name)) sprintf(.(" (term: %s)"), max_vif_name) else "") else .("Not applicable: requires covariates."),
+                if (length(covs) > 0) jmvcore::format(if (!is.na(max_vif_name)) .("Maximum VIF: {maxVif} (term: {maxVifName}). By convention, values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (Marquardt, 1970; see references).") else .("Maximum VIF: {maxVif}. By convention, values between 5 and 10 raise a moderate concern, and values above 10 are considered a severe problem (Marquardt, 1970; see references)."), maxVif = format(round(clean_num(max_vif), 2), nsmall = 2), maxVifName = max_vif_name) else .("Not applicable: requires covariates."),
                 if (length(covs) > 0) .("Common error: assuming a high VIF means a covariate or factor should be removed. The model can still predict well overall; the issue is isolating that specific term's individual effect from the others.") else "",
                 if (length(covs) > 0) .("If collinearity is a real concern with multiple covariates, consider combining the most redundant ones or centering variables involved in interactions, rather than discarding the full model.") else ""
             ))
@@ -1472,14 +1493,14 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                                 dcorSyms[[colName]] <- if (!is.null(pr)) .al_p_sig(pr$dcorP) else ""
                             }
                         }
-                        pearsonTable$addRow(rowKey = rowVar, values = pearsonVals)
+                        .al_add_row(pearsonTable, rowVar, values = pearsonVals)
                         for (cn in names(pearsonSyms)) if (nzchar(pearsonSyms[[cn]])) pearsonTable$addSymbol(rowNo = pearsonTable$rowCount, cn, pearsonSyms[[cn]])
-                        dcorTable$addRow(rowKey = rowVar, values = dcorVals)
+                        .al_add_row(dcorTable, rowVar, values = dcorVals)
                         for (cn in names(dcorSyms)) if (nzchar(dcorSyms[[cn]])) dcorTable$addSymbol(rowNo = dcorTable$rowCount, cn, dcorSyms[[cn]])
                     }
 
                     self$results$correlationMatrixNote$setContent(block96(
-                        sprintf(.("%s * p < .05, ** p < .01, *** p < .001"), sprintf("N = %d.", n_used)),
+                        jmvcore::format(.("{nUsed} * p < .05, ** p < .01, *** p < .001"), nUsed = sprintf("N = %d.", n_used)),
                         .al_dcor_na_note(lang)
                     ))
                 } else {
@@ -1506,7 +1527,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     gap <- pr$dcor - abs(pr$pearsonR)
                     if (gap <= gapThreshold) next()
                     flaggedPairs <- c(flaggedPairs, sprintf("%s-%s", pr$v1, pr$v2))
-                    compTable$addRow(rowKey = key, values = list(
+                    .al_add_row(compTable, key, values = list(
                         var1 = pr$v1, var2 = pr$v2,
                         pearson = pr$pearsonR, pearsonSig = .al_p_sig(pr$pearsonP),
                         dcor = pr$dcor, dcorSig = .al_p_sig(pr$dcorP),
@@ -1522,12 +1543,12 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         if (k < 2)
                             .("Not applicable: fewer than two numeric model variables.")
                         else
-                            sprintf(.("No pair shows a Pearson/dCor gap greater than %.2f; there is no indication of unmodeled non-linear association among the model's numeric variables."), gapThreshold)
+                            jmvcore::format(.("No pair shows a Pearson/dCor gap greater than {gapThreshold}; there is no indication of unmodeled non-linear association among the model's numeric variables."), gapThreshold = sprintf("%.2f", gapThreshold))
                     ))
                 } else {
                     self$results$correlationComparisonInterpretation$setContent(block96(
                         .("Applied Interpretation"),
-                        sprintf(.("%d pair(s) show a Pearson/dCor gap greater than %.2f: %s. Inspect a scatterplot of each flagged pair; when copula entropy is also significant for a pair, this reinforces the suspicion of an unmodeled non-linear dependency."), length(flaggedPairs), gapThreshold, paste(flaggedPairs, collapse = ", "))
+                        jmvcore::format(.("{flaggedPairs} pair(s) show a Pearson/dCor gap greater than {gapThreshold}: {flaggedPairs2}. Inspect a scatterplot of each flagged pair; when copula entropy is also significant for a pair, this reinforces the suspicion of an unmodeled non-linear dependency."), flaggedPairs = sprintf("%d", length(flaggedPairs)), gapThreshold = sprintf("%.2f", gapThreshold), flaggedPairs2 = paste(flaggedPairs, collapse = ", "))
                     ))
                 }
             }
@@ -1561,7 +1582,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             criteria <- .infl$criteria
             influence_problem <- .infl$problem
             ord <- .infl$ord
-            complete_indices <- which(complete)
+            complete_indices <- .al_case_ids(self$data, complete)
 
             for (k in seq_along(ord)) {
                 i <- ord[k]
@@ -1587,7 +1608,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             influence_text <- if (influence_count == 0) {
                 .("No influential cases were detected under the main numeric criteria. This result is compatible with the absence of clearly influential cases according to the thresholds used. Even so, it is worth reviewing the table and plots if any cases show relatively high values.")
             } else {
-                sprintf(.("%s case(s) were detected with at least one criterion activated. This suggests reviewing those cases before interpreting the model. A flagged case should not be removed automatically; first check whether it reflects a data error, a valid extreme case, or substantive information."), influence_count)
+                jmvcore::format(.("{influenceCount} case(s) were detected with at least one criterion activated. This suggests reviewing those cases before interpreting the model. A flagged case should not be removed automatically; first check whether it reflects a data error, a valid extreme case, or substantive information."), influenceCount = influence_count)
             }
 
             self$results$influenceInterpretation$setContent(
@@ -1831,11 +1852,11 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     if (influence_problem) .("influential cases"),
                     if (dcor_problem) .("non-linear covariate dependence")
                 )
-                sprintf(.("%d assumption(s) raised a concern (%s); review the suggested methodological options in this section before relying on the standard ANOVA/ANCOVA F-test."), problem_count, paste(flagged, collapse = ", "))
+                jmvcore::format(.("{problemCount} assumption(s) raised a concern ({flagged}); review the suggested methodological options in this section before relying on the standard ANOVA/ANCOVA F-test."), problemCount = sprintf("%d", problem_count), flagged = paste(flagged, collapse = ", "))
             }
 
             self$results$notes$setContent(block96(
-                sprintf(.("Suggested decision: %s"), recommendation),
+                jmvcore::format(.("Suggested decision: {recommendation}"), recommendation = recommendation),
                 .("Significance codes: * p < .05, ** p < .01, *** p < .001.")
             ))
 
@@ -1847,10 +1868,6 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (!isTRUE(self$options$showPlots))
                 return(FALSE)
 
-            if (!requireNamespace("ggplot2", quietly = TRUE)) {
-                image$setError(.("The ggplot2 package is required to draw diagnostic plots."))
-                return(FALSE)
-            }
             # image$state, not private$.plotData: state is what survives into the
             # fresh render context jamovi uses for PDF/image export.
             # ES: image$state, no private$.plotData: el state es lo que
@@ -1868,10 +1885,6 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (!isTRUE(self$options$showPlots))
                 return(FALSE)
 
-            if (!requireNamespace("ggplot2", quietly = TRUE)) {
-                image$setError(.("The ggplot2 package is required to draw diagnostic plots."))
-                return(FALSE)
-            }
             if (is.null(image$state) || nrow(image$state) == 0) {
                 image$setError(.("No group plot data are available."))
                 return(FALSE)

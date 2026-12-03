@@ -42,6 +42,13 @@ items:
     title: Design summary
     type: Table
     rows: 0
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: element
         title: Item
@@ -64,6 +71,13 @@ items:
       - dean_1989
       - cameron_1990
       - self_1987
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: test
         title: Test
@@ -97,6 +111,13 @@ items:
     refs:
       - venables_2002
       - hilbe_2011
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: model
         title: Model
@@ -127,6 +148,7 @@ items:
   - name: meanVariancePlot
     title: Mean-variance relationship
     type: Image
+    visible: (showPlots && dispShowPlots)
     width: 560
     height: 360
     renderFun: .plotMeanVariance
@@ -150,6 +172,13 @@ items:
     rows: 0
     refs:
       - van_den_broek_1995
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: model
         title: Model
@@ -181,6 +210,7 @@ items:
   - name: frequencyPlot
     title: Observed vs expected frequencies
     type: Image
+    visible: (showPlots && zeroShowPlots)
     width: 560
     height: 340
     renderFun: .plotFrequencies
@@ -205,6 +235,13 @@ items:
     refs:
       - dunn_1996
       - shapiro_1965
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: type
         title: Residual
@@ -235,6 +272,7 @@ items:
   - name: residualPlot
     title: Residuals vs linear predictor
     type: Image
+    visible: (showPlots && residShowPlots)
     width: 620
     height: 340
     renderFun: .plotResiduals
@@ -251,6 +289,7 @@ items:
   - name: quantileResidualPlot
     title: Q-Q plot of randomized quantile residuals
     type: Image
+    visible: (showPlots && residShowPlots)
     width: 460
     height: 400
     renderFun: .plotQuantileResiduals
@@ -274,6 +313,13 @@ items:
     rows: 0
     refs:
       - harrell_2015
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: predictor
         title: Predictor
@@ -299,6 +345,7 @@ items:
   - name: linearityPlot
     title: Partial residuals vs predictor
     type: Image
+    visible: (showPlots && linShowPlots)
     width: 560
     height: 340
     renderFun: .plotLinearity
@@ -324,6 +371,13 @@ items:
     refs:
       - fox_1992
       - marquardt_1970
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: predictor
         title: Predictor
@@ -354,6 +408,13 @@ items:
     refs:
       - cook_1977
       - pregibon_1981
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: case
         title: Case
@@ -378,6 +439,7 @@ items:
   - name: influencePlot
     title: "Cook's D by case"
     type: Image
+    visible: (showPlots && influenceShowPlots)
     width: 560
     height: 320
     renderFun: .plotInfluence
@@ -403,6 +465,13 @@ items:
     rows: 0
     refs:
       - mccullagh_1989
+    clearWith:
+      - dep
+      - covs
+      - factors
+      - exposure
+      - exposureScale
+      - family
     columns:
       - name: predictor
         title: Predictor

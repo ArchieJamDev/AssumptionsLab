@@ -246,6 +246,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 name="design",
                 title="Design summary",
                 rows=0,
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="element", 
@@ -270,6 +277,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "dean_1989",
                     "cameron_1990",
                     "self_1987"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="test", 
@@ -309,6 +323,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 refs=list(
                     "venables_2002",
                     "hilbe_2011"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="model", 
@@ -345,6 +366,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="meanVariancePlot",
+                visible="(showPlots && dispShowPlots)",
                 title="Mean-variance relationship",
                 width=560,
                 height=360,
@@ -369,6 +391,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 rows=0,
                 refs=list(
                     "van_den_broek_1995"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="model", 
@@ -406,6 +435,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="frequencyPlot",
+                visible="(showPlots && zeroShowPlots)",
                 title="Observed vs expected frequencies",
                 width=560,
                 height=340,
@@ -431,6 +461,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 refs=list(
                     "dunn_1996",
                     "shapiro_1965"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="type", 
@@ -467,6 +504,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="residualPlot",
+                visible="(showPlots && residShowPlots)",
                 title="Residuals vs linear predictor",
                 width=620,
                 height=340,
@@ -483,6 +521,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="quantileResidualPlot",
+                visible="(showPlots && residShowPlots)",
                 title="Q-Q plot of randomized quantile residuals",
                 width=460,
                 height=400,
@@ -507,6 +546,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 rows=0,
                 refs=list(
                     "harrell_2015"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="predictor", 
@@ -536,6 +582,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="linearityPlot",
+                visible="(showPlots && linShowPlots)",
                 title="Partial residuals vs predictor",
                 width=560,
                 height=340,
@@ -562,6 +609,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 refs=list(
                     "fox_1992",
                     "marquardt_1970"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="predictor", 
@@ -596,6 +650,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 refs=list(
                     "cook_1977",
                     "pregibon_1981"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="case", 
@@ -623,6 +684,7 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="influencePlot",
+                visible="(showPlots && influenceShowPlots)",
                 title="Cook's D by case",
                 width=560,
                 height=320,
@@ -649,6 +711,13 @@ countCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 rows=0,
                 refs=list(
                     "mccullagh_1989"),
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors",
+                    "exposure",
+                    "exposureScale",
+                    "family"),
                 columns=list(
                     list(
                         `name`="predictor", 

@@ -345,8 +345,71 @@
 
 .al_strip_qname <- function(x) gsub("^`|`$", "", x)
 
+# -----------------------------------------------------------------------------
+# .al_init_rows() / .al_add_row()
+#
+# Rows whose keys are known from the options alone are laid out in .init()
+# with .al_init_rows() (with their label cells, when those do not depend on
+# the data), so the table shows its final shape before .run() computes
+# anything. .run() then fills every row with .al_add_row(), which calls
+# setRow() for a row that .init() already created and addRow() for one that
+# only the data can tell (an outlying case, a factor level...). Rows keep
+# the order in which they were created.
+# ES: Las filas cuyas claves se conocen solo con las opciones se crean en
+# .init() con .al_init_rows() (con sus celdas de etiqueta, cuando no dependen
+# de los datos), así la tabla muestra su forma final antes de que .run()
+# calcule nada. .run() rellena cada fila con .al_add_row(), que usa setRow()
+# para una fila que .init() ya creó y addRow() para una que solo los datos
+# pueden decir (un caso atípico, un nivel de un factor...). Las filas
+# conservan el orden en que se crearon.
+# -----------------------------------------------------------------------------
+.al_has_row <- function(table, key) {
+    keys <- tryCatch(table$rowKeys, error = function(e) list())
+    length(keys) > 0 && isTRUE(key %in% keys)
+}
+
+.al_init_rows <- function(table, keys, values = NULL) {
+    if (is.null(table))
+        return(invisible(NULL))
+    for (i in seq_along(keys)) {
+        key <- keys[[i]]
+        if (.al_has_row(table, key))
+            next()
+        row_values <- if (is.null(values)) list() else values[[i]]
+        table$addRow(rowKey = key, values = row_values)
+    }
+    invisible(NULL)
+}
+
+# The residual-normality battery every module reports, in its table order:
+# test label and statistic symbol, for laying out its rows in .init().
+# ES: La batería de normalidad que reporta cada módulo, en el orden de su
+# tabla: etiqueta de la prueba y símbolo del estadístico, para crear sus
+# filas en .init().
+.al_norm_battery_labels <- function(.) {
+    list(
+        list(test = "Shapiro-Wilk", statistic = "W"),
+        list(test = .("Lilliefors (corrected K-S)"), statistic = "D"),
+        list(test = "Anderson-Darling", statistic = "A²"),
+        list(test = "Cram\u00e9r-von Mises", statistic = "W²"),
+        list(test = "Shapiro-Francia", statistic = "W'"),
+        list(test = .("Pearson chi-square"), statistic = "P"),
+        list(test = "Jarque-Bera", statistic = "JB"),
+        list(test = .("Skewness test"), statistic = "z"),
+        list(test = .("Kurtosis test"), statistic = "z")
+    )
+}
+
+.al_safe_key <- function(x) {
+    x <- gsub("[^A-Za-z0-9_]+", "_", x)
+    gsub("_+", "_", x)
+}
+
 .al_add_row <- function(table, key, values) {
-    table$addRow(rowKey = key, values = values)
+    if (.al_has_row(table, key))
+        table$setRow(rowKey = key, values = values)
+    else
+        table$addRow(rowKey = key, values = values)
 }
 
 # -----------------------------------------------------------------------------
@@ -456,8 +519,8 @@
         return(NULL)
 
     switch(info$reason,
-        n_too_small = sprintf(.("Could not be computed - fewer than %s valid observations."), info$min_n),
-        n_too_large = sprintf(.("Could not be computed - more than %s observations (outside this test's valid range)."), info$min_n),
+        n_too_small = jmvcore::format(.("Could not be computed - fewer than {minN} valid observations."), minN = info$min_n),
+        n_too_large = jmvcore::format(.("Could not be computed - more than {minN} observations (outside this test's valid range)."), minN = info$min_n),
         no_variation = .("Could not be computed - the data have no variation (they are constant)."),
         .("Could not be computed for this data.")
     )
@@ -711,9 +774,6 @@
 # de llamada.
 # -----------------------------------------------------------------------------
 .al_copent_test <- function(x, y, B = 199, seed = 20260704) {
-    if (!requireNamespace("copent", quietly = TRUE))
-        return(NULL)
-
     # Same fixed seed as .al_dcor_test(), restored on exit: the estimator
     # and the permutations draw random numbers, and the report must be the
     # same on every run without touching the session's random state.
@@ -887,7 +947,7 @@
     . <- lang$tr
     floor_p <- 1 / (B + 1)
     floor_p_str <- sub("^0", "", sprintf("%.3f", floor_p))
-    sprintf(.("Method: dCor and CE p-values are obtained by permutation (B = %d permutations, seed = %d). The minimum achievable p at this resolution is %s; a p equal to this value should be read as p ≤ %s (Monte Carlo), not as an exact value."), B, seed, floor_p_str, floor_p_str)
+    jmvcore::format(.("Method: dCor and CE p-values are obtained by permutation (B = {B} permutations, seed = {seed}). The minimum achievable p at this resolution is {floorPStr}; a p equal to this value should be read as p ≤ {floorPStr} (Monte Carlo), not as an exact value."), B = sprintf("%d", B), seed = sprintf("%d", seed), floorPStr = floor_p_str, floorPStr = floor_p_str)
 }
 
 # -----------------------------------------------------------------------------
@@ -1144,18 +1204,23 @@
 #
 # "Explanations" (showGuides, on by default) controls the fixed teaching
 # text: the introduction and every `*Guide` element. Their visibility is
-# declared in each .r.yaml as `(showGuides && ...)`, but several analyses
-# also call setVisible() on a guide from R, which would override the
-# declaration. Called through on.exit() at the start of .run(), this hides
-# every guide when the option is off, whatever .run() did or wherever it
-# stopped. The data-driven "Applied interpretation" blocks are not guides
-# and stay visible.
+# declared in each .r.yaml as `(showGuides && ...)`. Count, Group, Related,
+# Path and Time Series declare all of it there and do not call this. The
+# linear, ANOVA and logistic family still need it for two kinds of guide:
+# the covariate guides, declared `(covs)`, because jmvcore evaluates
+# `visible` in R and `(showGuides && covs)` fails there when covs is a
+# variable list; and the plot guides whose visibility .run() sets from R.
+# Called through on.exit() at the start of .run(), it hides those guides
+# when the option is off. Applied interpretations are not guides.
 #
 # ES: "Explanations" (showGuides) controla el texto didáctico fijo: la
-# introducción y cada elemento `*Guide`. Llamada con on.exit() al inicio de
-# .run(), oculta todas las guías cuando la opción está desactivada, aunque
-# .run() haya llamado setVisible() sobre alguna. Las interpretaciones
-# aplicadas a los datos del usuario siguen visibles.
+# introducción y cada elemento `*Guide`, declarados en cada .r.yaml como
+# `(showGuides && ...)`. Count, Group, Related, Path y Series temporales lo
+# declaran todo allí y no llaman a esta función. Regresión, ANOVA y la
+# familia logística aún la necesitan para las guías de covariables,
+# declaradas `(covs)`, porque jmvcore evalúa `visible` en R y
+# `(showGuides && covs)` falla allí con una lista de variables, y para las
+# guías de gráficos cuya visibilidad fija .run() desde R.
 # -----------------------------------------------------------------------------
 .al_apply_guides <- function(analysis) {
     if (!identical(analysis$options$showGuides, FALSE))
@@ -1166,4 +1231,22 @@
             item$setVisible(FALSE)
     }
     invisible(NULL)
+}
+
+# Case numbers as jamovi shows them: the row names of self$data (the
+# spreadsheet row numbers, which stay correct when rows are filtered or
+# dropped for missing values). `keep` selects the rows used by the model,
+# e.g. a complete.cases() mask. Falls back to 1..n if the row names are
+# not integers.
+# ES: Números de caso tal como los muestra jamovi: los nombres de fila de
+# self$data (el número de fila de la hoja, correcto aunque haya filtros o
+# filas excluidas por datos perdidos). `keep` elige las filas del modelo,
+# p. ej. una máscara de complete.cases(). Si los nombres de fila no son
+# enteros, se usa 1..n.
+.al_case_ids <- function(data, keep = NULL) {
+    n <- nrow(data)
+    ids <- suppressWarnings(as.integer(rownames(data)))
+    if (length(ids) != n || anyNA(ids))
+        ids <- seq_len(n)
+    if (is.null(keep)) ids else ids[keep]
 }

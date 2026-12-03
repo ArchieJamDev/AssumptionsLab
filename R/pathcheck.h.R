@@ -382,7 +382,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="modelStructureGuide",
                 title="Model Structure",
-                visible="(showExogenous || showEndogenous)"))
+                visible="(showGuides && (showExogenous || showEndogenous))"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="exogenousTable",
@@ -456,12 +456,27 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 width=600,
                 height=400,
                 renderFun=".plotPathDiagram",
+                clearWith=list(
+                    "vars",
+                    "relations",
+                    "isFinalized",
+                    "permutations",
+                    "permutationSeed",
+                    "showDiagram",
+                    "diagramEdgeLabel",
+                    "diagramShowErrors",
+                    "diagramOffsetLabels",
+                    "diagramLayout",
+                    "diagramRotate",
+                    "diagramNodeSize",
+                    "diagramShape",
+                    "diagramAbbreviate"),
                 visible="(showDiagram)"))
             self$add(jmvcore::Html$new(
                 options=options,
                 name="outlierGuide",
                 title="Multivariate Outliers",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="outlierTable",
@@ -507,7 +522,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="equationsGuide",
                 title="Model Design",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="pathCoefficients",
@@ -584,7 +599,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="residualCovarianceGuide",
                 title="Residual Covariances",
-                visible="(isFinalized && showCovs)"))
+                visible="(showGuides && isFinalized && showCovs)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="residualCovarianceTable",
@@ -621,12 +636,22 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 width=700,
                 height=350,
                 renderFun=".plotResidualHistograms",
+                clearWith=list(
+                    "vars",
+                    "relations",
+                    "isFinalized",
+                    "permutations",
+                    "permutationSeed",
+                    "showResiduals",
+                    "residBinMethod",
+                    "residShowNormalCurve",
+                    "residFlagOutliers"),
                 visible="(isFinalized && showResiduals)"))
             self$add(jmvcore::Html$new(
                 options=options,
                 name="normalityGuide",
                 title="Residual Normality",
-                visible="(isFinalized && showResiduals)"))
+                visible="(showGuides && isFinalized && showResiduals)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="residualNormality",
@@ -675,7 +700,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="homoscedasticityGuide",
                 title="Homoscedasticity",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="homoscedasticity",
@@ -730,7 +755,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="multicollinearityGuide",
                 title="Multicollinearity",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="multicollinearity",
@@ -776,7 +801,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="mardiaGuide",
                 title="Multivariate Normality (Mardia)",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="mardiaTable",
@@ -826,7 +851,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="correlationMatrixGuide",
                 title="Correlation Matrix",
-                visible="(isFinalized && showCorrs)"))
+                visible="(showGuides && isFinalized && showCorrs)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="pearsonMatrixTable",
@@ -872,7 +897,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="correlationComparisonGuide",
                 title="Pearson / dCor / Copula Entropy Discordance Analysis",
-                visible="(isFinalized && showCorrs)"))
+                visible="(showGuides && isFinalized && showCorrs)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="correlationComparisonTable",
@@ -943,7 +968,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="crossEntropyGuide",
                 title="Independence via Copula Entropy",
-                visible="(isFinalized && showCorrs)"))
+                visible="(showGuides && isFinalized && showCorrs)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="crossEntropyTable",
@@ -993,7 +1018,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="indirectEffectsGuide",
                 title="Direct, Indirect, and Total Effects",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="indirectEffectsTable",
@@ -1055,7 +1080,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="sampleSizeGuide",
                 title="Sample Size Adequacy",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="sampleSizeTable",
@@ -1103,7 +1128,7 @@ pathCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="modelDiagnosticConclusionGuide",
                 title="Model Diagnostic Conclusion",
-                visible="(isFinalized)"))
+                visible="(showGuides && isFinalized)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="modelDiagnosticConclusionTable",
