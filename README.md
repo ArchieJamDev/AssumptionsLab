@@ -223,9 +223,8 @@ inside it carries its own explanation.
 
 ## Installation
 
-AssumptionsLab is not yet in the official jamovi Library: version 1.8.0
-has been submitted and is under review. Until it is published there,
-install it from a release file. The module declares `minApp: 28.3.0`, so it
+jamovi accepted version 1.8.0 into the official jamovi Library on
+2026-12-03. Until it appears there, install it from a release file. The module declares `minApp: 28.3.0`, so it
 needs a current jamovi release.
 
 ### From a release (recommended)
@@ -320,7 +319,8 @@ testthat::test_dir("tests/testthat")  # run the edge-case suite
 | 7 | Release 1.7.0, with Zenodo DOI [10.5281/zenodo.24390225](https://doi.org/10.5281/zenodo.24390225) | ✅ Done |
 | 7.1 | Release 1.7.1, with Zenodo DOI [10.5281/zenodo.24403336](https://doi.org/10.5281/zenodo.24403336): the Assumption Library cites through jamovi's own references | ✅ Done |
 | 7.2 | Release 1.8.0, with Zenodo DOI [10.5281/zenodo.24571282](https://doi.org/10.5281/zenodo.24571282): count and rate regression, and the second jamovi review (native Library tables and text, Explanations option) | ✅ Done |
-| 8 | Submission to the jamovi Library: 1.8.0 resubmitted after the second review | 🔄 In progress |
+| 8 | Submission to the jamovi Library: 1.8.0 accepted on 2026-12-03 | ✅ Done |
+| 8.1 | Release 1.8.1: case numbers as jamovi's row numbers, visibility declared in .r.yaml, rows created in `.init()`, translatable sentences without fragments or HTML (jamovi audit of 1.8.0) | 🔄 In progress |
 | 9 | Count and rate regression (Poisson, negative binomial), released in 1.8.0 | ✅ Done |
 | 10 | Cox regression | 🗓 Planned |
 | Next | SEM and PLS-SEM, Bayesian methods, multilevel models, survival analysis, meta-analysis | 🗓 Planned |
@@ -348,7 +348,7 @@ its own DOI, listed on the Zenodo page. Version 1.8.0 is
 [10.5281/zenodo.24571282](https://doi.org/10.5281/zenodo.24571282).
 
 > Chacón Chacón, A. D. L. (2026). *AssumptionsLab: A jamovi module for
-> statistical assumptions* (Version 1.8.0) [Computer software]. Zenodo.
+> statistical assumptions* (Version 1.8.1) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.22209135
 
 The methods behind each analysis are listed in
@@ -397,8 +397,8 @@ por categoría, construido con los elementos nativos de texto y tabla de
 jamovi, y cada tabla cita sus fuentes con el formato de referencias de
 jamovi.
 
-Aún no está en la Biblioteca oficial de jamovi: la versión 1.8.0 se envió
-y está en revisión. Para instalarlo, descargue el archivo `.jmo` desde
+jamovi aceptó la versión 1.8.0 en su Biblioteca oficial el 2026-12-03.
+Mientras aparece allí, para instalarlo descargue el archivo `.jmo` desde
 [Releases](https://github.com/ArchieJamDev/AssumptionsLab/releases) y, en
 jamovi, use **⋮** → **Modules** → **Install from file**.
 

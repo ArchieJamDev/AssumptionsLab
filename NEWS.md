@@ -1,3 +1,51 @@
+# AssumptionsLab 1.8.1 (unreleased)
+
+Answers jamovi's audit of 1.8.0 (accepted into the jamovi Library on
+2026-12-03). Results do not change and saved analyses open as before.
+
+## Case numbers
+
+- Linear regression, ANOVA, Count, logistic, ordinal and multinomial
+  regression report each case by its jamovi row number
+  (`rownames(self$data)`), in the influence tables, the plot state and the
+  plot labels. Before, a case was numbered by its position among the
+  complete cases, which was off when rows were filtered or had missing
+  values. Count's note "Case numbers refer to the complete cases" is gone.
+  New tests in `test-casenumbers.R`.
+
+## Visibility declared in .r.yaml
+
+- Time Series: the visibility of every plot is declared in
+  `timecheck.r.yaml`, and a plot that cannot be drawn shows its reason
+  with `setError()`.
+- Count: each plot is visible with `(showPlots && <area>ShowPlots)`.
+- The guides of Group and Path combine their conditions with
+  `showGuides`, e.g. `(showGuides && showDistributionPlot)`. Count, Group,
+  Related, Path and Time Series no longer hide guides from R. Linear
+  regression, ANOVA and the logistic family keep that step only for the
+  covariate guides (`(covs)`, which jmvcore cannot combine with `&&` in R)
+  and for the plot guides whose visibility depends on the data.
+  New tests in `test-visibility.R`.
+
+## Results and translations
+
+- Fixed table rows are created in `.init()` and filled with `setRow()`.
+- Every table and image declares its full `clearWith` list.
+- Each plot keeps its own state.
+- Translatable sentences are whole: `sprintf(.())` became
+  `jmvcore::format()` with named placeholders, fragments were joined, and
+  no HTML is left inside `.()`. The Spanish catalogue is up to date.
+- No package check for packages already in `Imports`.
+- Path Analysis: standardized coefficients in the diagram no longer show
+  as NA.
+
+## Packaging (lessons from the audits of MokkenLab and EGAnetLab)
+
+- `jamovi/0000.yaml` no longer has the `icon:` key, which jamovi never
+  read; `menuIcons:` is the only icon route and the unused PNG is gone.
+- `inst/CITATION` takes the version from `DESCRIPTION` and uses the full
+  author name and the title from `CITATION.cff`.
+
 # AssumptionsLab 1.8.0 (2026-11-26)
 
 ## New analysis: Count and Rate Regression (Poisson / Negative Binomial)
