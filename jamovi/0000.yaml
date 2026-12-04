@@ -7,16 +7,12 @@ authors:
   - Arquímedes De León Chacón Chacón
 maintainer: Arquímedes De León Chacón Chacón <arquimedeschacon@gmail.com>
 description: >
-  AssumptionsLab evaluates the statistical assumptions required for common
-  analytical techniques and pairs every diagnostic with evidence-based
-  methodological guidance, interpretation, and educational support, rather than
-  reporting isolated test statistics. It covers group comparisons (independent
-  and related samples, ANOVA/ANCOVA), regression (linear, logistic, ordinal
-  logistic, multinomial logistic, Poisson and negative binomial), path
-  analysis and structural validation, and time series, alongside a built-in
-  methodological library. Every method-backed result cites its own source in
-  jamovi's native numbered format, and the complete APA 7th edition
-  bibliography lives in the module's documentation.
+  AssumptionsLab evaluates the statistical assumptions behind common techniques
+  and pairs every diagnostic with evidence-based guidance and interpretation. It
+  covers group comparisons, ANOVA/ANCOVA, linear and generalized regression,
+  path analysis and structural validation, and time series, with a built-in
+  methodological library. Every result cites its source. Full manual and worked
+  examples: https://imetric.es/index.php/en/assumptionslab
 usesNative: false
 minApp: 28.3.0
 menuIcons:
