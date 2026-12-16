@@ -166,6 +166,9 @@ Statistical algorithms.
 
 User interface definitions, the Analyses menu icon (`jamovi/icons/assumptionslab.svg`,
 referenced by `menuIcons:` in `0000.yaml`) and the translations in `jamovi/i18n/`.
+The jmvtools compiler does not copy `jamovi/icons/` into the `.jmo` (the compiler
+used by the jamovi library does), so after a local build run
+`Rscript tools/add_menu_icons.R` to add the icon.
 
 **inst/**
 
