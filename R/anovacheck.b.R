@@ -1780,52 +1780,11 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Visibilidad de gráficos según el conjunto seleccionado.
             # -----------------------------------------------------------------------------
 
-            plot_set <- tryCatch(self$options$plotSet, error = function(e) "complete")
-            if (is.null(plot_set) || length(plot_set) == 0 || !nzchar(plot_set))
-                plot_set <- "complete"
-
-            all_plot_result_items <- c(
-                "diagnosticPlotsGuide",
-                "groupBoxplotsPlot", "groupBoxplotsGuide",
-                "residualsFittedPlot", "residualsFittedGuide",
-                "qqResidualsPlot", "qqResidualsGuide",
-                "residualHistogramPlot", "residualHistogramGuide",
-                "residualNormalCurvePlot", "residualNormalCurveGuide",
-                "residualsLeveragePlot", "residualsLeverageGuide",
-                "cooksDPlot", "cooksDGuide"
-            )
-
-            visible_plot_result_items <- switch(
-                plot_set,
-                basic = c(
-                    "diagnosticPlotsGuide",
-                    "groupBoxplotsPlot", "groupBoxplotsGuide",
-                    "residualsFittedPlot", "residualsFittedGuide"
-                ),
-                normality = c(
-                    "diagnosticPlotsGuide",
-                    "qqResidualsPlot", "qqResidualsGuide",
-                    "residualHistogramPlot", "residualHistogramGuide",
-                    "residualNormalCurvePlot", "residualNormalCurveGuide"
-                ),
-                influence = c(
-                    "diagnosticPlotsGuide",
-                    "residualsLeveragePlot", "residualsLeverageGuide",
-                    "cooksDPlot", "cooksDGuide"
-                ),
-                complete = all_plot_result_items,
-                all_plot_result_items
-            )
-
-            for (item_name in all_plot_result_items) {
-                item <- tryCatch(self$results[[item_name]], error = function(e) NULL)
-                if (!is.null(item)) {
-                    item$setVisible(
-                        isTRUE(self$options$showPlots) &&
-                            item_name %in% visible_plot_result_items
-                    )
-                }
-            }
+            # Plot and plot-guide visibility is declared in the .r.yaml
+            # (jamovi audit of 1.8.1), so it updates as soon as an option
+            # changes.
+            # ES: la visibilidad de gráficos y guías está declarada en el
+            # .r.yaml (auditoría de jamovi de 1.8.1).
 
             if (isTRUE(self$options$showPlots)) {
                 self$results$diagnosticPlotsGuide$setContent(html_list_guide(

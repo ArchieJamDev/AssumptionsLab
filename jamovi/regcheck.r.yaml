@@ -286,11 +286,12 @@ items:
   - name: diagnosticPlotsGuide
     title: Regression diagnostic plots
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (linShowPlots || normShowPlots || homoShowPlots || influenceShowPlots))
 
   - name: residualsFittedPlot
     title: Residuals vs fitted values
     type: Image
+    visible: (showPlots && linShowPlots)
     width: 560
     height: 315
     renderFun: .plotResidualsFitted
@@ -307,11 +308,12 @@ items:
   - name: residualsFittedGuide
     title: 'Guide: Residuals vs fitted values'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && linShowPlots)
 
   - name: observedPredictedPlot
     title: Observed vs predicted values
     type: Image
+    visible: (showPlots && linShowPlots)
     width: 560
     height: 315
     renderFun: .plotObservedPredicted
@@ -325,11 +327,12 @@ items:
   - name: observedPredictedGuide
     title: 'Guide: Observed vs predicted values'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && linShowPlots)
 
   - name: predictorEffectsPlot
     title: Visual effects of numeric predictors on the dependent variable
     type: Image
+    visible: (showPlots && linShowPlots)
     width: 620
     height: 350
     renderFun: .plotPredictorEffects
@@ -344,7 +347,7 @@ items:
   - name: predictorEffectsGuide
     title: 'Guide: Visual effects of numeric predictors'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && linShowPlots)
 
   - name: residualNormalityGuide
     title: Residual normality
@@ -388,6 +391,7 @@ items:
   - name: qqResidualsPlot
     title: Residual Q-Q plot
     type: Image
+    visible: (showPlots && normShowPlots)
     width: 560
     height: 310
     renderFun: .plotQQResiduals
@@ -403,11 +407,12 @@ items:
   - name: qqResidualsGuide
     title: 'Guide: Residual Q-Q plot'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && normShowPlots)
 
   - name: residualHistogramPlot
     title: Residual histogram
     type: Image
+    visible: (showPlots && normShowPlots)
     width: 560
     height: 300
     renderFun: .plotResidualHistogram
@@ -423,11 +428,12 @@ items:
   - name: residualHistogramGuide
     title: 'Guide: Residual histogram'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && normShowPlots)
 
   - name: residualNormalCurvePlot
     title: Observed residual distribution vs theoretical normal curve
     type: Image
+    visible: (showPlots && normShowPlots)
     width: 560
     height: 315
     renderFun: .plotResidualNormalCurve
@@ -442,7 +448,7 @@ items:
   - name: residualNormalCurveGuide
     title: 'Guide: Observed distribution vs theoretical normal'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && normShowPlots)
 
   - name: homoscedasticityGuide
     title: Homoscedasticity and heteroscedasticity
@@ -491,6 +497,7 @@ items:
   - name: scaleLocationPlot
     title: Scale-location plot
     type: Image
+    visible: (showPlots && homoShowPlots)
     width: 560
     height: 315
     renderFun: .plotScaleLocation
@@ -506,7 +513,7 @@ items:
   - name: scaleLocationGuide
     title: 'Guide: Scale-location plot'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && homoShowPlots)
 
   - name: independenceGuide
     title: Independence of errors
@@ -627,6 +634,7 @@ items:
   - name: numericBoxplotsPlot
     title: Boxplots of the dependent variable and numeric predictors
     type: Image
+    visible: (showPlots && influenceShowPlots)
     width: 620
     height: 360
     renderFun: .plotNumericBoxplots
@@ -640,11 +648,12 @@ items:
   - name: numericBoxplotsGuide
     title: 'Guide: Boxplots of numeric variables'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && influenceShowPlots)
 
   - name: residualsLeveragePlot
     title: Studentized residuals vs leverage
     type: Image
+    visible: (showPlots && influenceShowPlots)
     width: 600
     height: 350
     renderFun: .plotResidualsLeverage
@@ -660,11 +669,12 @@ items:
   - name: residualsLeverageGuide
     title: 'Guide: Studentized residuals vs leverage'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && influenceShowPlots)
 
   - name: cooksDPlot
     title: "Cook's D by case"
     type: Image
+    visible: (showPlots && influenceShowPlots)
     width: 560
     height: 300
     renderFun: .plotCooksD
@@ -680,7 +690,7 @@ items:
   - name: cooksDGuide
     title: "Guide: Cook's D by case"
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && influenceShowPlots)
 
   - name: transformationsGuide
     title: Exploratory transformations

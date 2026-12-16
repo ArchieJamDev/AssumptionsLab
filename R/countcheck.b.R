@@ -476,7 +476,10 @@ countCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("The spline test could not be computed for any numeric predictor; use the partial residual plot.")
             } else {
                 c(
-                    jmvcore::format(.("{nSignificant} of {nTested} numeric predictor(s) showed a significant departure from linearity on the log scale (spline likelihood ratio test; Harrell, 2015; see references){flagged}"), nSignificant = n_significant, nTested = n_tested, flagged = if (length(flagged) > 0) jmvcore::format(.(": {flagged}."), flagged = paste(flagged, collapse = ", ")) else "."),
+                    if (length(flagged) > 0)
+                        jmvcore::format(.("{nSignificant} of {nTested} numeric predictor(s) showed a significant departure from linearity on the log scale (spline likelihood ratio test; Harrell, 2015; see references): {flagged}."), nSignificant = n_significant, nTested = n_tested, flagged = paste(flagged, collapse = ", "))
+                    else
+                        jmvcore::format(.("{nSignificant} of {nTested} numeric predictor(s) showed a significant departure from linearity on the log scale (spline likelihood ratio test; Harrell, 2015; see references)."), nSignificant = n_significant, nTested = n_tested),
                     if (identical(family, "poisson") && isTRUE(disp$over))
                         .("With overdispersed data, the Poisson spline test rejects linearity too often, because its likelihood ratio assumes the Poisson variance; check linearity again with the negative binomial model before acting on a significant result."),
                     .("Common error: checking linearity on the raw count scale. The model is linear in log(μ), so a curved scatterplot of the count against the predictor is expected even when the assumption holds; the partial residual plot is the right view."),

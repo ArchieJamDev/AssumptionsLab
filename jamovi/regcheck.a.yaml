@@ -107,7 +107,7 @@ options:
         name: none
       - title: LOESS
         name: loess
-      - title: Linear Line
+      - title: Linear fit
         name: linear
     default: none
 
@@ -216,7 +216,7 @@ options:
         name: none
       - title: LOESS
         name: loess
-      - title: Linear Line
+      - title: Linear fit
         name: linear
     default: none
 
@@ -279,7 +279,7 @@ options:
     options:
       - title: Dumbbell (Pearson vs dCor connected)
         name: dumbbell
-      - title: Grouped Bars
+      - title: Grouped bars
         name: bar
     default: dumbbell
 
@@ -323,11 +323,11 @@ options:
         name: none
       - title: High Cook's D
         name: cooks
-      - title: High Leverage
+      - title: High leverage
         name: leverage
-      - title: High Studentized Residual
+      - title: High studentized residual
         name: studres
-      - title: Top 5 Influence
+      - title: Top 5 influence
         name: top5
     default: top5
 

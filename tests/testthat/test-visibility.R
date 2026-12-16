@@ -64,3 +64,54 @@ test_that("showGuides = FALSE hides every guide in Count and Group", {
     on <- AssumptionsLab::groupCheck(data = d, dep = "x", group = "g", showDistributionPlot = TRUE)
     expect_true(on$distributionPlotGuide$visible)
 })
+
+# jamovi audit of 1.8.1: Regression, ANOVA and the logistic family declare
+# the visibility of their plots (and of each plot's guide) in the .r.yaml.
+# ES: auditoría de jamovi de 1.8.1: Regresión, ANOVA y la familia logística
+# declaran en el .r.yaml la visibilidad de sus gráficos y de sus guías.
+
+test_that("regCheck plot visibility follows showPlots and each area option", {
+    set.seed(5)
+    d <- data.frame(x = stats::rnorm(60))
+    d$y <- 1 + 0.5 * d$x + stats::rnorm(60)
+    res <- AssumptionsLab::regCheck(data = d, dep = "y", covs = "x", showPlots = TRUE,
+                                    influenceShowPlots = FALSE)
+    expect_false(res$cooksDPlot$visible)
+    expect_false(res$cooksDGuide$visible)
+    expect_true(res$qqResidualsPlot$visible)
+    off <- AssumptionsLab::regCheck(data = d, dep = "y", covs = "x", showPlots = FALSE)
+    for (name in c("residualsFittedPlot", "qqResidualsPlot", "scaleLocationPlot",
+                   "cooksDPlot", "qqResidualsGuide", "diagnosticPlotsGuide"))
+        expect_false(off[[name]]$visible, info = name)
+})
+
+test_that("anovaCheck plot visibility follows showPlots and the plot set", {
+    set.seed(6)
+    d <- data.frame(g = factor(rep(c("a", "b", "c"), 20)), y = stats::rnorm(60))
+    basic <- AssumptionsLab::anovaCheck(data = d, dep = "y", factors = "g",
+                                        showPlots = TRUE, plotSet = "basic")
+    expect_true(basic$groupBoxplotsPlot$visible)
+    expect_false(basic$cooksDPlot$visible)
+    expect_false(basic$qqResidualsGuide$visible)
+    off <- AssumptionsLab::anovaCheck(data = d, dep = "y", factors = "g", showPlots = FALSE)
+    expect_false(off$groupBoxplotsPlot$visible)
+    expect_false(off$diagnosticPlotsGuide$visible)
+})
+
+test_that("logCheck, ordCheck and multCheck plots follow showPlots", {
+    set.seed(7)
+    d <- data.frame(x = stats::rnorm(90))
+    d$bin <- factor(ifelse(d$x + stats::rnorm(90) > 0, "yes", "no"))
+    d$ord <- cut(d$x + stats::rnorm(90), c(-Inf, -0.5, 0.5, Inf),
+                 labels = c("low", "mid", "high"), ordered_result = TRUE)
+    d$nom <- factor(as.character(d$ord))
+    log <- AssumptionsLab::logCheck(data = d, dep = "bin", covs = "x", showPlots = FALSE)
+    for (name in c("linearityPlot", "calibrationPlot", "discriminationPlot", "influencePlot"))
+        expect_false(log[[name]]$visible, info = name)
+    ord <- AssumptionsLab::ordCheck(data = d, dep = "ord", covs = "x", showPlots = TRUE,
+                                    influenceShowPlots = FALSE)
+    expect_false(ord$influencePlot$visible)
+    mult <- AssumptionsLab::multCheck(data = d, dep = "nom", covs = "x", showPlots = FALSE)
+    expect_false(mult$linearityPlot$visible)
+    expect_false(mult$influencePlot$visible)
+})

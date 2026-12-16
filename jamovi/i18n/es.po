@@ -671,12 +671,12 @@ msgstr ""
 "nominal"
 
 #: pathCheck/options/diagramAbbreviate/abbrev4.title
-msgid "Abbreviate to 4 Characters"
-msgstr "Abreviar a 4 Caracteres"
+msgid "Abbreviate to 4 characters"
+msgstr "Abreviar a 4 caracteres"
 
 #: pathCheck/options/diagramAbbreviate/abbrev8.title
-msgid "Abbreviate to 8 Characters"
-msgstr "Abreviar a 8 Caracteres"
+msgid "Abbreviate to 8 characters"
+msgstr "Abreviar a 8 caracteres"
 
 #: timeCheck/results/modelDescription.title
 msgid "About this model"
@@ -869,8 +869,8 @@ msgid "AICc / BIC"
 msgstr "AICc / BIC"
 
 #: assumptionLibrary/options/category/all.title
-msgid "All Categories"
-msgstr "Todas las Categorías"
+msgid "All categories"
+msgstr "Todas las categorías"
 
 #: R/pathcheck.b.R
 msgid "All dependent variables have predictors"
@@ -1489,7 +1489,7 @@ msgstr ""
 "proporcionales)"
 
 #: R/regcheck.b.R
-msgid "Assumption check for simple &amp; multiple regression"
+msgid "Assumption check for simple and multiple regression"
 msgstr "Revisión de supuestos para regresión simple y múltiple"
 
 #: package.title package/analyses/assumptionLibrary.menuGroup
@@ -3799,11 +3799,11 @@ msgstr "Valor del recuento"
 
 #: R/assumptionlibrary.b.R
 msgid ""
-"countCheck (Poisson and negative binomial regression, with an optional "
-"exposure offset)."
+"Count and Rate Regression (Poisson and negative binomial regression, with an"
+" optional exposure offset)."
 msgstr ""
-"countCheck (regresión de Poisson y binomial negativa, con un offset de "
-"exposición opcional)."
+"Regresión de Recuentos y Tasas (regresión de Poisson y binomial negativa, "
+"con un offset de exposición opcional)."
 
 #: pathCheck/results/residualCovarianceTable.columns.title
 msgid "Covariance"
@@ -5267,20 +5267,20 @@ msgid "Existence and rank of cointegration"
 msgstr "Existencia y rango de cointegración"
 
 #: pathCheck/options/diagramRotate/exogTop.title
-msgid "Exogenous Above"
-msgstr "Exógenas Arriba"
+msgid "Exogenous above"
+msgstr "Exógenas arriba"
 
 #: pathCheck/options/diagramRotate/exogBottom.title
-msgid "Exogenous Below"
-msgstr "Exógenas Abajo"
+msgid "Exogenous below"
+msgstr "Exógenas abajo"
 
 #: pathCheck/options/diagramRotate/exogLeft.title
-msgid "Exogenous on the Left"
-msgstr "Exógenas a la Izquierda"
+msgid "Exogenous on the left"
+msgstr "Exógenas a la izquierda"
 
 #: pathCheck/options/diagramRotate/exogRight.title
-msgid "Exogenous on the Right"
-msgstr "Exógenas a la Derecha"
+msgid "Exogenous on the right"
+msgstr "Exógenas a la derecha"
 
 #: pathCheck/options/showExogenous.title
 #: pathCheck/results/modelSummary.columns.title
@@ -5490,8 +5490,8 @@ msgstr "Ajuste y varianza residual por transformación"
 
 #: logCheck/options/linSmoother.title multCheck/options/linSmoother.title
 #: ordCheck/options/linSmoother.title
-msgid "Fit on the Empirical Logit"
-msgstr "Ajuste sobre el Logit Empírico"
+msgid "Fit on the empirical logit"
+msgstr "Ajuste sobre el logit empírico"
 
 #: R/assumptionlibrary.b.R
 msgid ""
@@ -5863,8 +5863,8 @@ msgid "Group Variable"
 msgstr "Variable de Grupo"
 
 #: regCheck/options/corrComparativeStyle/bar.title
-msgid "Grouped Bars"
-msgstr "Barras Agrupadas"
+msgid "Grouped bars"
+msgstr "Barras agrupadas"
 
 #: R/anovacheck.b.R
 msgid "groups / cells defined by the selected factor(s)."
@@ -6118,8 +6118,8 @@ msgstr "Distancia alta"
 #: countCheck/options/influenceLabelMode/leverage.title
 #: logCheck/options/influenceLabelMode/leverage.title
 #: regCheck/options/influenceLabelMode/leverage.title
-msgid "High Leverage"
-msgstr "Leverage Alto"
+msgid "High leverage"
+msgstr "Leverage alto"
 
 #: R/assumptionlibrary.b.R
 msgid ""
@@ -6131,14 +6131,14 @@ msgstr ""
 
 #: multCheck/options/influenceLabelMode/highresid.title
 #: ordCheck/options/influenceLabelMode/highresid.title
-msgid "High Residual"
-msgstr "Residuo Alto"
+msgid "High residual"
+msgstr "Residuo alto"
 
 #: anovaCheck/options/influenceLabelMode/studres.title
 #: logCheck/options/influenceLabelMode/studres.title
 #: regCheck/options/influenceLabelMode/studres.title
-msgid "High Studentized Residual"
-msgstr "Residuo Studentizado Alto"
+msgid "High studentized residual"
+msgstr "Residuo studentizado alto"
 
 #: R/texts.R
 msgid ""
@@ -6196,8 +6196,8 @@ msgid "homoscedasticity"
 msgstr "homoscedasticidad"
 
 #: assumptionLibrary/options/category/homoscedasticity.title
-msgid "Homoscedasticity / Homogeneity"
-msgstr "Homoscedasticidad / Homogeneidad"
+msgid "Homoscedasticity / homogeneity"
+msgstr "Homoscedasticidad / homogeneidad"
 
 #: assumptionLibrary/results/homoscedasticity.title
 msgid "Homoscedasticity / Homogeneity of variances"
@@ -6557,15 +6557,15 @@ msgid ""
 "If there is evidence against proportional odds, first check which individual"
 " predictor(s) Brant's test flags (not just the omnibus). With one or two "
 "specific predictors, consider a partial-proportional-odds model; with a "
-"widespread violation, consider a multinomial model (multCheck) or report the"
-" cutpoint-specific effects separately."
+"widespread violation, consider a multinomial model (Multinomial Logistic "
+"Regression) or report the cutpoint-specific effects separately."
 msgstr ""
 "Si hay evidencia contra los momios proporcionales, revise primero qué "
 "predictor(es) individuales la prueba de Brant señala (no solo el ómnibus). "
 "Con uno o dos predictores puntuales, considere un modelo de momios "
 "parcialmente proporcionales; con una violación generalizada, considere un "
-"modelo multinomial (multCheck) o reportar los efectos por punto de corte por"
-" separado."
+"modelo multinomial (Regresión logística multinomial) o reportar los efectos "
+"por punto de corte por separado."
 
 #: R/assumptionlibrary.b.R
 msgid ""
@@ -7051,27 +7051,13 @@ msgstr ""
 
 #: R/assumptionlibrary.b.R
 msgid ""
-"It does not apply to binary logistic regression (logCheck) or multinomial "
-"regression (multCheck), since neither has multiple cutpoints whose slopes "
-"need to be compared against each other."
+"It does not apply to Logistic Regression (binary outcome) or Multinomial "
+"Logistic Regression, since neither has multiple cutpoints whose slopes need "
+"to be compared against each other."
 msgstr ""
-"No aplica a regresión logística binaria (logCheck) ni a regresión "
-"multinomial (multCheck), porque ninguna de las dos tiene múltiples puntos de"
-" corte cuyas pendientes deban compararse entre sí."
-
-#: R/assumptionlibrary.b.R
-msgid ""
-"It does not apply to binary logistic regression (logCheck), since with only "
-"two categories there are no \"irrelevant alternatives\" that could be "
-"dropped from the choice set. It also does not apply to ordinal logistic "
-"regression (ordCheck), which instead depends on the proportional-odds "
-"(parallel-lines) assumption across ordered cutpoints."
-msgstr ""
-"No aplica a regresión logística binaria (logCheck), porque con solo dos "
-"categorías no existen \"alternativas irrelevantes\" que puedan retirarse del"
-" conjunto de elección. Tampoco aplica a regresión logística ordinal "
-"(ordCheck), que en su lugar depende del supuesto de momios proporcionales "
-"(líneas paralelas) entre puntos de corte ordenados."
+"No aplica a Regresión logística (desenlace binario) ni a Regresión logística"
+" multinomial, porque ninguna de las dos tiene múltiples puntos de corte "
+"cuyas pendientes deban compararse entre sí."
 
 #: R/assumptionlibrary.b.R
 msgid ""
@@ -7598,8 +7584,8 @@ msgstr "Ajuste lineal y suavizado (gráfico individual)"
 #: ordCheck/options/linSmoother/linear.title
 #: regCheck/options/linSmoother/linear.title
 #: regCheck/options/homoSmoother/linear.title
-msgid "Linear Line"
-msgstr "Línea Lineal"
+msgid "Linear fit"
+msgstr "Ajuste lineal"
 
 #: R/countcheck.b.R
 msgid "Linear predictor (log of the fitted count)"
@@ -8347,8 +8333,8 @@ msgid "most cases near zero and with low leverage."
 msgstr "la mayoría de los casos cerca de cero y con leverage bajo."
 
 #: R/assumptionlibrary.b.R
-msgid "multCheck (multinomial logistic regression)."
-msgstr "multCheck (regresión logística multinomial)."
+msgid "Multinomial Logistic Regression."
+msgstr "Regresión logística multinomial."
 
 #: R/countcheck.b.R R/logcheck.b.R R/multcheck.b.R R/ordcheck.b.R
 #: R/pathcheck.b.R R/regcheck.b.R
@@ -8447,8 +8433,8 @@ msgid "Multinomial model — what it does and when to use it:"
 msgstr "Modelo multinomial — qué hace y cuándo usarlo:"
 
 #: R/assumptionlibrary.b.R
-msgid "Multinomial model (multCheck)"
-msgstr "Modelo multinomial (multCheck)"
+msgid "Multinomial model (Multinomial Logistic Regression)"
+msgstr "Modelo multinomial (Regresión logística multinomial)"
 
 #: R/assumptionlibrary.b.R
 msgid "Multinomial probit model"
@@ -8582,8 +8568,8 @@ msgid "No"
 msgstr "No"
 
 #: pathCheck/options/diagramAbbreviate/none.title
-msgid "No Abbreviation"
-msgstr "Sin Abreviar"
+msgid "No abbreviation"
+msgstr "Sin abreviar"
 
 #: R/groupcheck.b.R
 msgid ""
@@ -9742,8 +9728,8 @@ msgid "OR"
 msgstr "OR"
 
 #: R/assumptionlibrary.b.R
-msgid "ordCheck (ordinal logistic regression)."
-msgstr "ordCheck (regresión logística ordinal)."
+msgid "Ordinal Logistic Regression."
+msgstr "Regresión logística ordinal."
 
 #: R/assumptionlibrary.b.R
 msgid ""
@@ -9808,10 +9794,6 @@ msgstr "Detección de atípicos por grupo"
 #: R/texts.R groupCheck/results/outliers.columns.title
 msgid "Outliers"
 msgstr "Atípicos"
-
-#: assumptionLibrary/options/category/influence.title
-msgid "Outliers and Influence"
-msgstr "Atípicos e Influencia"
 
 #: assumptionLibrary/results/influence.title
 msgid "Outliers and influence"
@@ -10407,8 +10389,8 @@ msgid "Permutation Tests (dCor / Copula Entropy)"
 msgstr "Pruebas de Permutación (dCor / Entropía Copular)"
 
 #: pathCheck/options/permutations.title
-msgid "Permutations (dCor / Copula Entropy)"
-msgstr "Permutaciones (dCor / Entropía Copular)"
+msgid "Permutations (dCor / copula entropy)"
+msgstr "Permutaciones (dCor / entropía copular)"
 
 #: R/timecheck.b.R
 msgid "Phillips-Perron (unit root)"
@@ -13102,24 +13084,25 @@ msgstr ""
 
 #: R/multcheck.b.R
 msgid ""
-"The dependent variable has fewer than 3 categories. Use logCheck for a "
-"binary (2-category) dependent variable instead - it gives richer binary-"
-"specific diagnostics (ROC/AUC, Hosmer-Lemeshow, a single odds-ratio table)."
+"The dependent variable has fewer than 3 categories. Use Logistic Regression "
+"for a binary (2-category) dependent variable instead - it gives richer "
+"binary-specific diagnostics (ROC/AUC, Hosmer-Lemeshow, a single odds-ratio "
+"table)."
 msgstr ""
-"La variable dependiente tiene menos de 3 categorías. Use logCheck en cambio "
-"para una variable dependiente binaria (2 categorías) - da diagnósticos "
-"binarios más ricos (ROC/AUC, Hosmer-Lemeshow, una tabla de un solo odds "
-"ratio)."
+"La variable dependiente tiene menos de 3 categorías. Use Regresión logística"
+" en cambio para una variable dependiente binaria (2 categorías) - da "
+"diagnósticos binarios más ricos (ROC/AUC, Hosmer-Lemeshow, una tabla de un "
+"solo odds ratio)."
 
 #: R/ordcheck.b.R
 msgid ""
-"The dependent variable has fewer than 3 categories. Use logCheck for a "
-"binary (2-category) dependent variable instead - it gives richer binary-"
-"specific diagnostics (ROC/AUC, Hosmer-Lemeshow, odds ratios)."
+"The dependent variable has fewer than 3 categories. Use Logistic Regression "
+"for a binary (2-category) dependent variable instead - it gives richer "
+"binary-specific diagnostics (ROC/AUC, Hosmer-Lemeshow, odds ratios)."
 msgstr ""
-"La variable dependiente tiene menos de 3 categorías. Use logCheck en cambio "
-"para una variable dependiente binaria (2 categorías) - da diagnósticos "
-"binarios más ricos (ROC/AUC, Hosmer-Lemeshow, odds ratios)."
+"La variable dependiente tiene menos de 3 categorías. Use Regresión logística"
+" en cambio para una variable dependiente binaria (2 categorías) - da "
+"diagnósticos binarios más ricos (ROC/AUC, Hosmer-Lemeshow, odds ratios)."
 
 #: R/countcheck.b.R
 msgid ""
@@ -13143,18 +13126,18 @@ msgstr ""
 
 #: R/multcheck.b.R
 msgid ""
-"The dependent variable is deliberately excluded from this matrix: unlike "
-"ordCheck's ordinal outcome, this variable's categories are unordered, so "
-"there is no defensible way to integer-code it for a correlation coefficient "
-"- its relationship to the predictors is instead reported through the "
-"coefficients/odds-ratios table."
+"The dependent variable is deliberately excluded from this matrix: unlike the"
+" ordinal outcome in Ordinal Logistic Regression, this variable's categories "
+"are unordered, so there is no defensible way to integer-code it for a "
+"correlation coefficient - its relationship to the predictors is instead "
+"reported through the coefficients/odds-ratios table."
 msgstr ""
 "La variable dependiente se excluye deliberadamente de esta matriz: a "
-"diferencia del desenlace ordinal de ordCheck, las categorías de esta "
-"variable no están ordenadas, así que no hay una forma defendible de "
-"codificarla como entero para un coeficiente de correlación - su relación con"
-" los predictores se reporta en cambio mediante la tabla de coeficientes/odds"
-" ratios."
+"diferencia del desenlace ordinal en Regresión logística ordinal, las "
+"categorías de esta variable no están ordenadas, así que no hay una forma "
+"defendible de codificarla como entero para un coeficiente de correlación - "
+"su relación con los predictores se reporta en cambio mediante la tabla de "
+"coeficientes/odds ratios."
 
 #: R/multcheck.b.R
 msgid "The dependent variable must be a nominal (factor) variable."
@@ -13534,15 +13517,16 @@ msgid ""
 "The Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests were"
 " developed for the proportional-odds model but generalhoslem documents "
 "support for 'multinom' fitted objects as well; they are used here for "
-"consistency with ordCheck's battery, since no goodness-of-fit test specific "
-"to the unordered multinomial case is as widely implemented."
+"consistency with the Ordinal Logistic Regression battery, since no goodness-"
+"of-fit test specific to the unordered multinomial case is as widely "
+"implemented."
 msgstr ""
 "Las pruebas de Lipsitz (1996) y Pulkstenis-Robinson (2004; ver referencias) "
 "se desarrollaron para el modelo de momios proporcionales, pero generalhoslem"
 " documenta soporte también para objetos ajustados 'multinom'; se usan aquí "
-"por consistencia con la batería de ordCheck, ya que no hay una prueba de "
-"bondad de ajuste específica para el caso multinomial no ordenado tan "
-"ampliamente implementada."
+"por consistencia con la batería de Regresión logística ordinal, ya que no "
+"hay una prueba de bondad de ajuste específica para el caso multinomial no "
+"ordenado tan ampliamente implementada."
 
 #: R/logcheck.b.R
 msgid ""
@@ -15008,8 +14992,8 @@ msgstr "Tolerancia"
 #: multCheck/options/influenceLabelMode/top5.title
 #: ordCheck/options/influenceLabelMode/top5.title
 #: regCheck/options/influenceLabelMode/top5.title
-msgid "Top 5 Influence"
-msgstr "Top 5 de Influencia"
+msgid "Top 5 influence"
+msgstr "Top 5 de influencia"
 
 #: R/anovacheck.b.R R/countcheck.b.R R/logcheck.b.R R/multcheck.b.R
 #: R/ordcheck.b.R R/relatedcheck.b.R
@@ -15045,10 +15029,6 @@ msgid ""
 "Transformation, bootstrap, robust method, or non-parametric alternative."
 msgstr ""
 "Transformación, bootstrap, método robusto o alternativa no paramétrica."
-
-#: assumptionLibrary/options/category/robust.title
-msgid "Transformations and Robust Alternatives"
-msgstr "Transformaciones y Alternativas Robustas"
 
 #: assumptionLibrary/results/robust.title
 msgid "Transformations and robust alternatives"
@@ -17192,12 +17172,11 @@ msgstr "Prueba de Shapiro-Wilk sobre estos residuos: p {pValue}. {pValue2}"
 msgid ""
 "{nSignificant} of {nTested} numeric predictor(s) showed a significant "
 "departure from linearity on the log scale (spline likelihood ratio test; "
-"Harrell, 2015; see references){flagged}"
+"Harrell, 2015; see references)."
 msgstr ""
 "{nSignificant} de {nTested} predictor(es) numérico(s) mostraron una "
 "desviación significativa de la linealidad en la escala logarítmica (prueba "
-"de razón de verosimilitudes con spline; Harrell, 2015; ver "
-"referencias){flagged}"
+"de razón de verosimilitudes con spline; Harrell, 2015; ver referencias)."
 
 #: R/countcheck.b.R
 msgid "Not computable: {v}"
@@ -18280,10 +18259,6 @@ msgstr ""
 " es {floorPStr}; un p igual a este valor debe leerse como p ≤ {floorPStr} "
 "(Monte Carlo), no como un valor exacto."
 
-#: R/countcheck.b.R
-msgid ": {flagged}."
-msgstr ": {flagged}."
-
 #: R/texts.R
 msgid ""
 "The {test} test finds no evidence of a unit root/non-stationarity in the "
@@ -19115,3 +19090,51 @@ msgid ""
 msgstr ""
 "No hay volatilidad condicional disponible porque hay muy pocas observaciones"
 " completas o el modelo GARCH no pudo ajustarse."
+
+#: R/pathcheck.b.R
+msgid "Cook's D > {value}"
+msgstr "Cook's D > {value}"
+
+#: R/pathcheck.b.R
+msgid "Leverage > {value}"
+msgstr "Leverage > {value}"
+
+#: assumptionLibrary/options/category/countModels.title
+#: assumptionLibrary/results/countModels.title
+msgid "Equidispersion and excess zeros"
+msgstr "Equidispersión y exceso de ceros"
+
+#: assumptionLibrary/options/category/independenceIrrelevantAlternatives.title
+#: assumptionLibrary/results/independenceIrrelevantAlternatives.title
+msgid "Independence of irrelevant alternatives"
+msgstr "Independencia de alternativas irrelevantes"
+
+#: assumptionLibrary/options/category/proportionalOdds.title
+#: assumptionLibrary/results/proportionalOdds.title
+msgid "Proportional odds"
+msgstr "Momios proporcionales"
+
+#: R/countcheck.b.R
+msgid ""
+"It does not apply to Logistic Regression (binary outcome), since with only "
+"two categories there are no \"irrelevant alternatives\" that could be "
+"dropped from the choice set. It also does not apply to Ordinal Logistic "
+"Regression, which instead depends on the proportional-odds (parallel-lines) "
+"assumption across ordered cutpoints."
+msgstr ""
+"No aplica a Regresión logística (desenlace binario), porque con solo dos "
+"categorías no existen \"alternativas irrelevantes\" que puedan retirarse del"
+" conjunto de elección. Tampoco aplica a Regresión logística ordinal, que en "
+"su lugar depende del supuesto de momios proporcionales (líneas paralelas) "
+"entre puntos de corte ordenados."
+
+#: R/countcheck.b.R
+msgid ""
+"{nSignificant} of {nTested} numeric predictor(s) showed a significant "
+"departure from linearity on the log scale (spline likelihood ratio test; "
+"Harrell, 2015; see references): {flagged}."
+msgstr ""
+"{nSignificant} de {nTested} predictor(es) numérico(s) mostraron una "
+"desviación significativa de la linealidad en la escala logarítmica (prueba "
+"de razón de verosimilitudes con spline; Harrell, 2015; ver referencias): "
+"{flagged}."

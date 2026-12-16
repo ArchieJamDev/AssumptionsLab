@@ -36,11 +36,11 @@ options:
     title: Category
     type: List
     options:
-      - title: All Categories
+      - title: All categories
         name: all
       - title: Normality
         name: normality
-      - title: Homoscedasticity / Homogeneity
+      - title: Homoscedasticity / homogeneity
         name: homoscedasticity
       - title: Linearity
         name: linearity
@@ -48,16 +48,16 @@ options:
         name: independence
       - title: Multicollinearity
         name: multicollinearity
-      - title: Outliers and Influence
+      - title: Outliers and influence
         name: influence
       - title: Sphericity
         name: sphericity
-      - title: Proportional Odds
+      - title: Proportional odds
         name: proportionalOdds
-      - title: Independence of Irrelevant Alternatives
+      - title: Independence of irrelevant alternatives
         name: independenceIrrelevantAlternatives
-      - title: Equidispersion and Excess Zeros
+      - title: Equidispersion and excess zeros
         name: countModels
-      - title: Transformations and Robust Alternatives
+      - title: Transformations and robust alternatives
         name: robust
     default: all

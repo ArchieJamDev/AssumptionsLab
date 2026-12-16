@@ -325,10 +325,6 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
 
             recommendation <- .("Interpret the results considering design, assumptions, and sample size.")
 
-            self$results$profilePlot$setVisible(isTRUE(self$options$showProfilePlot))
-            self$results$differencePlot$setVisible(isTRUE(self$options$showDifferencePlots))
-            self$results$normalityPlot$setVisible(isTRUE(self$options$showNormalityPlots))
-        self$results$normalCurvePlot$setVisible(isTRUE(self$options$showNormalityPlots))
 
             symmetry_texts <- character()
             sphericity_text <- ""
@@ -553,7 +549,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                 if (nrow(dat_profile) == 0) {
                     self$results$profilePlot$setState(data.frame())
                 } else {
-                    case_id <- seq_len(nrow(dat_profile))
+                    case_id <- .al_case_ids(dat_profile)
 
                     obs_rows <- lapply(seq_along(measures), function(i) {
                         data.frame(
@@ -1391,7 +1387,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                         self$results$outliers,
                         paste0("out_", out_i),
                         list(
-                            case = as.integer(which(complete)[ii]),
+                            case = .al_case_ids(self$data, complete)[ii],
                             comparison = nm,
                             difference = clean_num(d[ii]),
                             criterion = jmvcore::format(.("Outside {round}"), round = sprintf("[%s, %s]", round(low, 4), round(high, 4)))
@@ -1719,8 +1715,6 @@ self$results$notes$setContent(html_block(
             if (!isTRUE(self$options$showProfilePlot))
                 return()
 
-            self$results$profilePlot$setVisible(TRUE)
-
             st <- image$state
 
 
@@ -1980,8 +1974,6 @@ self$results$notes$setContent(html_block(
             if (!isTRUE(self$options$showDifferencePlots))
                 return()
 
-            self$results$differencePlot$setVisible(TRUE)
-
             st <- image$state
 
 
@@ -2162,8 +2154,6 @@ self$results$notes$setContent(html_block(
             if (!isTRUE(self$options$showNormalityPlots))
                 return()
 
-            self$results$normalityPlot$setVisible(TRUE)
-
             st <- image$state
 
 
@@ -2267,8 +2257,6 @@ self$results$notes$setContent(html_block(
             . <- .al_lang(self$options)$tr
             if (!isTRUE(self$options$showNormalityPlots))
                 return()
-
-            self$results$normalCurvePlot$setVisible(TRUE)
 
             st <- image$state
 

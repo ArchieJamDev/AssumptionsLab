@@ -311,7 +311,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             n_levels <- length(dep_levels)
 
             if (n_levels < 3) {
-                jmvcore::reject(.("The dependent variable has fewer than 3 categories. Use logCheck for a binary (2-category) dependent variable instead - it gives richer binary-specific diagnostics (ROC/AUC, Hosmer-Lemeshow, odds ratios)."))
+                jmvcore::reject(.("The dependent variable has fewer than 3 categories. Use Logistic Regression for a binary (2-category) dependent variable instead - it gives richer binary-specific diagnostics (ROC/AUC, Hosmer-Lemeshow, odds ratios)."))
             }
 
             predictors <- c(covs, factors)
@@ -1121,12 +1121,13 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 n = n_complete
             ))
 
-            lin_show <- tryCatch(isTRUE(self$options$linShowPlots), error = function(e) TRUE)
-            infl_show <- tryCatch(isTRUE(self$options$influenceShowPlots), error = function(e) TRUE)
-            show_plots_master <- tryCatch(isTRUE(self$options$showPlots), error = function(e) TRUE)
-
-            self$results$linearityPlot$setVisible(show_plots_master && lin_show && length(covs) > 0)
-            self$results$influencePlot$setVisible(show_plots_master && infl_show)
+            # Plot visibility is declared in the .r.yaml; only the covs
+            # condition stays here (jmvcore cannot combine a variable list
+            # with && in a visible expression).
+            # ES: la visibilidad de los gráficos está en el .r.yaml; aquí
+            # solo queda la condición de covs.
+            if (length(covs) == 0)
+                self$results$linearityPlot$setVisible(FALSE)
 
             invisible(NULL)
         },
