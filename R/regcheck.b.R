@@ -574,7 +574,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 "AssumptionsLab",
                 "</p>",
                 "<p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">",
-                .("Assumption check for simple &amp; multiple regression"),
+                .("Assumption check for simple and multiple regression"),
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0;\">\u00A0</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
@@ -1921,41 +1921,11 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Visibilidad de gráficos por área.
             # ------------------------------------------------------------
 
-            lin_show <- tryCatch(isTRUE(self$options$linShowPlots), error = function(e) TRUE)
-            norm_show <- tryCatch(isTRUE(self$options$normShowPlots), error = function(e) TRUE)
-            homo_show <- tryCatch(isTRUE(self$options$homoShowPlots), error = function(e) TRUE)
-            influence_show <- tryCatch(isTRUE(self$options$influenceShowPlots), error = function(e) TRUE)
-
-            area_visibility <- c(
-                residualsFittedPlot = lin_show, residualsFittedGuide = lin_show,
-                observedPredictedPlot = lin_show, observedPredictedGuide = lin_show,
-                predictorEffectsPlot = lin_show, predictorEffectsGuide = lin_show,
-
-                qqResidualsPlot = norm_show, qqResidualsGuide = norm_show,
-                residualHistogramPlot = norm_show, residualHistogramGuide = norm_show,
-                residualNormalCurvePlot = norm_show, residualNormalCurveGuide = norm_show,
-
-                scaleLocationPlot = homo_show, scaleLocationGuide = homo_show,
-
-                numericBoxplotsPlot = influence_show, numericBoxplotsGuide = influence_show,
-                residualsLeveragePlot = influence_show, residualsLeverageGuide = influence_show,
-                cooksDPlot = influence_show, cooksDGuide = influence_show
-            )
-
-            for (item_name in names(area_visibility)) {
-                item <- tryCatch(self$results[[item_name]], error = function(e) NULL)
-
-                if (!is.null(item)) {
-                    item$setVisible(
-                        isTRUE(self$options$showPlots) && isTRUE(area_visibility[[item_name]])
-                    )
-                }
-            }
-
-            self$results$diagnosticPlotsGuide$setVisible(
-                isTRUE(self$options$showPlots) &&
-                    (lin_show || norm_show || homo_show || influence_show)
-            )
+            # Plot and plot-guide visibility is declared in the .r.yaml
+            # (jamovi audit of 1.8.1), so it updates as soon as an option
+            # changes.
+            # ES: la visibilidad de gráficos y guías está declarada en el
+            # .r.yaml (auditoría de jamovi de 1.8.1).
 
             if (isTRUE(self$options$showPlots)) {
                 self$results$diagnosticPlotsGuide$setContent(

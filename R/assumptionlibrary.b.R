@@ -328,8 +328,8 @@
             h(.("What it evaluates:")),
             p(.("The proportional-odds model assumes each predictor's effect on the ordinal outcome has the same magnitude at every cutpoint between categories (the \"parallel lines\" assumption). Brant's (1990) test is the standard check.")),
             h(.("Where it is used in AssumptionsLab:")),
-            p(.("ordCheck (ordinal logistic regression).")),
-            p(.("It does not apply to binary logistic regression (logCheck) or multinomial regression (multCheck), since neither has multiple cutpoints whose slopes need to be compared against each other.")),
+            p(.("Ordinal Logistic Regression.")),
+            p(.("It does not apply to Logistic Regression (binary outcome) or Multinomial Logistic Regression, since neither has multiple cutpoints whose slopes need to be compared against each other.")),
             h(.("Why it matters:")),
             p(.("When violated, a single reported odds ratio per predictor misrepresents its real effect - understating it at some cutpoints and overstating it at others - and can lead to mistaken substantive conclusions about which categories a predictor actually discriminates between."))
         ),
@@ -345,14 +345,14 @@
             h(.("Interpretation:")),
             p(.("p < .05 on Brant's omnibus test suggests a statistically significant deviation from proportional odds. p >= .05 indicates the result is compatible with approximate proportional odds.")),
             h(.("Methodological decision:")),
-            p(.("If there is evidence against proportional odds, first check which individual predictor(s) Brant's test flags (not just the omnibus). With one or two specific predictors, consider a partial-proportional-odds model; with a widespread violation, consider a multinomial model (multCheck) or report the cutpoint-specific effects separately."))
+            p(.("If there is evidence against proportional odds, first check which individual predictor(s) Brant's test flags (not just the omnibus). With one or two specific predictors, consider a partial-proportional-odds model; with a widespread violation, consider a multinomial model (Multinomial Logistic Regression) or report the cutpoint-specific effects separately."))
         ),
         independenceIrrelevantAlternatives = list(
             h(.("What it evaluates:")),
             p(.("The multinomial-logit model assumes the relative odds between any two categories of the outcome do not depend on which other categories are also available in the choice set - Independence of Irrelevant Alternatives (IIA). It is the one assumption unique to this model family, with no equivalent in binary or ordinal logistic regression.")),
             h(.("Where it is used in AssumptionsLab:")),
-            p(.("multCheck (multinomial logistic regression).")),
-            p(.("It does not apply to binary logistic regression (logCheck), since with only two categories there are no \"irrelevant alternatives\" that could be dropped from the choice set. It also does not apply to ordinal logistic regression (ordCheck), which instead depends on the proportional-odds (parallel-lines) assumption across ordered cutpoints.")),
+            p(.("Multinomial Logistic Regression.")),
+            p(.("It does not apply to Logistic Regression (binary outcome), since with only two categories there are no \"irrelevant alternatives\" that could be dropped from the choice set. It also does not apply to Ordinal Logistic Regression, which instead depends on the proportional-odds (parallel-lines) assumption across ordered cutpoints.")),
             h(.("Why it matters:")),
             p(.("When violated, the reported odds ratios between categories are not stable - they shift depending on which other categories are present in the choice set - which undermines interpreting a single set of coefficients as describing a consistent preference among alternatives."))
         ),
@@ -374,7 +374,7 @@
             h(.("What it evaluates:")),
             p(.("The Poisson model assumes the variance of the count equals its mean (equidispersion), and both the Poisson and the negative binomial models assume their own distribution produces the zeros in the data. Overdispersion (variance above the mean) and excess zeros (more zeros than the model expects) are the two most common departures in applied count data (Cameron & Trivedi, 2013).")),
             h(.("Where it is used in AssumptionsLab:")),
-            p(.("countCheck (Poisson and negative binomial regression, with an optional exposure offset).")),
+            p(.("Count and Rate Regression (Poisson and negative binomial regression, with an optional exposure offset).")),
             p(.("It does not apply to linear, logistic, ordinal or multinomial regression, whose outcomes are not counts.")),
             h(.("Why it matters:")),
             p(.("Under overdispersion, a Poisson model keeps roughly correct rate ratios but understates their standard errors, so confidence intervals are too narrow and p-values too small. Excess zeros that neither model reproduces usually signal a separate process, such as a group of cases that cannot experience the event at all."))
@@ -488,7 +488,7 @@
         proportionalOddsTable = list(
             c(.("Brant test"), .("Tests whether each predictor's coefficient is equal across every cutpoint"), .("As an initial check right after fitting the model, before interpreting a single OR per predictor"), .("Limited power in small samples or sparse categories; a non-significant result is weak evidence of proportionality")),
             c(.("Partial proportional-odds model"), .("Lets only the predictors flagged by Brant vary by cutpoint, keeping the rest at a single coefficient"), .("When Brant flags one or two specific predictors, not the full omnibus"), .("Less standardized across statistical software; interpretation gets more complex when mixing constant and varying effects")),
-            c(.("Multinomial model (multCheck)"), .("Abandons the proportionality assumption by treating each category as nominal"), .("When the violation is widespread (significant omnibus, several predictors affected)"), .("Loses the efficiency of exploiting the categories' order; more parameters to estimate")),
+            c(.("Multinomial model (Multinomial Logistic Regression)"), .("Abandons the proportionality assumption by treating each category as nominal"), .("When the violation is widespread (significant omnibus, several predictors affected)"), .("Loses the efficiency of exploiting the categories' order; more parameters to estimate")),
             c(.("Report cutpoint-specific effects"), .("Fits separate binary logits at each cutpoint and reports a different OR for each"), .("As a transparent alternative when the goal is documenting the pattern rather than forcing a single model"), .("No single pooled model summarizes the effect; comparisons across cutpoints lose some statistical efficiency"))
         ),
         independenceIrrelevantAlternativesTable = list(

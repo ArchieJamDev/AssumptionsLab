@@ -260,10 +260,11 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="diagnosticPlotsGuide",
                 title="ANOVA/ANCOVA diagnostic plots",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots)"))
             self$add(jmvcore::Image$new(
                 options=options,
                 name="groupBoxplotsPlot",
+                visible="(showPlots && (plotSet:basic || plotSet:complete))",
                 title="Dependent variable by group",
                 width=600,
                 height=340,
@@ -277,7 +278,7 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="groupBoxplotsGuide",
                 title="Guide: Dependent variable by group",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots && (plotSet:basic || plotSet:complete))"))
             self$add(jmvcore::Html$new(
                 options=options,
                 name="residualNormalityGuide",
@@ -325,6 +326,7 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="residualsFittedPlot",
+                visible="(showPlots && (plotSet:basic || plotSet:complete))",
                 title="Residuals vs fitted values",
                 width=560,
                 height=315,
@@ -341,10 +343,11 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="residualsFittedGuide",
                 title="Guide: Residuals vs fitted values",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots && (plotSet:basic || plotSet:complete))"))
             self$add(jmvcore::Image$new(
                 options=options,
                 name="qqResidualsPlot",
+                visible="(showPlots && (plotSet:normality || plotSet:complete))",
                 title="Residual Q-Q plot",
                 width=560,
                 height=310,
@@ -358,10 +361,11 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="qqResidualsGuide",
                 title="Guide: Residual Q-Q plot",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots && (plotSet:normality || plotSet:complete))"))
             self$add(jmvcore::Image$new(
                 options=options,
                 name="residualHistogramPlot",
+                visible="(showPlots && (plotSet:normality || plotSet:complete))",
                 title="Residual histogram",
                 width=560,
                 height=300,
@@ -375,10 +379,11 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="residualHistogramGuide",
                 title="Guide: Residual histogram",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots && (plotSet:normality || plotSet:complete))"))
             self$add(jmvcore::Image$new(
                 options=options,
                 name="residualNormalCurvePlot",
+                visible="(showPlots && (plotSet:normality || plotSet:complete))",
                 title="Observed residual distribution vs theoretical normal curve",
                 width=560,
                 height=315,
@@ -392,7 +397,7 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="residualNormalCurveGuide",
                 title="Guide: Observed distribution vs theoretical normal",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots && (plotSet:normality || plotSet:complete))"))
             self$add(jmvcore::Html$new(
                 options=options,
                 name="varianceGuide",
@@ -753,6 +758,7 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="residualsLeveragePlot",
+                visible="(showPlots && (plotSet:influence || plotSet:complete))",
                 title="Studentized residuals vs leverage",
                 width=600,
                 height=350,
@@ -768,10 +774,11 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="residualsLeverageGuide",
                 title="Guide: Studentized residuals vs leverage",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots && (plotSet:influence || plotSet:complete))"))
             self$add(jmvcore::Image$new(
                 options=options,
                 name="cooksDPlot",
+                visible="(showPlots && (plotSet:influence || plotSet:complete))",
                 title="Cook's D by case",
                 width=560,
                 height=300,
@@ -787,7 +794,7 @@ anovaCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="cooksDGuide",
                 title="Guide: Cook's D by case",
-                visible="(showGuides)"))
+                visible="(showGuides && showPlots && (plotSet:influence || plotSet:complete))"))
             self$add(jmvcore::Html$new(
                 options=options,
                 name="independenceGuide",

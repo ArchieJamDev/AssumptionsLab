@@ -942,13 +942,13 @@ pathCheckClass <- R6::R6Class(
                         mahaResult$d2[i] > mahaResult$threshold)
                         crit <- c(crit, sprintf("D\u00B2 > %.2f", mahaResult$threshold))
                     if (i <= length(leverage) && !is.na(leverage[i]) && leverage[i] > levThreshold)
-                        crit <- c(crit, sprintf("Leverage > %.4f", levThreshold))
+                        crit <- c(crit, jmvcore::format(.("Leverage > {value}"), value = sprintf("%.4f", levThreshold)))
                     if (i <= length(cooksD) && !is.na(cooksD[i]) && cooksD[i] > cookThreshold)
-                        crit <- c(crit, sprintf("Cook > %.4f", cookThreshold))
+                        crit <- c(crit, jmvcore::format(.("Cook's D > {value}"), value = sprintf("%.4f", cookThreshold)))
                     if (length(crit) == 0) next()
 
                     .al_add_row(outlierTable, i, values = list(
-                        case     = i,
+                        case     = .al_case_ids(covData)[i],
                         d2       = mahaResult$d2[i],
                         pD2      = mahaResult$p[i],
                         leverage = if (i <= length(leverage)) leverage[i] else NA_real_,

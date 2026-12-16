@@ -86,11 +86,12 @@ items:
   - name: diagnosticPlotsGuide
     title: ANOVA/ANCOVA diagnostic plots
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots)
 
   - name: groupBoxplotsPlot
     title: Dependent variable by group
     type: Image
+    visible: (showPlots && (plotSet:basic || plotSet:complete))
     width: 600
     height: 340
     renderFun: .plotGroupBoxplots
@@ -103,7 +104,7 @@ items:
   - name: groupBoxplotsGuide
     title: 'Guide: Dependent variable by group'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (plotSet:basic || plotSet:complete))
 
   - name: residualNormalityGuide
     title: Residual normality
@@ -147,6 +148,7 @@ items:
   - name: residualsFittedPlot
     title: Residuals vs fitted values
     type: Image
+    visible: (showPlots && (plotSet:basic || plotSet:complete))
     width: 560
     height: 315
     renderFun: .plotResidualsFitted
@@ -162,11 +164,12 @@ items:
   - name: residualsFittedGuide
     title: 'Guide: Residuals vs fitted values'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (plotSet:basic || plotSet:complete))
 
   - name: qqResidualsPlot
     title: Residual Q-Q plot
     type: Image
+    visible: (showPlots && (plotSet:normality || plotSet:complete))
     width: 560
     height: 310
     renderFun: .plotQQResiduals
@@ -179,11 +182,12 @@ items:
   - name: qqResidualsGuide
     title: 'Guide: Residual Q-Q plot'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (plotSet:normality || plotSet:complete))
 
   - name: residualHistogramPlot
     title: Residual histogram
     type: Image
+    visible: (showPlots && (plotSet:normality || plotSet:complete))
     width: 560
     height: 300
     renderFun: .plotResidualHistogram
@@ -196,11 +200,12 @@ items:
   - name: residualHistogramGuide
     title: 'Guide: Residual histogram'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (plotSet:normality || plotSet:complete))
 
   - name: residualNormalCurvePlot
     title: Observed residual distribution vs theoretical normal curve
     type: Image
+    visible: (showPlots && (plotSet:normality || plotSet:complete))
     width: 560
     height: 315
     renderFun: .plotResidualNormalCurve
@@ -213,7 +218,7 @@ items:
   - name: residualNormalCurveGuide
     title: 'Guide: Observed distribution vs theoretical normal'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (plotSet:normality || plotSet:complete))
 
   - name: varianceGuide
     title: Homogeneity of variances
@@ -529,6 +534,7 @@ items:
   - name: residualsLeveragePlot
     title: Studentized residuals vs leverage
     type: Image
+    visible: (showPlots && (plotSet:influence || plotSet:complete))
     width: 600
     height: 350
     renderFun: .plotResidualsLeverage
@@ -543,11 +549,12 @@ items:
   - name: residualsLeverageGuide
     title: 'Guide: Studentized residuals vs leverage'
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (plotSet:influence || plotSet:complete))
 
   - name: cooksDPlot
     title: "Cook's D by case"
     type: Image
+    visible: (showPlots && (plotSet:influence || plotSet:complete))
     width: 560
     height: 300
     renderFun: .plotCooksD
@@ -562,7 +569,7 @@ items:
   - name: cooksDGuide
     title: "Guide: Cook's D by case"
     type: Html
-    visible: (showGuides)
+    visible: (showGuides && showPlots && (plotSet:influence || plotSet:complete))
 
   - name: independenceGuide
     title: Design independence

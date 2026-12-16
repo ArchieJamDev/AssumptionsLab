@@ -494,7 +494,7 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             n_levels <- length(dep_levels)
 
             if (n_levels < 3) {
-                jmvcore::reject(.("The dependent variable has fewer than 3 categories. Use logCheck for a binary (2-category) dependent variable instead - it gives richer binary-specific diagnostics (ROC/AUC, Hosmer-Lemeshow, a single odds-ratio table)."))
+                jmvcore::reject(.("The dependent variable has fewer than 3 categories. Use Logistic Regression for a binary (2-category) dependent variable instead - it gives richer binary-specific diagnostics (ROC/AUC, Hosmer-Lemeshow, a single odds-ratio table)."))
             }
 
             predictors <- c(covs, factors)
@@ -946,7 +946,7 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Bondad de ajuste - dependencia opcional del paquete
             # 'generalhoslem', mismo patrón de guarda que ordCheck.
             # -----------------------------------------------------------------------------
-            self$results$goodnessOfFitGuide$setContent(html_guide(.("Goodness of fit"), c(.("Goodness of fit evaluates whether the model, as a whole, reasonably reproduces the observed category frequencies."), .("The Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests were developed for the proportional-odds model but generalhoslem documents support for 'multinom' fitted objects as well; they are used here for consistency with ordCheck's battery, since no goodness-of-fit test specific to the unordered multinomial case is as widely implemented."), .("The Pulkstenis-Robinson test needs at least one categorical predictor to partition cases into covariate patterns; it is not shown when only numeric predictors are selected. It also needs at least as many distinct covariate patterns as groups to be valid (Fagerland & Hosmer, 2013; see references) - with very few categorical predictors or very few levels, treat a result from this test with extra caution."), .("As with any chi-square-based fit test, these lose power with very small samples and can flag trivially small lack of fit with very large ones - read them together with the IIA result and substantive knowledge of the data."))))
+            self$results$goodnessOfFitGuide$setContent(html_guide(.("Goodness of fit"), c(.("Goodness of fit evaluates whether the model, as a whole, reasonably reproduces the observed category frequencies."), .("The Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests were developed for the proportional-odds model but generalhoslem documents support for 'multinom' fitted objects as well; they are used here for consistency with the Ordinal Logistic Regression battery, since no goodness-of-fit test specific to the unordered multinomial case is as widely implemented."), .("The Pulkstenis-Robinson test needs at least one categorical predictor to partition cases into covariate patterns; it is not shown when only numeric predictors are selected. It also needs at least as many distinct covariate patterns as groups to be valid (Fagerland & Hosmer, 2013; see references) - with very few categorical predictors or very few levels, treat a result from this test with extra caution."), .("As with any chi-square-based fit test, these lose power with very small samples and can flag trivially small lack of fit with very large ones - read them together with the IIA result and substantive knowledge of the data."))))
 
             gof_available <- requireNamespace("generalhoslem", quietly = TRUE)
 
@@ -1237,7 +1237,7 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             corrData <- model_data_complete
 
-            self$results$correlationMatrixGuide$setContent(html_guide(.("Correlation Matrix (numeric predictors)"), c(.("These two tables complement the multicollinearity checks with an overview of the association among the numeric predictors, each in APA 7 format (lower triangle, numbered variables)."), .("The first reports conventional Pearson correlation (linear association only); the second reports distance correlation (Székely et al., 2007), which detects linear and non-linear association alike."), .("The dependent variable is deliberately excluded from this matrix: unlike ordCheck's ordinal outcome, this variable's categories are unordered, so there is no defensible way to integer-code it for a correlation coefficient - its relationship to the predictors is instead reported through the coefficients/odds-ratios table."))))
+            self$results$correlationMatrixGuide$setContent(html_guide(.("Correlation Matrix (numeric predictors)"), c(.("These two tables complement the multicollinearity checks with an overview of the association among the numeric predictors, each in APA 7 format (lower triangle, numbered variables)."), .("The first reports conventional Pearson correlation (linear association only); the second reports distance correlation (Székely et al., 2007), which detects linear and non-linear association alike."), .("The dependent variable is deliberately excluded from this matrix: unlike the ordinal outcome in Ordinal Logistic Regression, this variable's categories are unordered, so there is no defensible way to integer-code it for a correlation coefficient - its relationship to the predictors is instead reported through the coefficients/odds-ratios table."))))
 
 
             if (k >= 2) {
@@ -1534,12 +1534,13 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 case = .al_case_ids(model_data_complete)
             ))
 
-            lin_show <- tryCatch(isTRUE(self$options$linShowPlots), error = function(e) TRUE)
-            infl_show <- tryCatch(isTRUE(self$options$influenceShowPlots), error = function(e) TRUE)
-            show_plots_master <- tryCatch(isTRUE(self$options$showPlots), error = function(e) TRUE)
-
-            self$results$linearityPlot$setVisible(show_plots_master && lin_show && length(covs) > 0)
-            self$results$influencePlot$setVisible(show_plots_master && infl_show)
+            # Plot visibility is declared in the .r.yaml; only the covs
+            # condition stays here (jmvcore cannot combine a variable list
+            # with && in a visible expression).
+            # ES: la visibilidad de los gráficos está en el .r.yaml; aquí
+            # solo queda la condición de covs.
+            if (length(covs) == 0)
+                self$results$linearityPlot$setVisible(FALSE)
 
             invisible(NULL)
         },

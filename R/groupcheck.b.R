@@ -820,7 +820,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             }
 
             case_diag <- data.frame(
-                case = complete_cases,
+                case = .al_case_ids(self$data, complete_cases),
                 group = as.character(g_model),
                 value = y_model,
                 cookD = cook_values,
@@ -1940,7 +1940,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             )
         },
 
-        .plotSeriesColors = function(n) {
+        .plotSeriesColors = function(n, theme = NULL) {
             n <- max(1, as.integer(n))
             # Always replicate jamovi's own N-color scheme (the same
             # function ggtheme's embedded discrete scale calls
@@ -1950,8 +1950,12 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             # de jamovi (la misma función que llama internamente la
             # escala discreta embebida en ggtheme para gráficos
             # ggplot2) en vez de un conjunto azul/naranja fijo.
-            jmv_pal <- tryCatch(self$options$palette, error = function(e) "jmv")
-            if (is.null(jmv_pal) || length(jmv_pal) == 0 || !nzchar(jmv_pal)) jmv_pal <- "jmv"
+            # The palette chosen in jamovi's settings arrives in
+            # theme$palette (this analysis has no palette option).
+            # ES: la paleta elegida en los ajustes de jamovi llega en
+            # theme$palette (este análisis no tiene opción de paleta).
+            jmv_pal <- if (!is.null(theme)) theme$palette else NULL
+            if (is.null(jmv_pal) || length(jmv_pal) == 0 || !nzchar(jmv_pal[1])) jmv_pal <- "jmv"
             return(tryCatch(jmvcore::colorPalette(n, jmv_pal, "fill"), error = function(e) NULL))
         },
 
@@ -2068,7 +2072,7 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 col = pal$axis)
 
             group_cols <- if (isTRUE(self$options$distColorByGroup)) {
-                cols <- private$.plotSeriesColors(n_groups)
+                cols <- private$.plotSeriesColors(n_groups, theme)
                 if (is.null(cols)) rep(pal$box_fill, n_groups) else cols
             } else {
                 rep(pal$box_fill, n_groups)
