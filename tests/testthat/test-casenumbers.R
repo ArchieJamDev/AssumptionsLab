@@ -110,3 +110,32 @@ test_that("ordCheck and multCheck report spreadsheet row numbers", {
     expect_case_numbers(mult$influence$asDF$case)
     expect_equal(mult$influencePlot$state$case[39], 41L)
 })
+
+# jamovi audit of 1.8.1: Independent Groups, Related Groups and Path
+# Analysis also report spreadsheet row numbers.
+# ES: auditoría de jamovi de 1.8.1: Grupos independientes, Grupos
+# relacionados y Análisis de rutas también informan del número de fila.
+
+test_that("groupCheck reports spreadsheet row numbers in the case diagnostics", {
+    res <- AssumptionsLab::groupCheck(data = case_data(), dep = "y", group = "g")
+    cases <- res$caseDiagnostics$asDF$case
+    expect_true(41 %in% cases)
+    expect_true(all(as.character(cases[is.finite(cases)]) %in% as.character(setdiff(1:61, 3))))
+})
+
+test_that("relatedCheck reports spreadsheet row numbers in the outliers table", {
+    d <- case_data()
+    d$y2 <- d$y + stats::rnorm(nrow(d), sd = 0.2)
+    res <- AssumptionsLab::relatedCheck(data = d, measures = c("x", "y2"))
+    expect_case_numbers(res$outliers$asDF$case)
+})
+
+test_that("pathCheck reports spreadsheet row numbers in the outlier table", {
+    res <- AssumptionsLab::pathCheck(
+        data        = case_data(),
+        vars        = c("x", "y"),
+        relations   = list(list(i1 = "x", i2 = "y")),
+        isFinalized = TRUE
+    )
+    expect_case_numbers(res$outlierTable$asDF$case)
+})

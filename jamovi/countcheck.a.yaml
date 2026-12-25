@@ -209,9 +209,9 @@ options:
         name: none
       - title: High Cook's D
         name: cooks
-      - title: High Leverage
+      - title: High leverage
         name: leverage
-      - title: Top 5 Influence
+      - title: Top 5 influence
         name: top5
     default: top5
 

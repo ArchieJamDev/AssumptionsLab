@@ -1177,27 +1177,6 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 p = n_model_params
             ))
 
-            lin_show <- tryCatch(isTRUE(self$options$linShowPlots), error = function(e) TRUE)
-            cali_show <- tryCatch(isTRUE(self$options$caliShowPlots), error = function(e) TRUE)
-            roc_show <- tryCatch(isTRUE(self$options$rocShowPlots), error = function(e) TRUE)
-            influence_show <- tryCatch(isTRUE(self$options$influenceShowPlots), error = function(e) TRUE)
-
-            area_visibility <- c(
-                linearityPlot = lin_show,
-                calibrationPlot = cali_show,
-                discriminationPlot = roc_show,
-                influencePlot = influence_show
-            )
-
-            for (item_name in names(area_visibility)) {
-                item <- tryCatch(self$results[[item_name]], error = function(e) NULL)
-                if (!is.null(item)) {
-                    item$setVisible(
-                        isTRUE(self$options$showPlots) && isTRUE(area_visibility[[item_name]])
-                    )
-                }
-            }
-
             invisible(NULL)
         },
 

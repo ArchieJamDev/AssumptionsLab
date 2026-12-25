@@ -100,12 +100,12 @@ options:
   # es aproximadamente lineal más allá de los puntos crudos de logit
   # empírico.
   - name: linSmoother
-    title: Fit on the Empirical Logit
+    title: Fit on the empirical logit
     type: List
     options:
       - title: None
         name: none
-      - title: Linear Line
+      - title: Linear fit
         name: linear
       - title: LOESS
         name: loess
@@ -217,11 +217,11 @@ options:
         name: none
       - title: High Cook's D
         name: cooks
-      - title: High Leverage
+      - title: High leverage
         name: leverage
-      - title: High Studentized Residual
+      - title: High studentized residual
         name: studres
-      - title: Top 5 Influence
+      - title: Top 5 influence
         name: top5
     default: top5
 

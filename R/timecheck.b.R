@@ -147,32 +147,137 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             private$.fillConditions(model, txt)
         },
 
-        .run = function() {
+        # Builds the "methodological reading" prose from the synthesis rows
+        # collected by push_diag().
+        # ES: construye la prosa de la "lectura metodológica" a partir de las filas
+        # de síntesis que acumula push_diag().
+        .readingHelpers = function(., txt) {
+            domain_groups <- list(
+                stationarity       = c("stationarity"),
+                residualAutocorr   = c("ljungBox", "ljungBoxSeasonal", "serial"),
+                heteroscedasticity = c("archLM"),
+                normality          = c("jarqueBera"),
+                stability          = c("roots", "stability", "cusum", "nyblom"),
+                cointegration      = c("johansen"),
+                garchPersistence   = c("persistence"),
+                garchAsymmetry     = c("signBias"),
+                garchGof           = c("gof")
+            )
 
-            series <- self$options$series
-            date_var <- self$options$dateVar
-            exogenous <- self$options$exogenous
-            model <- self$options$model
-            freq <- self$options$frequency
-            if (is.null(freq) || is.na(freq) || freq < 1) freq <- 1
+            model_domains <- list(
+                arima  = c("stationarity", "residualAutocorr", "heteroscedasticity", "normality", "stability"),
+                sarima = c("stationarity", "residualAutocorr", "heteroscedasticity", "normality", "stability"),
+                ets    = c("residualAutocorr", "heteroscedasticity", "normality"),
+                var    = c("stationarity", "stability", "residualAutocorr", "heteroscedasticity", "normality"),
+                vecm   = c("stationarity", "cointegration", "stability", "residualAutocorr", "heteroscedasticity", "normality"),
+                garch  = c("stationarity", "residualAutocorr", "heteroscedasticity", "garchPersistence", "garchAsymmetry", "normality", "garchGof")
+            )
 
-            private$.plotModel <- model
-            private$.plotSeriesData <- NULL
-            private$.plotIsDate <- FALSE
-            private$.plotAcfData <- NULL
-            private$.plotPacfData <- NULL
-            private$.plotResidualsData <- NULL
-            private$.plotVolatilityData <- NULL
-            private$.plotN <- NULL
+            # Groups results by diagnostic domain and turns them into real prose via
+            # texts.R templates. Returns NULL (not an empty string) when the domain has
+            # no rows or no authored template yet, so the caller can drop it cleanly
+            # instead of leaving a blank paragraph.
+            # ES: Agrupa resultados por dominio de diagnóstico y los convierte en prosa
+            # real vía las plantillas de texts.R. Devuelve NULL (no cadena vacía)
+            # cuando el dominio no tiene filas o aún no tiene plantilla autorada, para
+            # que quien lo llama lo descarte limpiamente en vez de dejar un párrafo
+            # vacío.
+            synthesize_domain <- function(domain_key, rows) {
+                if (length(rows) == 0) return(NULL)
+                templ <- txt("time", "reading")[[domain_key]]
+                if (is.null(templ)) return(NULL)
 
-            # -----------------------------------------------------------------------------
-            # Translator for this run (AssumptionsLab standard, see shared-helpers.R).
-            # ES: Traductor de esta ejecución (estándar AssumptionsLab).
-            # -----------------------------------------------------------------------------
-            lang <- .al_lang(self$options)
+                tiers <- vapply(rows, function(r) r$tier, character(1))
+                tests <- vapply(rows, function(r) r$test, character(1))
+                n <- length(rows)
 
-            . <- lang$tr
+                if (n == 1) {
+                    frag <- templ$single[[tiers[1]]]
+                    if (is.null(frag)) return(NULL)
+                    return(jmvcore::format(frag, test = tests[1]))
+                }
 
+                # Some domains (currently: cointegration/johansen) never produce a
+                # real none/moderate/clear classification — both the trace and the
+                # max-eigenvalue tests are always reported as "info" (a suggested
+                # rank, not evidence against an assumption). Without this branch
+                # they would fall into all_deviant below, wrongly implying the tests
+                # "agree in signaling" something.
+                # ES: Algunos dominios (por ahora: cointegration/johansen) nunca
+                # producen una clasificación real de none/moderate/clear — tanto la
+                # prueba de traza como la de máximo autovalor siempre se reportan
+                # como "info" (un rango sugerido, no evidencia en contra de un
+                # supuesto). Sin esta rama caerían en all_deviant más abajo,
+                # implicando incorrectamente que las pruebas "coinciden en señalar"
+                # algo.
+                if (all(tiers == "info")) {
+                    if (is.null(templ$informational)) return(NULL)
+                    return(templ$informational)
+                }
+
+                if (all(tiers == "none")) {
+                    if (is.null(templ$all_none)) return(NULL)
+                    jmvcore::format(templ$all_none, n = n)
+                } else if (!any(tiers == "none")) {
+                    if (is.null(templ$all_deviant)) return(NULL)
+                    jmvcore::format(templ$all_deviant, n = n)
+                } else {
+                    if (is.null(templ$mixed)) return(NULL)
+                    dissenting <- tests[tiers != "none"]
+                    n_agree <- sum(tiers == "none")
+                    verb <- if (length(dissenting) == 1) .("does") else .("do")
+                    jmvcore::format(templ$mixed, nAgree = n_agree, n = n, dissenting = paste(dissenting, collapse = ", "), verb = verb)
+                }
+            }
+
+            # Assembles the full "Lectura metodológica" panel for the selected model by
+            # walking its applicable domains in order and concatenating each domain's
+            # synthesized paragraph, closing with an overall convergence read. Falls
+            # back to the static generic text (texts.R "time.interpretation") whenever
+            # nothing could be synthesized — e.g. the fit failed, or no domain for this
+            # model has an authored template yet — so the panel is never left empty.
+            # ES: Ensambla el panel "Lectura metodológica" completo para el modelo
+            # seleccionado recorriendo sus dominios aplicables en orden y concatenando
+            # el párrafo sintetizado de cada uno, cerrando con una lectura de
+            # convergencia general. Recae en el texto genérico estático (texts.R
+            # "time.interpretation") cuando no se pudo sintetizar nada — p. ej. el
+            # ajuste falló, o ningún dominio de este modelo tiene plantilla autorada
+            # todavía — para que el panel nunca quede vacío.
+            build_methodological_reading <- function(model, synthesis_rows) {
+                domains <- model_domains[[model]]
+                if (is.null(domains) || length(synthesis_rows) == 0)
+                    return(txt("time", "interpretation"))
+
+                paragraphs <- character(0)
+                for (dk in domains) {
+                    keys <- domain_groups[[dk]]
+                    rows <- Filter(function(r) r$domain %in% keys, synthesis_rows)
+                    frag <- synthesize_domain(dk, rows)
+                    if (!is.null(frag) && nzchar(frag)) paragraphs <- c(paragraphs, frag)
+                }
+                if (length(paragraphs) == 0) return(txt("time", "interpretation"))
+
+                all_tiers <- vapply(synthesis_rows, function(r) r$tier, character(1))
+                closing <- if (any(all_tiers == "clear"))
+                    .("Taken together, at least one diagnostic area shows clear evidence of deviation and should be addressed before relying on this fit.")
+                else if (any(all_tiers == "moderate"))
+                    .("Taken together, the evidence is mixed: some diagnostics raise moderate concerns worth reviewing.")
+                else
+                    .("Taken together, the diagnostic battery shows no clear evidence against the assumptions checked for this model.")
+
+                paste(c(paragraphs, closing), collapse = " ")
+            }
+
+            list(build_methodological_reading = build_methodological_reading)
+        },
+
+        # Translator-bound helpers shared by every model (text lookup, HTML
+        # setters, p-value formatting, evidence classification, ARCH-LM test),
+        # returned as a list. The accumulators that push_diag() writes through
+        # `<<-` stay in .run().
+        # ES: auxiliares compartidos por todos los modelos, en una lista. Los
+        # acumuladores que escribe push_diag() con `<<-` se quedan en .run().
+        .runHelpers = function(., lang) {
             txt <- function(section, key) {
                 .al_text(lang, section, key)
             }
@@ -268,6 +373,115 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 list(statistic = stat, p.value = p)
             }
 
+            list(txt = txt, html_block = html_block, set_html_safe = set_html_safe, fmt_stat = fmt_stat, classify = classify, arch_lm_test = arch_lm_test)
+        },
+
+        # Assembles the numeric series (and external regressors) over the complete
+        # cases and stores the series plot state.
+        # ES: ensambla las series numéricas (y regresores externos) sobre los casos
+        # completos y guarda el state del gráfico de la serie.
+        .assembleSeries = function(date_var, exogenous, model, series) {
+                raw_data <- self$data
+                series_mat <- sapply(series, function(v) jmvcore::toNumeric(raw_data[[v]]))
+                if (is.null(dim(series_mat))) series_mat <- matrix(series_mat, ncol = length(series))
+                colnames(series_mat) <- series
+
+                has_xreg <- model %in% c("arima", "sarima") && !is.null(exogenous) && length(exogenous) > 0
+                if (has_xreg) {
+                    xreg_mat <- sapply(exogenous, function(v) jmvcore::toNumeric(raw_data[[v]]))
+                    if (is.null(dim(xreg_mat))) xreg_mat <- matrix(xreg_mat, ncol = length(exogenous))
+                    colnames(xreg_mat) <- exogenous
+                    combined_mat <- cbind(series_mat, xreg_mat)
+                } else {
+                    xreg_mat <- NULL
+                    combined_mat <- series_mat
+                }
+
+                complete_rows <- stats::complete.cases(combined_mat)
+                n_total <- nrow(combined_mat)
+                n_complete <- sum(complete_rows)
+                series_mat <- series_mat[complete_rows, , drop = FALSE]
+                if (has_xreg) xreg_mat <- xreg_mat[complete_rows, , drop = FALSE]
+
+                x_labels <- if (!is.null(date_var)) {
+                    tryCatch({
+                        raw_dates <- raw_data[[date_var]][complete_rows]
+                        parsed <- as.Date(as.character(raw_dates))
+                        if (all(is.na(parsed))) as.character(raw_dates) else parsed
+                    }, error = function(e) NULL)
+                } else {
+                    NULL
+                }
+                if (is.null(x_labels) || length(x_labels) != nrow(series_mat))
+                    x_labels <- seq_len(nrow(series_mat))
+
+                if (nrow(series_mat) > 0) {
+                    private$.plotSeriesData <- do.call(rbind, lapply(series, function(v) {
+                        data.frame(
+                            x = x_labels,
+                            y = as.numeric(series_mat[, v]),
+                            series = v,
+                            stringsAsFactors = FALSE
+                        )
+                    }))
+                    private$.plotIsDate <- inherits(x_labels, "Date")
+
+                    # jamovi review finding (HIGH severity): exporting results to PDF/
+                    # image renders each Image in a fresh context where private$ fields
+                    # (live only within the .run() instance that set them) are empty, so
+                    # plot data must survive export via setState()/image$state instead —
+                    # same pattern already used by ordcheck.b.R (linearityPlot/
+                    # influencePlot) and groupcheck.b.R (distributionPlot and others).
+                    # ES: hallazgo de la revisión de jamovi (severidad ALTA): exportar
+                    # resultados a PDF/imagen renderiza cada Image en un contexto nuevo
+                    # donde los campos private$ (vivos solo dentro de la instancia de
+                    # .run() que los fijó) están vacíos, así que los datos del gráfico
+                    # deben sobrevivir a la exportación vía setState()/image$state — el
+                    # mismo patrón ya usado en ordcheck.b.R (linearityPlot/
+                    # influencePlot) y groupcheck.b.R (distributionPlot y otros).
+                    self$results$seriesPlot$setState(list(
+                        data = private$.plotSeriesData,
+                        isDate = private$.plotIsDate
+                    ))
+                }
+
+            list(series_mat = series_mat, xreg_mat = xreg_mat, n_total = n_total, n_complete = n_complete)
+        },
+
+        .run = function() {
+
+            series <- self$options$series
+            date_var <- self$options$dateVar
+            exogenous <- self$options$exogenous
+            model <- self$options$model
+            freq <- self$options$frequency
+            if (is.null(freq) || is.na(freq) || freq < 1) freq <- 1
+
+            private$.plotModel <- model
+            private$.plotSeriesData <- NULL
+            private$.plotIsDate <- FALSE
+            private$.plotAcfData <- NULL
+            private$.plotPacfData <- NULL
+            private$.plotResidualsData <- NULL
+            private$.plotVolatilityData <- NULL
+            private$.plotN <- NULL
+
+            # -----------------------------------------------------------------------------
+            # Translator for this run (AssumptionsLab standard, see shared-helpers.R).
+            # ES: Traductor de esta ejecución (estándar AssumptionsLab).
+            # -----------------------------------------------------------------------------
+            lang <- .al_lang(self$options)
+
+            . <- lang$tr
+
+            .res <- private$.runHelpers(., lang)
+            txt <- .res$txt
+            html_block <- .res$html_block
+            set_html_safe <- .res$set_html_safe
+            fmt_stat <- .res$fmt_stat
+            classify <- .res$classify
+            arch_lm_test <- .res$arch_lm_test
+
             # -----------------------------------------------------------------------------
             # Diagnostic row accumulator. Each call classifies one test result into a
             # graded evidence tier and, when the tier is "moderate" or "clear" (or the
@@ -315,121 +529,8 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # note_footnotes, aplicado después de agregar las filas.
             note_footnotes <- list()
 
-            domain_groups <- list(
-                stationarity       = c("stationarity"),
-                residualAutocorr   = c("ljungBox", "ljungBoxSeasonal", "serial"),
-                heteroscedasticity = c("archLM"),
-                normality          = c("jarqueBera"),
-                stability          = c("roots", "stability", "cusum", "nyblom"),
-                cointegration      = c("johansen"),
-                garchPersistence   = c("persistence"),
-                garchAsymmetry     = c("signBias"),
-                garchGof           = c("gof")
-            )
-
-            model_domains <- list(
-                arima  = c("stationarity", "residualAutocorr", "heteroscedasticity", "normality", "stability"),
-                sarima = c("stationarity", "residualAutocorr", "heteroscedasticity", "normality", "stability"),
-                ets    = c("residualAutocorr", "heteroscedasticity", "normality"),
-                var    = c("stationarity", "stability", "residualAutocorr", "heteroscedasticity", "normality"),
-                vecm   = c("stationarity", "cointegration", "stability", "residualAutocorr", "heteroscedasticity", "normality"),
-                garch  = c("stationarity", "residualAutocorr", "heteroscedasticity", "garchPersistence", "garchAsymmetry", "normality", "garchGof")
-            )
-
-            # Groups results by diagnostic domain and turns them into real prose via
-            # texts.R templates. Returns NULL (not an empty string) when the domain has
-            # no rows or no authored template yet, so the caller can drop it cleanly
-            # instead of leaving a blank paragraph.
-            # ES: Agrupa resultados por dominio de diagnóstico y los convierte en prosa
-            # real vía las plantillas de texts.R. Devuelve NULL (no cadena vacía)
-            # cuando el dominio no tiene filas o aún no tiene plantilla autorada, para
-            # que quien lo llama lo descarte limpiamente en vez de dejar un párrafo
-            # vacío.
-            synthesize_domain <- function(domain_key, rows) {
-                if (length(rows) == 0) return(NULL)
-                templ <- txt("time", "reading")[[domain_key]]
-                if (is.null(templ)) return(NULL)
-
-                tiers <- vapply(rows, function(r) r$tier, character(1))
-                tests <- vapply(rows, function(r) r$test, character(1))
-                n <- length(rows)
-
-                if (n == 1) {
-                    frag <- templ$single[[tiers[1]]]
-                    if (is.null(frag)) return(NULL)
-                    return(jmvcore::format(frag, test = tests[1]))
-                }
-
-                # Some domains (currently: cointegration/johansen) never produce a
-                # real none/moderate/clear classification — both the trace and the
-                # max-eigenvalue tests are always reported as "info" (a suggested
-                # rank, not evidence against an assumption). Without this branch
-                # they would fall into all_deviant below, wrongly implying the tests
-                # "agree in signaling" something.
-                # ES: Algunos dominios (por ahora: cointegration/johansen) nunca
-                # producen una clasificación real de none/moderate/clear — tanto la
-                # prueba de traza como la de máximo autovalor siempre se reportan
-                # como "info" (un rango sugerido, no evidencia en contra de un
-                # supuesto). Sin esta rama caerían en all_deviant más abajo,
-                # implicando incorrectamente que las pruebas "coinciden en señalar"
-                # algo.
-                if (all(tiers == "info")) {
-                    if (is.null(templ$informational)) return(NULL)
-                    return(templ$informational)
-                }
-
-                if (all(tiers == "none")) {
-                    if (is.null(templ$all_none)) return(NULL)
-                    jmvcore::format(templ$all_none, n = n)
-                } else if (!any(tiers == "none")) {
-                    if (is.null(templ$all_deviant)) return(NULL)
-                    jmvcore::format(templ$all_deviant, n = n)
-                } else {
-                    if (is.null(templ$mixed)) return(NULL)
-                    dissenting <- tests[tiers != "none"]
-                    n_agree <- sum(tiers == "none")
-                    verb <- if (length(dissenting) == 1) .("does") else .("do")
-                    jmvcore::format(templ$mixed, nAgree = n_agree, n = n, dissenting = paste(dissenting, collapse = ", "), verb = verb)
-                }
-            }
-
-            # Assembles the full "Lectura metodológica" panel for the selected model by
-            # walking its applicable domains in order and concatenating each domain's
-            # synthesized paragraph, closing with an overall convergence read. Falls
-            # back to the static generic text (texts.R "time.interpretation") whenever
-            # nothing could be synthesized — e.g. the fit failed, or no domain for this
-            # model has an authored template yet — so the panel is never left empty.
-            # ES: Ensambla el panel "Lectura metodológica" completo para el modelo
-            # seleccionado recorriendo sus dominios aplicables en orden y concatenando
-            # el párrafo sintetizado de cada uno, cerrando con una lectura de
-            # convergencia general. Recae en el texto genérico estático (texts.R
-            # "time.interpretation") cuando no se pudo sintetizar nada — p. ej. el
-            # ajuste falló, o ningún dominio de este modelo tiene plantilla autorada
-            # todavía — para que el panel nunca quede vacío.
-            build_methodological_reading <- function(model) {
-                domains <- model_domains[[model]]
-                if (is.null(domains) || length(synthesis_rows) == 0)
-                    return(txt("time", "interpretation"))
-
-                paragraphs <- character(0)
-                for (dk in domains) {
-                    keys <- domain_groups[[dk]]
-                    rows <- Filter(function(r) r$domain %in% keys, synthesis_rows)
-                    frag <- synthesize_domain(dk, rows)
-                    if (!is.null(frag) && nzchar(frag)) paragraphs <- c(paragraphs, frag)
-                }
-                if (length(paragraphs) == 0) return(txt("time", "interpretation"))
-
-                all_tiers <- vapply(synthesis_rows, function(r) r$tier, character(1))
-                closing <- if (any(all_tiers == "clear"))
-                    .("Taken together, at least one diagnostic area shows clear evidence of deviation and should be addressed before relying on this fit.")
-                else if (any(all_tiers == "moderate"))
-                    .("Taken together, the evidence is mixed: some diagnostics raise moderate concerns worth reviewing.")
-                else
-                    .("Taken together, the diagnostic battery shows no clear evidence against the assumptions checked for this model.")
-
-                paste(c(paragraphs, closing), collapse = " ")
-            }
+            .res <- private$.readingHelpers(., txt)
+            build_methodological_reading <- .res$build_methodological_reading
 
             push_diag <- function(test, statistic, p, direction = "low_bad",
                                    action_key = NULL, force_action = FALSE,
@@ -560,69 +661,11 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 # temporal si la falta de datos no está en los bordes, lo cual se
                 # advierte al usuario cuando ocurre.
                 # -----------------------------------------------------------------------------
-                raw_data <- self$data
-                series_mat <- sapply(series, function(v) jmvcore::toNumeric(raw_data[[v]]))
-                if (is.null(dim(series_mat))) series_mat <- matrix(series_mat, ncol = length(series))
-                colnames(series_mat) <- series
-
-                has_xreg <- model %in% c("arima", "sarima") && !is.null(exogenous) && length(exogenous) > 0
-                if (has_xreg) {
-                    xreg_mat <- sapply(exogenous, function(v) jmvcore::toNumeric(raw_data[[v]]))
-                    if (is.null(dim(xreg_mat))) xreg_mat <- matrix(xreg_mat, ncol = length(exogenous))
-                    colnames(xreg_mat) <- exogenous
-                    combined_mat <- cbind(series_mat, xreg_mat)
-                } else {
-                    xreg_mat <- NULL
-                    combined_mat <- series_mat
-                }
-
-                complete_rows <- stats::complete.cases(combined_mat)
-                n_total <- nrow(combined_mat)
-                n_complete <- sum(complete_rows)
-                series_mat <- series_mat[complete_rows, , drop = FALSE]
-                if (has_xreg) xreg_mat <- xreg_mat[complete_rows, , drop = FALSE]
-
-                x_labels <- if (!is.null(date_var)) {
-                    tryCatch({
-                        raw_dates <- raw_data[[date_var]][complete_rows]
-                        parsed <- as.Date(as.character(raw_dates))
-                        if (all(is.na(parsed))) as.character(raw_dates) else parsed
-                    }, error = function(e) NULL)
-                } else {
-                    NULL
-                }
-                if (is.null(x_labels) || length(x_labels) != nrow(series_mat))
-                    x_labels <- seq_len(nrow(series_mat))
-
-                if (nrow(series_mat) > 0) {
-                    private$.plotSeriesData <- do.call(rbind, lapply(series, function(v) {
-                        data.frame(
-                            x = x_labels,
-                            y = as.numeric(series_mat[, v]),
-                            series = v,
-                            stringsAsFactors = FALSE
-                        )
-                    }))
-                    private$.plotIsDate <- inherits(x_labels, "Date")
-
-                    # jamovi review finding (HIGH severity): exporting results to PDF/
-                    # image renders each Image in a fresh context where private$ fields
-                    # (live only within the .run() instance that set them) are empty, so
-                    # plot data must survive export via setState()/image$state instead —
-                    # same pattern already used by ordcheck.b.R (linearityPlot/
-                    # influencePlot) and groupcheck.b.R (distributionPlot and others).
-                    # ES: hallazgo de la revisión de jamovi (severidad ALTA): exportar
-                    # resultados a PDF/imagen renderiza cada Image en un contexto nuevo
-                    # donde los campos private$ (vivos solo dentro de la instancia de
-                    # .run() que los fijó) están vacíos, así que los datos del gráfico
-                    # deben sobrevivir a la exportación vía setState()/image$state — el
-                    # mismo patrón ya usado en ordcheck.b.R (linearityPlot/
-                    # influencePlot) y groupcheck.b.R (distributionPlot y otros).
-                    self$results$seriesPlot$setState(list(
-                        data = private$.plotSeriesData,
-                        isDate = private$.plotIsDate
-                    ))
-                }
+                .res <- private$.assembleSeries(date_var, exogenous, model, series)
+                series_mat <- .res$series_mat
+                xreg_mat <- .res$xreg_mat
+                n_total <- .res$n_total
+                n_complete <- .res$n_complete
 
                 if (n_complete < n_total) {
                     push_note(jmvcore::format(.("{nTotal} row(s) with missing data were excluded ({nComplete} of {nTotal2} used)."), nTotal = n_total - n_complete, nComplete = n_complete, nTotal2 = n_total))
@@ -686,7 +729,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Paneles de guía / interpretación / alcance.
             # -----------------------------------------------------------------------------
             set_html_safe("intro", html_block(NULL, txt("time", "intro"), paragraphs = FALSE))
-            set_html_safe("interpretation", html_block(NULL, build_methodological_reading(model), paragraphs = FALSE))
+            set_html_safe("interpretation", html_block(NULL, build_methodological_reading(model, synthesis_rows), paragraphs = FALSE))
             set_html_safe("implementationNotes", html_block(NULL, txt("time", "scopeNote"), paragraphs = FALSE))
         },
 
