@@ -149,18 +149,117 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             invisible(TRUE)
         },
 
-        .run = function() {
-            # Hide the fixed guides when "Explanations" is off (see
-            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
-            on.exit(.al_apply_guides(self), add = TRUE)
+        # Interpreters, dCor/copula wrappers and the row writer for .run().
+        # ES: intérpretes, envoltorios dCor/copulas y escritor de filas de .run().
+        # Interpreters, dCor/copula wrappers and the row writer for .run().
+        # ES: intérpretes, envoltorios dCor/copulas y escritor de filas de .run().
+        .runInterpreters = function(., clean_num, format_p) {
+            # dcor_stat()/dcor_pvalue(): byte-identical (after
+            # whitespace/name normalization) in every module that has them
+            # (anovaCheck, logCheck, regCheck, relatedCheck), consolidated
+            # in shared-helpers.R (.al_dcor_stat/.al_dcor_test), same
+            # pattern already used for copentTest below. Fixed B=199/
+            # seed=20260704 preserved unchanged.
+            # ES: idénticas (tras normalizar espacios/nombres) en todos los
+            # módulos que las tienen, consolidadas en shared-helpers.R
+            # (.al_dcor_stat/.al_dcor_test), mismo patrón ya usado para
+            # copentTest más abajo. B=199/semilla=20260704 fijos,
+            # preservados sin cambio.
+            dcor_stat <- .al_dcor_stat
+            dcor_pvalue <- function(x, y) .al_dcor_test(x, y)$p
 
-            lang <- .al_lang(self$options)
-            . <- lang$tr
+            # copentTest(): byte-identical in every module that has it,
+            # consolidated in shared-helpers.R (.al_copent_test).
+            # ES: idéntica en todos los módulos que la usan, consolidada
+            # en shared-helpers.R.
+            copentTest <- .al_copent_test
 
+            interpret_normality <- function(test, p_value, n, scope) {
+                p_value <- clean_num(p_value)
 
+                if (is.na(p_value))
+                    return(jmvcore::format(.("{test}: not computed."), test = test))
 
+                if (p_value < .05)
+                    return(jmvcore::format(.("{test}: p = {pValue}, n = {value}. Significant deviation from normality."), test = test, pValue = format_p(p_value), value = n))
 
+                jmvcore::format(.("{test}: p = {pValue}, n = {value}. Compatible with approximate normality."), test = test, pValue = format_p(p_value), value = n)
+            }
 
+            interpret_variance <- function(test, p_value, n, groups, family) {
+                p_value <- clean_num(p_value)
+
+                if (test == "Hartley Fmax")
+                    return(.("Hartley Fmax: descriptive variance ratio. High values suggest checking heterogeneity."))
+
+                if (is.na(p_value))
+                    return(jmvcore::format(.("{test}: not computed."), test = test))
+
+                if (p_value < .05)
+                    return(jmvcore::format(.("{test}: p = {pValue}, n = {value}. Significant differences between variances."), test = test, pValue = format_p(p_value), value = n))
+
+                jmvcore::format(.("{test}: p = {pValue}, n = {value}. Compatible with homogeneous variances."), test = test, pValue = format_p(p_value), value = n)
+            }
+
+            interpret_slope <- function(fac, cov, p_value, n) {
+                p_value <- clean_num(p_value)
+
+                if (fac == .("Not applicable"))
+                    return(.("Not applicable: requires covariates."))
+
+                if (is.na(p_value))
+                    return(jmvcore::format(.("{fac} × {cov}: not computed."), fac = fac, cov = cov))
+
+                if (p_value < .05)
+                    return(jmvcore::format(.("{fac} × {cov}: p = {pValue}. Different slopes between groups."), fac = fac, cov = cov, pValue = format_p(p_value)))
+
+                jmvcore::format(.("{fac} × {cov}: p = {pValue}. Compatible with homogeneous slopes."), fac = fac, cov = cov, pValue = format_p(p_value))
+            }
+
+            interpret_covariate_linearity <- function(cov, test, p_value, n, extra_r = NA_real_, stat_value = NA_real_) {
+                p_value <- clean_num(p_value)
+
+                if (cov == .("Not applicable"))
+                    return(.("Not applicable: no covariates were selected."))
+
+                if (test == .("Distance correlation (dCor)")) {
+                    dcor_val <- clean_num(stat_value)
+                    pearson_r <- clean_num(extra_r)
+
+                    if (is.na(dcor_val))
+                        return(jmvcore::format(.("{test} on {cov}: not computed."), test = test, cov = cov))
+
+                    gap <- if (is.na(pearson_r)) NA_real_ else dcor_val - abs(pearson_r)
+
+                    if (!is.na(gap) && gap > 0.10 && !is.na(p_value) && p_value < .05) {
+                        return(jmvcore::format(.("{test} on {cov}: dCor = {dcorVal}, Pearson r = {pearsonR}. dCor detects dependence that Pearson's r does not fully capture; inspect a scatterplot and consider a non-linear term or transformation for this covariate."), test = test, cov = cov, dcorVal = format(round(dcor_val, 3), nsmall = 3), pearsonR = format(round(pearson_r, 3), nsmall = 3)))
+                    }
+
+                    return(jmvcore::format(.("{test} on {cov}: dCor = {dcorVal}. Consistent with the linear association already shown by Pearson's r; no additional non-linear structure is evident."), test = test, cov = cov, dcorVal = format(round(dcor_val, 3), nsmall = 3)))
+                }
+
+                if (is.na(p_value))
+                    return(jmvcore::format(.("{test} on {cov}: not computed."), test = test, cov = cov))
+
+                if (test == .("Bivariate correlation"))
+                    return(jmvcore::format(.("{test} on {cov}: p = {pValue}. Simple linear association."), test = test, cov = cov, pValue = format_p(p_value)))
+
+                if (p_value < .05)
+                    return(jmvcore::format(.("{test} on {cov}: p = {pValue}. Possible deviation from linearity."), test = test, cov = cov, pValue = format_p(p_value)))
+
+                jmvcore::format(.("{test} on {cov}: p = {pValue}. Compatible with approximate linearity."), test = test, cov = cov, pValue = format_p(p_value))
+            }
+
+            add_table_row <- function(table, key, values) {
+                .al_add_row(table, key, values = values)
+            }
+
+            list(dcor_stat = dcor_stat, dcor_pvalue = dcor_pvalue, copentTest = copentTest, interpret_normality = interpret_normality, interpret_variance = interpret_variance, interpret_slope = interpret_slope, interpret_covariate_linearity = interpret_covariate_linearity, add_table_row = add_table_row)
+        },
+
+        # Formatting helpers and text blocks for .run(), returned as a list.
+        # ES: auxiliares de formato y bloques de texto de .run(), en una lista.
+        .runTextHelpers = function(.) {
             clean_num <- function(x) {
                 if (length(x) == 0)
                     return(NA_real_)
@@ -375,105 +474,41 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 sub("^0", "", sprintf("%.3f", p))
             }
 
-            # dcor_stat()/dcor_pvalue(): byte-identical (after
-            # whitespace/name normalization) in every module that has them
-            # (anovaCheck, logCheck, regCheck, relatedCheck), consolidated
-            # in shared-helpers.R (.al_dcor_stat/.al_dcor_test), same
-            # pattern already used for copentTest below. Fixed B=199/
-            # seed=20260704 preserved unchanged.
-            # ES: idénticas (tras normalizar espacios/nombres) en todos los
-            # módulos que las tienen, consolidadas en shared-helpers.R
-            # (.al_dcor_stat/.al_dcor_test), mismo patrón ya usado para
-            # copentTest más abajo. B=199/semilla=20260704 fijos,
-            # preservados sin cambio.
-            dcor_stat <- .al_dcor_stat
-            dcor_pvalue <- function(x, y) .al_dcor_test(x, y)$p
+            list(clean_num = clean_num, p_sig = p_sig, fmt_num = fmt_num, qname = qname, html_escape = html_escape, block96 = block96, html_list_guide = html_list_guide, plot_guide = plot_guide, format_p = format_p)
+        },
 
-            # copentTest(): byte-identical in every module that has it,
-            # consolidated in shared-helpers.R (.al_copent_test).
-            # ES: idéntica en todos los módulos que la usan, consolidada
-            # en shared-helpers.R.
-            copentTest <- .al_copent_test
+        .run = function() {
+            # Hide the fixed guides when "Explanations" is off (see
+            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
+            on.exit(.al_apply_guides(self), add = TRUE)
 
-            interpret_normality <- function(test, p_value, n, scope) {
-                p_value <- clean_num(p_value)
+            lang <- .al_lang(self$options)
+            . <- lang$tr
 
-                if (is.na(p_value))
-                    return(jmvcore::format(.("{test}: not computed."), test = test))
+            # Local helpers live in .runTextHelpers() and .runInterpreters() so
+            # that .run() only holds the analysis flow.
+            # ES: los auxiliares locales están en .runTextHelpers() y
+            # .runInterpreters(); .run() solo lleva el flujo del análisis.
+            .res <- private$.runTextHelpers(.)
+            clean_num <- .res$clean_num
+            p_sig <- .res$p_sig
+            fmt_num <- .res$fmt_num
+            qname <- .res$qname
+            html_escape <- .res$html_escape
+            block96 <- .res$block96
+            html_list_guide <- .res$html_list_guide
+            plot_guide <- .res$plot_guide
+            format_p <- .res$format_p
 
-                if (p_value < .05)
-                    return(jmvcore::format(.("{test}: p = {pValue}, n = {value}. Significant deviation from normality."), test = test, pValue = format_p(p_value), value = n))
-
-                jmvcore::format(.("{test}: p = {pValue}, n = {value}. Compatible with approximate normality."), test = test, pValue = format_p(p_value), value = n)
-            }
-
-            interpret_variance <- function(test, p_value, n, groups, family) {
-                p_value <- clean_num(p_value)
-
-                if (test == "Hartley Fmax")
-                    return(.("Hartley Fmax: descriptive variance ratio. High values suggest checking heterogeneity."))
-
-                if (is.na(p_value))
-                    return(jmvcore::format(.("{test}: not computed."), test = test))
-
-                if (p_value < .05)
-                    return(jmvcore::format(.("{test}: p = {pValue}, n = {value}. Significant differences between variances."), test = test, pValue = format_p(p_value), value = n))
-
-                jmvcore::format(.("{test}: p = {pValue}, n = {value}. Compatible with homogeneous variances."), test = test, pValue = format_p(p_value), value = n)
-            }
-
-            interpret_slope <- function(fac, cov, p_value, n) {
-                p_value <- clean_num(p_value)
-
-                if (fac == .("Not applicable"))
-                    return(.("Not applicable: requires covariates."))
-
-                if (is.na(p_value))
-                    return(jmvcore::format(.("{fac} × {cov}: not computed."), fac = fac, cov = cov))
-
-                if (p_value < .05)
-                    return(jmvcore::format(.("{fac} × {cov}: p = {pValue}. Different slopes between groups."), fac = fac, cov = cov, pValue = format_p(p_value)))
-
-                jmvcore::format(.("{fac} × {cov}: p = {pValue}. Compatible with homogeneous slopes."), fac = fac, cov = cov, pValue = format_p(p_value))
-            }
-
-            interpret_covariate_linearity <- function(cov, test, p_value, n, extra_r = NA_real_, stat_value = NA_real_) {
-                p_value <- clean_num(p_value)
-
-                if (cov == .("Not applicable"))
-                    return(.("Not applicable: no covariates were selected."))
-
-                if (test == .("Distance correlation (dCor)")) {
-                    dcor_val <- clean_num(stat_value)
-                    pearson_r <- clean_num(extra_r)
-
-                    if (is.na(dcor_val))
-                        return(jmvcore::format(.("{test} on {cov}: not computed."), test = test, cov = cov))
-
-                    gap <- if (is.na(pearson_r)) NA_real_ else dcor_val - abs(pearson_r)
-
-                    if (!is.na(gap) && gap > 0.10 && !is.na(p_value) && p_value < .05) {
-                        return(jmvcore::format(.("{test} on {cov}: dCor = {dcorVal}, Pearson r = {pearsonR}. dCor detects dependence that Pearson's r does not fully capture; inspect a scatterplot and consider a non-linear term or transformation for this covariate."), test = test, cov = cov, dcorVal = format(round(dcor_val, 3), nsmall = 3), pearsonR = format(round(pearson_r, 3), nsmall = 3)))
-                    }
-
-                    return(jmvcore::format(.("{test} on {cov}: dCor = {dcorVal}. Consistent with the linear association already shown by Pearson's r; no additional non-linear structure is evident."), test = test, cov = cov, dcorVal = format(round(dcor_val, 3), nsmall = 3)))
-                }
-
-                if (is.na(p_value))
-                    return(jmvcore::format(.("{test} on {cov}: not computed."), test = test, cov = cov))
-
-                if (test == .("Bivariate correlation"))
-                    return(jmvcore::format(.("{test} on {cov}: p = {pValue}. Simple linear association."), test = test, cov = cov, pValue = format_p(p_value)))
-
-                if (p_value < .05)
-                    return(jmvcore::format(.("{test} on {cov}: p = {pValue}. Possible deviation from linearity."), test = test, cov = cov, pValue = format_p(p_value)))
-
-                jmvcore::format(.("{test} on {cov}: p = {pValue}. Compatible with approximate linearity."), test = test, cov = cov, pValue = format_p(p_value))
-            }
-
-            add_table_row <- function(table, key, values) {
-                .al_add_row(table, key, values = values)
-            }
+            .res <- private$.runInterpreters(., clean_num, format_p)
+            dcor_stat <- .res$dcor_stat
+            dcor_pvalue <- .res$dcor_pvalue
+            copentTest <- .res$copentTest
+            interpret_normality <- .res$interpret_normality
+            interpret_variance <- .res$interpret_variance
+            interpret_slope <- .res$interpret_slope
+            interpret_covariate_linearity <- .res$interpret_covariate_linearity
+            add_table_row <- .res$add_table_row
 
             dep <- self$options$dep
             factors <- self$options$factors
