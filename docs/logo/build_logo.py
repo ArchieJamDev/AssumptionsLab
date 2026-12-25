@@ -57,11 +57,29 @@ def mark(x0, x1, base, height, sd, r, sw, swl, fill="#FFFFFF", base_col=BASE, n=
     return out
 
 
+# Authorship metadata embedded in the icon and logo SVGs (Dublin Core in RDF).
+# The jamovi menu icon stays plain SVG with no metadata.
+# ES: Metadatos de autoría de los SVG del icono y los logos; el icono del menú
+# de jamovi queda sin metadatos.
+AUTHOR = "Arquímedes De León Chacón Chacón"
+META = ('  <metadata>\n'
+        '    <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" '
+        'xmlns:dc="http://purl.org/dc/elements/1.1/">\n'
+        '      <rdf:Description rdf:about="">\n'
+        '        <dc:title>AssumptionsLab</dc:title>\n'
+        f'        <dc:creator>{AUTHOR}</dc:creator>\n'
+        f'        <dc:rights>© 2026 {AUTHOR}. GPL-3.</dc:rights>\n'
+        '      </rdf:Description>\n'
+        '    </rdf:RDF>\n'
+        '  </metadata>\n')
+
+
 def icon():
     body = mark(40, 216, 200, 118, 30, 17, 12, 11.6)
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" '
             'role="img" aria-label="AssumptionsLab">\n  <title>AssumptionsLab</title>\n'
+            f'{META}'
             '  <rect x="6" y="6" width="244" height="244" rx="52" fill="#F4F7FB" stroke="#D5DEEA" stroke-width="2"/>\n'
             f'{body}</svg>\n')
 
@@ -82,6 +100,7 @@ def logo(theme):
     return ('<?xml version="1.0" encoding="UTF-8"?>\n'
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 230" width="1080" height="230" '
             'role="img" aria-label="AssumptionsLab">\n  <title>AssumptionsLab</title>\n'
+            f'{META}'
             f'{body}'
             f'  <text x="250" y="128" font-family="{FONT}" font-size="94" font-weight="700" '
             f'textLength="760" lengthAdjust="spacing" fill="{t["text"]}" letter-spacing="-1"><tspan fill="{t["accent"]}">Assumptions</tspan>Lab</text>\n'

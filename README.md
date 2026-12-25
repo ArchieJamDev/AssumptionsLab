@@ -242,6 +242,11 @@ install.packages("jmvtools", repos = c("https://repo.jamovi.org", "https://cran.
 jmvtools::install()   # from the repository root, with jamovi installed
 ```
 
+The jmvtools compiler does not yet copy the Analyses menu icon (`jamovi/icons/`)
+into the module, so a local build shows jamovi's generic icon. After building, run
+`Rscript tools/add_menu_icons.R` on the `.jmo` (or on the installed module folder)
+to add it. Builds from the jamovi library already include it.
+
 ---
 
 ## Example Dataset
@@ -300,6 +305,7 @@ what each analysis currently finds on it.
 ```r
 jmvtools::prepare()                   # regenerate .h.R files from the YAML
 jmvtools::install()                   # build and install into jamovi
+# Rscript tools/add_menu_icons.R <.jmo or installed module folder>  # add the menu icon
 testthat::test_dir("tests/testthat")  # run the edge-case suite
 ```
 
