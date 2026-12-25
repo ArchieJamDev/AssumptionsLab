@@ -46,10 +46,16 @@ open as before; no option was renamed.
 - Independent Groups: the "colour by group" distribution plot uses the
   palette chosen in jamovi's settings (`theme$palette`).
 
-## Not in this release
+## Long functions
 
-- Splitting the longest functions (Time Series, ANOVA, Regression, Groups
-  and Related `.run()` and helpers) is left for a later version.
+- The longest functions are split along the sections their comments
+  already marked. No behaviour changes; every analysis keeps its tests.
+  ANOVA `.run()` 450 to 157 lines (`.runTextHelpers()`, `.runInterpreters()`);
+  Regression `.run()` 377 to 155 and `.fillTransformations()` 411 to 187;
+  Independent Groups `.run()` 376 to 172 and `.checkHomogeneity()` 328 to
+  169; Related Groups `.checkNormality()` 352 to 239; Time Series `.run()`
+  542 to 284 (the accumulators that `push_diag()` writes through `<<-` stay
+  in `.run()`).
 
 # AssumptionsLab 1.8.1 (2026-12-03)
 
