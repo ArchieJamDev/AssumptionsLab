@@ -167,22 +167,110 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
         # renderiza cada guía, interpretación y título de tabla en el idioma de
         # informe seleccionado por el usuario.
         # -----------------------------------------------------------------------------
-        .run = function() {
-            data <- self$data
-            dep <- self$options$dep
-            group <- self$options$group
+        # Intro-panel renderer and number formatters for .run(), returned as a list.
+        # ES: renderizador del panel de introducción y formateadores de .run().
+        .runIntroHelpers = function(., clean_num, dep, group, html_escape) {
+            # -----------------------------------------------------------------------------
+            # Introductory panel renderer.
+            # ES: Renderizador del panel introductorio.
+            #
+            # Builds the fixed HTML shown at the top of the report (module name, short
+            # description of when to use the analysis, and the selected variable
+            # names). Kept as its own function because it is called twice: once with
+            # variable names when the analysis runs, and once without them for the
+            # placeholder shown before the user has selected variables.
+            #
+            # ES: Construye el HTML fijo que se muestra en la parte superior del
+            # informe (nombre del módulo, descripción breve de cuándo usar el
+            # análisis y los nombres de las variables seleccionadas). Se mantiene como
+            # función propia porque se invoca dos veces: una con los nombres de
+            # variable cuando el análisis corre, y otra sin ellos para el mensaje de
+            # marcador de posición que se muestra antes de que el usuario seleccione
+            # variables.
+            # -----------------------------------------------------------------------------
+            render_groupcheck_intro <- function(show_vars = TRUE) {
 
-            # Report-language helpers: `.` translates through jamovi's own
-            # catalog (jamovi/i18n/es.po) in the language jamovi sends with
-            # this run; txt() looks up an entry of the shared text table by
-            # section/key (texts.R).
-            # ES: ayudantes de idioma del informe: `.` traduce con el
-            # catálogo propio de jamovi (jamovi/i18n/es.po) en el idioma que
-            # jamovi envía con esta ejecución; txt() busca una entrada de la
-            # tabla de textos compartida por sección/clave (texts.R).
-            lang <- .al_lang(self$options)
-            . <- lang$tr
+                title_block <- paste0("<p style=\"font-weight:700; margin:0 0 0.10em 0;\">", "AssumptionsLab", "</p>", "<p style=\"margin:0 0 0.35em 0;\">", .("Assumption check for independent groups"), "</p>")
 
+                use_paragraph <- .("Use this analysis when you want to review whether a comparison between independent groups has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data.")
+
+                var_lines <- character(0)
+                if (isTRUE(show_vars)) {
+                    var_lines <- c(
+                        paste0("<b>", .("Dependent variable:"), "</b> ", html_escape(dep)),
+                        paste0("<b>", .("Grouping variable:"), "</b> ", html_escape(group))
+                    )
+                }
+
+                paste0(
+                    "<div style=\"max-width:7.25in; width:100%; box-sizing:border-box;  text-align: justify; margin:0.20em 0 1.05em 0;\">",
+                    title_block,
+                    "<p style=\"margin:0 0 0.55em 0;\">\u00A0</p>",
+                    "<p style=\"margin:0 0 0.55em 0; line-height:1.32;\">", html_escape(use_paragraph), "</p>",
+                    "<p style=\"margin:0 0 0.55em 0;\">\u00A0</p>",
+                    if (length(var_lines) > 0)
+                        paste0(
+                            "<p style=\"margin:0 0 0.25em 0; line-height:1.32;\">",
+                            var_lines,
+                            "</p>",
+                            collapse = ""
+                        )
+                    else
+                        "",
+                    "</div>"
+                )
+            }
+
+            # -----------------------------------------------------------------------------
+            # Numeric formatting for report tables.
+            # ES: Formato numérico para las tablas del informe.
+            #
+            # fmt_num() trims a numeric value to a fixed number of decimals and strips
+            # trailing zeros; fmt_p() formats a p-value in the conventional "< .001"
+            # / leading-zero-dropped style used throughout the report tables. Both
+            # route non-finite/missing input through clean_num() and fall back to the
+            # "Not calc." label so a failed statistic never renders as a raw NA.
+            #
+            # ES: fmt_num() recorta un valor numérico a un número fijo de decimales y
+            # elimina los ceros finales; fmt_p() formatea un valor p en el estilo
+            # convencional "< .001" / sin cero inicial usado en todas las tablas del
+            # informe. Ambas enrutan la entrada no finita/faltante a través de
+            # clean_num() y usan la etiqueta "No calc." como respaldo, de modo que un
+            # estadístico fallido nunca se muestre como un NA crudo.
+            # -----------------------------------------------------------------------------
+            fmt_num <- function(x, digits = 4) {
+                x <- clean_num(x)
+
+                if (is.na(x))
+                    return(.("Not calc."))
+
+                out <- formatC(x, format = "f", digits = digits)
+                out <- sub("0+$", "", out)
+                out <- sub("\\.$", "", out)
+                out
+            }
+
+            fmt_p <- function(p) {
+                p <- clean_num(p)
+
+                if (is.na(p))
+                    return(.("Not calc."))
+
+                if (p < .001)
+                    return("< .001")
+
+                out <- sprintf("%.3f", p)
+                sub("^0", "", out)
+            }
+
+            list(render_groupcheck_intro = render_groupcheck_intro, fmt_p = fmt_p)
+        },
+
+        # Local helper closures for .run() (decisions, text blocks), returned as a
+        # list.
+        # ES: cierres auxiliares de .run() (decisiones, bloques de texto), en una
+        # lista.
+        .runHelpers = function(., lang) {
             txt <- function(section, key) {
                 .al_text(lang, section, key)
             }
@@ -308,98 +396,38 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
 
             html_block <- .al_html_block
 
-            # -----------------------------------------------------------------------------
-            # Introductory panel renderer.
-            # ES: Renderizador del panel introductorio.
-            #
-            # Builds the fixed HTML shown at the top of the report (module name, short
-            # description of when to use the analysis, and the selected variable
-            # names). Kept as its own function because it is called twice: once with
-            # variable names when the analysis runs, and once without them for the
-            # placeholder shown before the user has selected variables.
-            #
-            # ES: Construye el HTML fijo que se muestra en la parte superior del
-            # informe (nombre del módulo, descripción breve de cuándo usar el
-            # análisis y los nombres de las variables seleccionadas). Se mantiene como
-            # función propia porque se invoca dos veces: una con los nombres de
-            # variable cuando el análisis corre, y otra sin ellos para el mensaje de
-            # marcador de posición que se muestra antes de que el usuario seleccione
-            # variables.
-            # -----------------------------------------------------------------------------
-            render_groupcheck_intro <- function(show_vars = TRUE) {
+            list(txt = txt, clean_num = clean_num, p_sig = p_sig, p_decision = p_decision, variance_decision = variance_decision, block96 = block96, html_escape = html_escape, html_block = html_block)
+        },
 
-                title_block <- paste0("<p style=\"font-weight:700; margin:0 0 0.10em 0;\">", "AssumptionsLab", "</p>", "<p style=\"margin:0 0 0.35em 0;\">", .("Assumption check for independent groups"), "</p>")
+        .run = function() {
+            data <- self$data
+            dep <- self$options$dep
+            group <- self$options$group
 
-                use_paragraph <- .("Use this analysis when you want to review whether a comparison between independent groups has defensible methodological assumptions. The goal is not only to compute tests, but to help justify the statistical decision with evidence obtained from your own data.")
+            # Report-language helpers: `.` translates through jamovi's own
+            # catalog (jamovi/i18n/es.po) in the language jamovi sends with
+            # this run; txt() looks up an entry of the shared text table by
+            # section/key (texts.R).
+            # ES: ayudantes de idioma del informe: `.` traduce con el
+            # catálogo propio de jamovi (jamovi/i18n/es.po) en el idioma que
+            # jamovi envía con esta ejecución; txt() busca una entrada de la
+            # tabla de textos compartida por sección/clave (texts.R).
+            lang <- .al_lang(self$options)
+            . <- lang$tr
 
-                var_lines <- character(0)
-                if (isTRUE(show_vars)) {
-                    var_lines <- c(
-                        paste0("<b>", .("Dependent variable:"), "</b> ", html_escape(dep)),
-                        paste0("<b>", .("Grouping variable:"), "</b> ", html_escape(group))
-                    )
-                }
+            .res <- private$.runHelpers(., lang)
+            txt <- .res$txt
+            clean_num <- .res$clean_num
+            p_sig <- .res$p_sig
+            p_decision <- .res$p_decision
+            variance_decision <- .res$variance_decision
+            block96 <- .res$block96
+            html_escape <- .res$html_escape
+            html_block <- .res$html_block
 
-                paste0(
-                    "<div style=\"max-width:7.25in; width:100%; box-sizing:border-box;  text-align: justify; margin:0.20em 0 1.05em 0;\">",
-                    title_block,
-                    "<p style=\"margin:0 0 0.55em 0;\">\u00A0</p>",
-                    "<p style=\"margin:0 0 0.55em 0; line-height:1.32;\">", html_escape(use_paragraph), "</p>",
-                    "<p style=\"margin:0 0 0.55em 0;\">\u00A0</p>",
-                    if (length(var_lines) > 0)
-                        paste0(
-                            "<p style=\"margin:0 0 0.25em 0; line-height:1.32;\">",
-                            var_lines,
-                            "</p>",
-                            collapse = ""
-                        )
-                    else
-                        "",
-                    "</div>"
-                )
-            }
-
-            # -----------------------------------------------------------------------------
-            # Numeric formatting for report tables.
-            # ES: Formato numérico para las tablas del informe.
-            #
-            # fmt_num() trims a numeric value to a fixed number of decimals and strips
-            # trailing zeros; fmt_p() formats a p-value in the conventional "< .001"
-            # / leading-zero-dropped style used throughout the report tables. Both
-            # route non-finite/missing input through clean_num() and fall back to the
-            # "Not calc." label so a failed statistic never renders as a raw NA.
-            #
-            # ES: fmt_num() recorta un valor numérico a un número fijo de decimales y
-            # elimina los ceros finales; fmt_p() formatea un valor p en el estilo
-            # convencional "< .001" / sin cero inicial usado en todas las tablas del
-            # informe. Ambas enrutan la entrada no finita/faltante a través de
-            # clean_num() y usan la etiqueta "No calc." como respaldo, de modo que un
-            # estadístico fallido nunca se muestre como un NA crudo.
-            # -----------------------------------------------------------------------------
-            fmt_num <- function(x, digits = 4) {
-                x <- clean_num(x)
-
-                if (is.na(x))
-                    return(.("Not calc."))
-
-                out <- formatC(x, format = "f", digits = digits)
-                out <- sub("0+$", "", out)
-                out <- sub("\\.$", "", out)
-                out
-            }
-
-            fmt_p <- function(p) {
-                p <- clean_num(p)
-
-                if (is.na(p))
-                    return(.("Not calc."))
-
-                if (p < .001)
-                    return("< .001")
-
-                out <- sprintf("%.3f", p)
-                sub("^0", "", out)
-            }
+            .res <- private$.runIntroHelpers(., clean_num, dep, group, html_escape)
+            render_groupcheck_intro <- .res$render_groupcheck_intro
+            fmt_p <- .res$fmt_p
 
             # -----------------------------------------------------------------------------
             # Input validation.
@@ -1123,77 +1151,13 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
             list(shapiro_p_by_group = shapiro_p_by_group, normality_table = normality_table, group_sig_counts = group_sig_counts, group_valid_counts = group_valid_counts)
         },
 
-        .checkHomogeneity = function(., clean_num, p_sig, variance_decision, block96, html_block, fmt_p, y2, g2, n_total, n_groups, shapiro_p_by_group, group_sig_counts, group_valid_counts) {
-            # -----------------------------------------------------------------------------
-            # Homogeneity-of-variance diagnostic battery.
-            # ES: Batería diagnóstica de homogeneidad de varianzas.
-            #
-            # Runs Levene (mean- and median-centered), Brown-Forsythe, Bartlett, and
-            # Fligner-Killeen across the complete-case sample. Levene (mean-centered)
-            # is treated as the primary/anchor test in the applied interpretation
-            # below because it is the classical, most widely recognized test for
-            # equality of variances (Levene, 1960); the others are reported alongside
-            # as robustness checks, since some are more sensitive to non-normality
-            # (Bartlett) and others less so (Brown-Forsythe, Fligner-Killeen).
-            #
-            # ES: ejecuta Levene (centrado en media y en mediana), Brown-Forsythe,
-            # Bartlett y Fligner-Killeen sobre la muestra de casos completos. Levene
-            # (centrado en media) se trata como la prueba principal/ancla en la
-            # interpretación aplicada de más abajo por ser la prueba clásica más
-            # ampliamente reconocida para igualdad de varianzas (Levene, 1960); las
-            # demás se reportan junto a esta como verificaciones de robustez, ya que
-            # algunas son más sensibles a la no normalidad (Bartlett) y otras menos
-            # (Brown-Forsythe, Fligner-Killeen).
-            # -----------------------------------------------------------------------------
-            complete_idx <- ! is.na(y2)
-            y_complete <- y2[complete_idx]
-            g_complete <- droplevels(g2[complete_idx])
-
-            variance_by_group <- tapply(y_complete, g_complete, stats::var, na.rm = TRUE)
-            variance_by_group <- variance_by_group[! is.na(variance_by_group)]
-
-            variance_ratio <- if (length(variance_by_group) >= 2 && min(variance_by_group) > 0) {
-                max(variance_by_group) / min(variance_by_group)
-            } else {
-                NA_real_
-            }
-
-            homogeneity_rows <- list()
-
-            add_homogeneity <- function(test, statistic, value, df1, df2, p, use = NULL) {
-                value <- clean_num(value)
-                p <- clean_num(p)
-
-                # `use` was accepted but never stored anywhere below - every
-                # failure-reason string passed at the call sites (below) was
-                # silently discarded, so a failed test showed a bare NA with
-                # no explanation at all. Only kept as a row-level reason when
-                # the test actually failed (p is NA) - on a successful row
-                # `use` carries a general description of the test, not a
-                # failure reason, and general descriptions belong in the
-                # guide text, not a per-row footnote.
-                # ES: `use` se aceptaba pero nunca se guardaba en ningún
-                # lado - cada cadena de razón de fallo pasada en los sitios
-                # de llamada (abajo) se descartaba en silencio, así que una
-                # prueba fallida mostraba un NA desnudo sin explicación
-                # alguna. Solo se conserva como razón a nivel de fila cuando
-                # la prueba realmente falló (p es NA) - en una fila exitosa
-                # `use` lleva una descripción general de la prueba, no una
-                # razón de fallo, y las descripciones generales van en el
-                # texto de guía, no en una nota al pie por fila.
-                homogeneity_rows[[length(homogeneity_rows) + 1]] <<- data.frame(
-                    test = test,
-                    statistic = statistic,
-                    value = value,
-                    df1 = df1,
-                    df2 = df2,
-                    p = p,
-                    pSig = p_sig(p),
-                    decision = variance_decision(p),
-                    reason = if (is.na(p) && !is.null(use)) use else NA_character_,
-                    stringsAsFactors = FALSE
-                )
-            }
+        # Levene and Brown-Forsythe tests of equal variances (written through the
+        # add_homogeneity() closure of .checkHomogeneity()).
+        # ES: pruebas de Levene y Brown-Forsythe (escriben con el cierre
+        # add_homogeneity() de .checkHomogeneity()).
+        .homogeneityLeveneTests = function(., add_homogeneity, g_complete, y_complete) {
+            lev_mean <- NULL
+            lev_median <- NULL
 
             if (length(unique(g_complete)) >= 2) {
 
@@ -1260,6 +1224,14 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 add_homogeneity("Levene", "F", NA_real_, NA_integer_, NA_integer_, NA_real_, .("Requires at least two groups"))
             }
 
+            list(lev_median = lev_median, lev_mean = lev_mean)
+        },
+
+        # Bartlett and Fligner-Killeen tests, evidence integration and the
+        # coherence reading of the variance tests.
+        # ES: pruebas de Bartlett y Fligner-Killeen, integración de evidencia y
+        # lectura de coherencia de las pruebas de varianza.
+        .homogeneityOtherTests = function(., add_homogeneity, block96, fmt_p, g_complete, group_sig_counts, group_valid_counts, html_block, lev_mean, lev_median, n_groups, n_total, shapiro_p_by_group, y_complete) {
             if (length(unique(g_complete)) >= 2) {
 
                 bart <- tryCatch(stats::bartlett.test(y_complete, g_complete), error = function(e) NULL)
@@ -1410,6 +1382,86 @@ groupCheckClass <- if (requireNamespace('jmvcore', quietly=TRUE)) R6::R6Class(
                 add_homogeneity("Fligner-Killeen", "χ²", NA_real_, NA_integer_, NA_integer_, NA_real_, .("Requires at least two groups"))
             }
 
+
+            invisible(NULL)
+        },
+
+        .checkHomogeneity = function(., clean_num, p_sig, variance_decision, block96, html_block, fmt_p, y2, g2, n_total, n_groups, shapiro_p_by_group, group_sig_counts, group_valid_counts) {
+            # -----------------------------------------------------------------------------
+            # Homogeneity-of-variance diagnostic battery.
+            # ES: Batería diagnóstica de homogeneidad de varianzas.
+            #
+            # Runs Levene (mean- and median-centered), Brown-Forsythe, Bartlett, and
+            # Fligner-Killeen across the complete-case sample. Levene (mean-centered)
+            # is treated as the primary/anchor test in the applied interpretation
+            # below because it is the classical, most widely recognized test for
+            # equality of variances (Levene, 1960); the others are reported alongside
+            # as robustness checks, since some are more sensitive to non-normality
+            # (Bartlett) and others less so (Brown-Forsythe, Fligner-Killeen).
+            #
+            # ES: ejecuta Levene (centrado en media y en mediana), Brown-Forsythe,
+            # Bartlett y Fligner-Killeen sobre la muestra de casos completos. Levene
+            # (centrado en media) se trata como la prueba principal/ancla en la
+            # interpretación aplicada de más abajo por ser la prueba clásica más
+            # ampliamente reconocida para igualdad de varianzas (Levene, 1960); las
+            # demás se reportan junto a esta como verificaciones de robustez, ya que
+            # algunas son más sensibles a la no normalidad (Bartlett) y otras menos
+            # (Brown-Forsythe, Fligner-Killeen).
+            # -----------------------------------------------------------------------------
+            complete_idx <- ! is.na(y2)
+            y_complete <- y2[complete_idx]
+            g_complete <- droplevels(g2[complete_idx])
+
+            variance_by_group <- tapply(y_complete, g_complete, stats::var, na.rm = TRUE)
+            variance_by_group <- variance_by_group[! is.na(variance_by_group)]
+
+            variance_ratio <- if (length(variance_by_group) >= 2 && min(variance_by_group) > 0) {
+                max(variance_by_group) / min(variance_by_group)
+            } else {
+                NA_real_
+            }
+
+            homogeneity_rows <- list()
+
+            add_homogeneity <- function(test, statistic, value, df1, df2, p, use = NULL) {
+                value <- clean_num(value)
+                p <- clean_num(p)
+
+                # `use` was accepted but never stored anywhere below - every
+                # failure-reason string passed at the call sites (below) was
+                # silently discarded, so a failed test showed a bare NA with
+                # no explanation at all. Only kept as a row-level reason when
+                # the test actually failed (p is NA) - on a successful row
+                # `use` carries a general description of the test, not a
+                # failure reason, and general descriptions belong in the
+                # guide text, not a per-row footnote.
+                # ES: `use` se aceptaba pero nunca se guardaba en ningún
+                # lado - cada cadena de razón de fallo pasada en los sitios
+                # de llamada (abajo) se descartaba en silencio, así que una
+                # prueba fallida mostraba un NA desnudo sin explicación
+                # alguna. Solo se conserva como razón a nivel de fila cuando
+                # la prueba realmente falló (p es NA) - en una fila exitosa
+                # `use` lleva una descripción general de la prueba, no una
+                # razón de fallo, y las descripciones generales van en el
+                # texto de guía, no en una nota al pie por fila.
+                homogeneity_rows[[length(homogeneity_rows) + 1]] <<- data.frame(
+                    test = test,
+                    statistic = statistic,
+                    value = value,
+                    df1 = df1,
+                    df2 = df2,
+                    p = p,
+                    pSig = p_sig(p),
+                    decision = variance_decision(p),
+                    reason = if (is.na(p) && !is.null(use)) use else NA_character_,
+                    stringsAsFactors = FALSE
+                )
+            }
+
+            .res <- private$.homogeneityLeveneTests(., add_homogeneity, g_complete, y_complete)
+            lev_median <- .res$lev_median
+            lev_mean <- .res$lev_mean
+            private$.homogeneityOtherTests(., add_homogeneity, block96, fmt_p, g_complete, group_sig_counts, group_valid_counts, html_block, lev_mean, lev_median, n_groups, n_total, shapiro_p_by_group, y_complete)
             # -----------------------------------------------------------------------------
             # Two-group variance F-test.
             # ES: Prueba F de varianza para dos grupos.
