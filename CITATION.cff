@@ -11,8 +11,8 @@ authors:
     orcid: "https://orcid.org/0000-0002-7014-7513"
 repository-code: "https://github.com/ArchieJamDev/AssumptionsLab"
 license: "GPL-3.0-only"
-version: "1.8.1"
-date-released: "2026-12-03"
+version: "1.8.2"
+date-released: "2026-12-16"
 identifiers:
   - type: doi
     value: 10.5281/zenodo.22209135
@@ -24,6 +24,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.24798341
     description: The DOI of version 1.8.1.
+  - type: doi
+    value: 10.5281/zenodo.25636478
+    description: The DOI of version 1.8.2.
 abstract: >
   AssumptionsLab is an open-source Jamovi module designed
   to evaluate statistical assumptions while providing
@@ -43,5 +46,5 @@ preferred-citation:
     - family-names: "Chacón Chacón"
       given-names: "Arquímedes De León"
   title: "AssumptionsLab"
-  version: "1.8.1"
+  version: "1.8.2"
   year: 2026

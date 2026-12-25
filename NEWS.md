@@ -1,3 +1,62 @@
+# AssumptionsLab 1.8.2 (2026-12-16)
+
+Answers jamovi's audit of 1.8.1. Results do not change and saved analyses
+open as before; no option was renamed.
+
+## Case numbers
+
+- Independent Groups (case diagnostics), Related Groups (outliers in
+  differences) and Path Analysis (outlier diagnostics) report each case by
+  its jamovi row number through `.al_case_ids()`, as the other six
+  analyses already did. Before, they used the position in the data or
+  among the complete cases, which was off with a filter or missing values.
+  New tests in `test-casenumbers.R`.
+
+## Translations
+
+- `inst/i18n/es.json`, the file `jmvcore::.()` reads, is regenerated from
+  `es.po`; it still had the 1.8.0 keys, so about 350 strings showed in
+  English when the package was installed from GitHub. New script
+  `data-raw/compile_translations.R` (jmvtools::prepare() cannot run in CI)
+  and new test `test-translations.R`, which fails when es.json and es.po
+  differ. `catalog.pot` is rebuilt from `es.po`.
+- Count's linearity summary is two whole sentences instead of a nested
+  fragment; Path Analysis's "Criteria" column is translatable; the
+  Regression intro no longer has `&amp;` inside `.()`.
+
+## Plot visibility declared in .r.yaml
+
+- Regression, ANOVA, Logistic, Ordinal and Multinomial declare the
+  visibility of each plot and its guide in the `.r.yaml`, e.g.
+  `(showPlots && influenceShowPlots)` and, in ANOVA,
+  `(showPlots && (plotSet:influence || plotSet:complete))`. Plots now hide
+  as soon as the option changes. Only the `covs` condition of the ordinal
+  and multinomial linearity plot stays in R. Related Groups loses its
+  redundant `setVisible()` calls. New tests in `test-visibility.R`.
+
+## Labels and colours
+
+- Messages and the Library name analyses by their menu titles (Logistic
+  Regression, Ordinal Logistic Regression, Multinomial Logistic
+  Regression, Count and Rate Regression) instead of internal IDs such as
+  `logCheck`.
+- List items and option titles use sentence case ("High leverage",
+  "Top 5 influence", "Fit on the empirical logit", ...); "Linear Line" is
+  now "Linear fit".
+- Independent Groups: the "colour by group" distribution plot uses the
+  palette chosen in jamovi's settings (`theme$palette`).
+
+## Long functions
+
+- The longest functions are split along the sections their comments
+  already marked. No behaviour changes; every analysis keeps its tests.
+  ANOVA `.run()` 450 to 157 lines (`.runTextHelpers()`, `.runInterpreters()`);
+  Regression `.run()` 377 to 155 and `.fillTransformations()` 411 to 187;
+  Independent Groups `.run()` 376 to 172 and `.checkHomogeneity()` 328 to
+  169; Related Groups `.checkNormality()` 352 to 239; Time Series `.run()`
+  542 to 284 (the accumulators that `push_diag()` writes through `<<-` stay
+  in `.run()`).
+
 # AssumptionsLab 1.8.1 (2026-12-03)
 
 Answers jamovi's audit of 1.8.0 (accepted into the jamovi Library on

@@ -329,6 +329,7 @@ logCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="linearityPlot",
+                visible="(showPlots && linShowPlots)",
                 title="Empirical logit vs predictor",
                 width=560,
                 height=340,
@@ -381,6 +382,7 @@ logCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="calibrationPlot",
+                visible="(showPlots && caliShowPlots)",
                 title="Calibration by probability decile",
                 width=560,
                 height=340,
@@ -424,6 +426,7 @@ logCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="discriminationPlot",
+                visible="(showPlots && rocShowPlots)",
                 title="ROC curve",
                 width=460,
                 height=460,
@@ -621,6 +624,7 @@ logCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="influencePlot",
+                visible="(showPlots && influenceShowPlots)",
                 title="Cook's D by case",
                 width=560,
                 height=320,

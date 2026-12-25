@@ -302,6 +302,7 @@ ordCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="linearityPlot",
+                visible="(showPlots && linShowPlots)",
                 title="Empirical logit vs predictor",
                 width=560,
                 height=340,
@@ -615,6 +616,7 @@ ordCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Image$new(
                 options=options,
                 name="influencePlot",
+                visible="(showPlots && influenceShowPlots)",
                 title="Pearson residual by case",
                 width=560,
                 height=320,

@@ -175,189 +175,11 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             invisible(TRUE)
         },
 
-        .run = function() {
-            # Hide the fixed guides when "Explanations" is off (see
-            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
-            on.exit(.al_apply_guides(self), add = TRUE)
-
-            lang <- .al_lang(self$options)
-            . <- lang$tr
-
-            txt <- function(section, key) {
-                .al_text(lang, section, key)
-            }
-
-            txt_block <- function(section, key) {
-                .al_text_block(lang, section, key)
-            }
-
-            html_escape <- .al_html_escape
-
-            html_block <- .al_html_block
-
-            html_guide <- function(title, section, key) {
-                html_block(title, .al_html_list(.al_text(lang, section, key)), raw = TRUE)
-            }
-
-            plot_guide <- function(title, objective, x_axis, y_axis,
-                                   expected, warning, decision) {
-
-                html_block(
-                    title,
-                    .al_html_list(c(
-                        jmvcore::format(.("Objective: {objective}"), objective = objective),
-                        jmvcore::format(.("X axis: {xAxis}"), xAxis = x_axis),
-                        jmvcore::format(.("Y axis: {yAxis}"), yAxis = y_axis),
-                        jmvcore::format(.("Expected pattern: {expected}"), expected = expected),
-                        jmvcore::format(.("Warning sign: {warning}"), warning = warning),
-                        jmvcore::format(.("Possible decision: {decision}"), decision = decision)
-                    )),
-                    raw = TRUE
-                )
-            }
-
-            clean_num <- function(x) {
-                if (length(x) == 0)
-                    return(NA_real_)
-                x <- suppressWarnings(as.numeric(x[1]))
-                if (is.na(x) || is.nan(x) || is.infinite(x))
-                    return(NA_real_)
-                x
-            }
-
-            # p_sig(): identical logic (via clean_num) in every module,
-            # consolidated in shared-helpers.R (.al_p_sig).
-            # ES: idéntica (vía clean_num) en todos los módulos,
-            # consolidada en shared-helpers.R.
-            p_sig <- .al_p_sig
-
-            fmt_p <- function(p) {
-                p <- clean_num(p)
-
-                if (is.na(p))
-                    return("")
-
-                if (p < .001)
-                    return("<.001")
-
-                out <- formatC(p, format = "f", digits = 3)
-                sub("^0", "", out)
-            }
-
-            fmt_num <- function(x, digits = 4) {
-                x <- clean_num(x)
-                if (is.na(x))
-                    return(.("Not computed"))
-                format(round(x, digits), nsmall = digits)
-            }
-
-            # dcor_stat()/dcor_pvalue(): byte-identical (after
-            # whitespace/name normalization) in every module that has them
-            # (anovaCheck, logCheck, regCheck, relatedCheck), consolidated
-            # in shared-helpers.R (.al_dcor_stat/.al_dcor_test), same
-            # pattern already used for copentTest below. Fixed B=199/
-            # seed=20260704 preserved unchanged.
-            # ES: idénticas (tras normalizar espacios/nombres) en todos los
-            # módulos que las tienen, consolidadas en shared-helpers.R
-            # (.al_dcor_stat/.al_dcor_test), mismo patrón ya usado para
-            # copentTest más abajo. B=199/semilla=20260704 fijos,
-            # preservados sin cambio.
-            dcor_stat <- .al_dcor_stat
-            dcor_pvalue <- function(x, y) .al_dcor_test(x, y)$p
-
-            # copentTest(): byte-identical in every module that has it,
-            # consolidated in shared-helpers.R (.al_copent_test).
-            # ES: idéntica en todos los módulos que la usan, consolidada
-            # en shared-helpers.R.
-            copentTest <- .al_copent_test
-
-            # qname(): identical logic in every module that had it,
-            # consolidated in shared-helpers.R (.al_qname) - the fix for
-            # the formula-breaking-on-spaces crash jamovi's own module
-            # review reported, Sep 2026.
-            # ES: lógica idéntica en cada módulo que la tenía, consolidada
-            # en shared-helpers.R (.al_qname) - el arreglo para el choque
-            # de fórmula-rota-con-espacios que reportó la revisión oficial
-            # del módulo de jamovi, sep. 2026.
-            qname <- .al_qname
-
-            safe_key <- function(x) {
-                x <- gsub("[^A-Za-z0-9_]+", "_", x)
-                x <- gsub("_+", "_", x)
-                x
-            }
-
-            ul <- function(x) {
-                chars <- strsplit(x, "", fixed = TRUE)[[1]]
-                paste0(paste0(chars, "\u0332"), collapse = "")
-            }
-
-            add_table_row <- function(table, key, values) {
-                .al_add_row(table, key, values = values)
-            }
-
-            dep <- self$options$dep
-            covs <- self$options$covs
-            factors <- self$options$factors
-            predictors <- c(covs, factors)
-
-            # Not configured yet (nothing selected): return quietly and leave the
-            # empty results skeleton in place; reject() is kept for real
-            # problems the user can fix.
-            # ES: Aún sin configurar (nada seleccionado): volver en silencio y
-            # dejar el esqueleto vacío; reject() queda para errores reales.
-            if (is.null(dep) || dep == "" || length(predictors) == 0)
-                return()
-
-            data <- self$data
-            vars <- c(dep, predictors)
-            dat <- data[, vars, drop = FALSE]
-
-            complete <- stats::complete.cases(dat)
-            dat2 <- dat[complete, , drop = FALSE]
-
-            n_total <- nrow(dat)
-            n_used <- nrow(dat2)
-            n_excluded <- n_total - n_used
-
-            if (n_used < 5) {
-                jmvcore::reject(.("There are not enough complete cases to fit the model."))
-            }
-
-            formula_text <- paste(
-                qname(dep),
-                "~",
-                paste(vapply(predictors, qname, character(1)), collapse = " + ")
-            )
-
-            model_formula <- stats::as.formula(formula_text)
-
-            fit_error <- NULL
-            fit <- tryCatch(
-                stats::lm(model_formula, data = dat2),
-                error = function(e) {
-                    fit_error <<- conditionMessage(e)
-                    NULL
-                }
-            )
-
-            if (is.null(fit)) {
-                jmvcore::reject(jmvcore::format(.("It was not possible to fit the linear regression model: {fitError}"), fitError = fit_error))
-            }
-
-            model_sum <- summary(fit)
-
-            fitted_values <- tryCatch(stats::fitted(fit), error = function(e) NA_real_)
-            residuals_raw <- tryCatch(stats::residuals(fit), error = function(e) NA_real_)
-            residuals_stud <- tryCatch(stats::rstudent(fit), error = function(e) NA_real_)
-            leverage <- tryCatch(stats::hatvalues(fit), error = function(e) NA_real_)
-            cooks_d <- tryCatch(stats::cooks.distance(fit), error = function(e) NA_real_)
-            dffits <- tryCatch(stats::dffits(fit), error = function(e) NA_real_)
-
-            p_model <- length(stats::coef(fit))
-            predictor_count <- length(predictors)
-            private$.pModel <- p_model
-
+        # Per-plot state for the Regression diagnostic plots; each plot keeps only
+        # the columns its render function reads.
+        # ES: state de cada gráfico diagnóstico; cada uno guarda solo las columnas
+        # que lee su función de dibujo.
+        .setPlotStates = function(complete, cooks_d, dat2, data, dep, dffits, fit, fitted_values, leverage, p_model, residuals_raw, residuals_stud) {
             std_resid_plot <- tryCatch(
                 stats::rstandard(fit),
                 error = function(e) residuals_raw / stats::sd(residuals_raw, na.rm = TRUE)
@@ -510,6 +332,222 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             self$results$predictorEffectsPlot$setState(private$.predictorEffectsData)
 
+            invisible(NULL)
+        },
+
+        # Local helper closures for .run() (text blocks, number formatting, row
+        # writer), returned as a list.
+        # ES: cierres auxiliares de .run() (bloques de texto, formato numérico,
+        # escritor de filas), devueltos en una lista.
+        .runHelpers = function(., lang) {
+            txt <- function(section, key) {
+                .al_text(lang, section, key)
+            }
+
+            txt_block <- function(section, key) {
+                .al_text_block(lang, section, key)
+            }
+
+            html_escape <- .al_html_escape
+
+            html_block <- .al_html_block
+
+            html_guide <- function(title, section, key) {
+                html_block(title, .al_html_list(.al_text(lang, section, key)), raw = TRUE)
+            }
+
+            plot_guide <- function(title, objective, x_axis, y_axis,
+                                   expected, warning, decision) {
+
+                html_block(
+                    title,
+                    .al_html_list(c(
+                        jmvcore::format(.("Objective: {objective}"), objective = objective),
+                        jmvcore::format(.("X axis: {xAxis}"), xAxis = x_axis),
+                        jmvcore::format(.("Y axis: {yAxis}"), yAxis = y_axis),
+                        jmvcore::format(.("Expected pattern: {expected}"), expected = expected),
+                        jmvcore::format(.("Warning sign: {warning}"), warning = warning),
+                        jmvcore::format(.("Possible decision: {decision}"), decision = decision)
+                    )),
+                    raw = TRUE
+                )
+            }
+
+            clean_num <- function(x) {
+                if (length(x) == 0)
+                    return(NA_real_)
+                x <- suppressWarnings(as.numeric(x[1]))
+                if (is.na(x) || is.nan(x) || is.infinite(x))
+                    return(NA_real_)
+                x
+            }
+
+            # p_sig(): identical logic (via clean_num) in every module,
+            # consolidated in shared-helpers.R (.al_p_sig).
+            # ES: idéntica (vía clean_num) en todos los módulos,
+            # consolidada en shared-helpers.R.
+            p_sig <- .al_p_sig
+
+            fmt_p <- function(p) {
+                p <- clean_num(p)
+
+                if (is.na(p))
+                    return("")
+
+                if (p < .001)
+                    return("<.001")
+
+                out <- formatC(p, format = "f", digits = 3)
+                sub("^0", "", out)
+            }
+
+            fmt_num <- function(x, digits = 4) {
+                x <- clean_num(x)
+                if (is.na(x))
+                    return(.("Not computed"))
+                format(round(x, digits), nsmall = digits)
+            }
+
+            # dcor_stat()/dcor_pvalue(): byte-identical (after
+            # whitespace/name normalization) in every module that has them
+            # (anovaCheck, logCheck, regCheck, relatedCheck), consolidated
+            # in shared-helpers.R (.al_dcor_stat/.al_dcor_test), same
+            # pattern already used for copentTest below. Fixed B=199/
+            # seed=20260704 preserved unchanged.
+            # ES: idénticas (tras normalizar espacios/nombres) en todos los
+            # módulos que las tienen, consolidadas en shared-helpers.R
+            # (.al_dcor_stat/.al_dcor_test), mismo patrón ya usado para
+            # copentTest más abajo. B=199/semilla=20260704 fijos,
+            # preservados sin cambio.
+            dcor_stat <- .al_dcor_stat
+            dcor_pvalue <- function(x, y) .al_dcor_test(x, y)$p
+
+            # copentTest(): byte-identical in every module that has it,
+            # consolidated in shared-helpers.R (.al_copent_test).
+            # ES: idéntica en todos los módulos que la usan, consolidada
+            # en shared-helpers.R.
+            copentTest <- .al_copent_test
+
+            # qname(): identical logic in every module that had it,
+            # consolidated in shared-helpers.R (.al_qname) - the fix for
+            # the formula-breaking-on-spaces crash jamovi's own module
+            # review reported, Sep 2026.
+            # ES: lógica idéntica en cada módulo que la tenía, consolidada
+            # en shared-helpers.R (.al_qname) - el arreglo para el choque
+            # de fórmula-rota-con-espacios que reportó la revisión oficial
+            # del módulo de jamovi, sep. 2026.
+            qname <- .al_qname
+
+            safe_key <- function(x) {
+                x <- gsub("[^A-Za-z0-9_]+", "_", x)
+                x <- gsub("_+", "_", x)
+                x
+            }
+
+            ul <- function(x) {
+                chars <- strsplit(x, "", fixed = TRUE)[[1]]
+                paste0(paste0(chars, "\u0332"), collapse = "")
+            }
+
+            add_table_row <- function(table, key, values) {
+                .al_add_row(table, key, values = values)
+            }
+
+            list(html_escape = html_escape, html_block = html_block, html_guide = html_guide, plot_guide = plot_guide, clean_num = clean_num, p_sig = p_sig, fmt_p = fmt_p, fmt_num = fmt_num, dcor_stat = dcor_stat, dcor_pvalue = dcor_pvalue, copentTest = copentTest, qname = qname, safe_key = safe_key, add_table_row = add_table_row)
+        },
+
+        .run = function() {
+            # Hide the fixed guides when "Explanations" is off (see
+            # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
+            on.exit(.al_apply_guides(self), add = TRUE)
+
+            lang <- .al_lang(self$options)
+            . <- lang$tr
+
+            # Local helpers live in .runHelpers() and the plot states in
+            # .setPlotStates(), so .run() only holds the analysis flow.
+            # ES: los auxiliares locales están en .runHelpers() y los states de
+            # los gráficos en .setPlotStates(); .run() solo lleva el flujo.
+            .res <- private$.runHelpers(., lang)
+            html_escape <- .res$html_escape
+            html_block <- .res$html_block
+            html_guide <- .res$html_guide
+            plot_guide <- .res$plot_guide
+            clean_num <- .res$clean_num
+            p_sig <- .res$p_sig
+            fmt_p <- .res$fmt_p
+            fmt_num <- .res$fmt_num
+            dcor_stat <- .res$dcor_stat
+            dcor_pvalue <- .res$dcor_pvalue
+            copentTest <- .res$copentTest
+            qname <- .res$qname
+            safe_key <- .res$safe_key
+            add_table_row <- .res$add_table_row
+
+            dep <- self$options$dep
+            covs <- self$options$covs
+            factors <- self$options$factors
+            predictors <- c(covs, factors)
+
+            # Not configured yet (nothing selected): return quietly and leave the
+            # empty results skeleton in place; reject() is kept for real
+            # problems the user can fix.
+            # ES: Aún sin configurar (nada seleccionado): volver en silencio y
+            # dejar el esqueleto vacío; reject() queda para errores reales.
+            if (is.null(dep) || dep == "" || length(predictors) == 0)
+                return()
+
+            data <- self$data
+            vars <- c(dep, predictors)
+            dat <- data[, vars, drop = FALSE]
+
+            complete <- stats::complete.cases(dat)
+            dat2 <- dat[complete, , drop = FALSE]
+
+            n_total <- nrow(dat)
+            n_used <- nrow(dat2)
+            n_excluded <- n_total - n_used
+
+            if (n_used < 5) {
+                jmvcore::reject(.("There are not enough complete cases to fit the model."))
+            }
+
+            formula_text <- paste(
+                qname(dep),
+                "~",
+                paste(vapply(predictors, qname, character(1)), collapse = " + ")
+            )
+
+            model_formula <- stats::as.formula(formula_text)
+
+            fit_error <- NULL
+            fit <- tryCatch(
+                stats::lm(model_formula, data = dat2),
+                error = function(e) {
+                    fit_error <<- conditionMessage(e)
+                    NULL
+                }
+            )
+
+            if (is.null(fit)) {
+                jmvcore::reject(jmvcore::format(.("It was not possible to fit the linear regression model: {fitError}"), fitError = fit_error))
+            }
+
+            model_sum <- summary(fit)
+
+            fitted_values <- tryCatch(stats::fitted(fit), error = function(e) NA_real_)
+            residuals_raw <- tryCatch(stats::residuals(fit), error = function(e) NA_real_)
+            residuals_stud <- tryCatch(stats::rstudent(fit), error = function(e) NA_real_)
+            leverage <- tryCatch(stats::hatvalues(fit), error = function(e) NA_real_)
+            cooks_d <- tryCatch(stats::cooks.distance(fit), error = function(e) NA_real_)
+            dffits <- tryCatch(stats::dffits(fit), error = function(e) NA_real_)
+
+            p_model <- length(stats::coef(fit))
+            predictor_count <- length(predictors)
+            private$.pModel <- p_model
+
+            private$.setPlotStates(complete, cooks_d, dat2, data, dep, dffits, fit, fitted_values, leverage, p_model, residuals_raw, residuals_stud)
+
             private$.fillModelSummary(., html_escape, html_guide, clean_num, fmt_num, add_table_row, dep, covs, factors, n_total, n_used, n_excluded, formula_text, model_sum, p_model, predictor_count)
 
             # ------------------------------------------------------------
@@ -574,7 +612,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 "AssumptionsLab",
                 "</p>",
                 "<p style=\"margin: 0 0 0.35em 0; line-height: 1.25;\">",
-                .("Assumption check for simple &amp; multiple regression"),
+                .("Assumption check for simple and multiple regression"),
                 "</p>",
                 "<p style=\"margin: 0 0 0.25em 0;\">\u00A0</p>",
                 "<p style=\"margin: 0 0 0.25em 0; line-height: 1.35;\">",
@@ -1921,41 +1959,11 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Visibilidad de gráficos por área.
             # ------------------------------------------------------------
 
-            lin_show <- tryCatch(isTRUE(self$options$linShowPlots), error = function(e) TRUE)
-            norm_show <- tryCatch(isTRUE(self$options$normShowPlots), error = function(e) TRUE)
-            homo_show <- tryCatch(isTRUE(self$options$homoShowPlots), error = function(e) TRUE)
-            influence_show <- tryCatch(isTRUE(self$options$influenceShowPlots), error = function(e) TRUE)
-
-            area_visibility <- c(
-                residualsFittedPlot = lin_show, residualsFittedGuide = lin_show,
-                observedPredictedPlot = lin_show, observedPredictedGuide = lin_show,
-                predictorEffectsPlot = lin_show, predictorEffectsGuide = lin_show,
-
-                qqResidualsPlot = norm_show, qqResidualsGuide = norm_show,
-                residualHistogramPlot = norm_show, residualHistogramGuide = norm_show,
-                residualNormalCurvePlot = norm_show, residualNormalCurveGuide = norm_show,
-
-                scaleLocationPlot = homo_show, scaleLocationGuide = homo_show,
-
-                numericBoxplotsPlot = influence_show, numericBoxplotsGuide = influence_show,
-                residualsLeveragePlot = influence_show, residualsLeverageGuide = influence_show,
-                cooksDPlot = influence_show, cooksDGuide = influence_show
-            )
-
-            for (item_name in names(area_visibility)) {
-                item <- tryCatch(self$results[[item_name]], error = function(e) NULL)
-
-                if (!is.null(item)) {
-                    item$setVisible(
-                        isTRUE(self$options$showPlots) && isTRUE(area_visibility[[item_name]])
-                    )
-                }
-            }
-
-            self$results$diagnosticPlotsGuide$setVisible(
-                isTRUE(self$options$showPlots) &&
-                    (lin_show || norm_show || homo_show || influence_show)
-            )
+            # Plot and plot-guide visibility is declared in the .r.yaml
+            # (jamovi audit of 1.8.1), so it updates as soon as an option
+            # changes.
+            # ES: la visibilidad de gráficos y guías está declarada en el
+            # .r.yaml (auditoría de jamovi de 1.8.1).
 
             if (isTRUE(self$options$showPlots)) {
                 self$results$diagnosticPlotsGuide$setContent(
@@ -2104,275 +2112,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             invisible(NULL)
         },
 
-        .fillTransformations = function(., html_guide, clean_num, qname, add_table_row, dep, predictors, dat2) {
-            # -----------------------------------------------------------------------------
-            # Exploratory transformations of the dependent variable.
-            # ES: Transformaciones exploratorias de la variable dependiente
-            # -----------------------------------------------------------------------------
-            # ------------------------------------------------------------
-
-            self$results$transformationsGuide$setContent(html_guide(.("Exploratory transformations"), "regression", "transformationsGuide"))
-
-            trans_i <- 1
-            trans_results <- list()
-
-            add_transformation <- function(transformation, applicability, suggested_criterion,
-                                           shapiro_p, ks_p, ad_p, jb_p, skew_p, kurt_p,
-                                           bp_p, adj_r2, norm_eval, fit_eval) {
-
-                trans_results[[trans_i]] <<- list(
-                    transformation = transformation,
-                    applicability = applicability,
-                    suggestedCriterion = suggested_criterion,
-                    shapiroP = clean_num(shapiro_p),
-                    ksP = clean_num(ks_p),
-                    adP = clean_num(ad_p),
-                    jbP = clean_num(jb_p),
-                    skewP = clean_num(skew_p),
-                    kurtP = clean_num(kurt_p),
-                    bpP = clean_num(bp_p),
-                    adjR2 = clean_num(adj_r2),
-                    normEval = norm_eval,
-                    fitEval = fit_eval
-                )
-
-                trans_i <<- trans_i + 1
-            }
-
-            get_residual_diagnostics <- function(res_t, fit_t) {
-
-                res_t <- res_t[!is.na(res_t)]
-
-                shapiro_p <- tryCatch({
-                    if (length(res_t) >= 3 && length(res_t) <= 5000)
-                        stats::shapiro.test(res_t)$p.value
-                    else
-                        NA_real_
-                }, error = function(e) NA_real_)
-
-                ks_p <- tryCatch({
-                    z <- (res_t - mean(res_t)) / stats::sd(res_t)
-                    stats::ks.test(z, "pnorm")$p.value
-                }, error = function(e) NA_real_)
-
-                ad_p <- tryCatch({
-                    z <- sort((res_t - mean(res_t)) / stats::sd(res_t))
-                    n_ad <- length(z)
-                    i <- seq_len(n_ad)
-                    pz <- stats::pnorm(z)
-                    pz <- pmin(pmax(pz, 1e-12), 1 - 1e-12)
-
-                    a2 <- -n_ad - mean((2 * i - 1) *
-                        (log(pz) + log(1 - rev(pz))))
-
-                    a2c <- a2 * (1 + 0.75 / n_ad + 2.25 / n_ad^2)
-
-                    if (a2c < 0.2) {
-                        1 - exp(-13.436 + 101.14 * a2c - 223.73 * a2c^2)
-                    } else if (a2c < 0.34) {
-                        1 - exp(-8.318 + 42.796 * a2c - 59.938 * a2c^2)
-                    } else if (a2c < 0.6) {
-                        exp(0.9177 - 4.279 * a2c - 1.38 * a2c^2)
-                    } else {
-                        exp(1.2937 - 5.709 * a2c + 0.0186 * a2c^2)
-                    }
-                }, error = function(e) NA_real_)
-
-                jb_p <- tryCatch({
-                    n_jb <- length(res_t)
-                    m <- mean(res_t)
-                    ss <- stats::sd(res_t)
-                    skew <- mean((res_t - m)^3) / ss^3
-                    kurt <- mean((res_t - m)^4) / ss^4
-                    jb_val <- n_jb / 6 * (skew^2 + ((kurt - 3)^2 / 4))
-                    stats::pchisq(jb_val, df = 2, lower.tail = FALSE)
-                }, error = function(e) NA_real_)
-
-                skew_p <- tryCatch({
-                    n_sk <- length(res_t)
-                    m <- mean(res_t)
-                    ss <- stats::sd(res_t)
-                    skew <- mean((res_t - m)^3) / ss^3
-                    z <- skew / sqrt(6 / n_sk)
-                    2 * stats::pnorm(abs(z), lower.tail = FALSE)
-                }, error = function(e) NA_real_)
-
-                kurt_p <- tryCatch({
-                    n_ku <- length(res_t)
-                    m <- mean(res_t)
-                    ss <- stats::sd(res_t)
-                    kurt <- mean((res_t - m)^4) / ss^4
-                    z <- (kurt - 3) / sqrt(24 / n_ku)
-                    2 * stats::pnorm(abs(z), lower.tail = FALSE)
-                }, error = function(e) NA_real_)
-
-                bp_p <- tryCatch({
-                    e2 <- stats::residuals(fit_t)^2
-                    fv <- stats::fitted(fit_t)
-                    bpAuxFit <- stats::lm(e2 ~ fv)
-                    lm_val <- length(e2) * summary(bpAuxFit)$r.squared
-                    stats::pchisq(lm_val, df = 1, lower.tail = FALSE)
-                }, error = function(e) NA_real_)
-
-                list(
-                    shapiro_p = shapiro_p,
-                    ks_p = ks_p,
-                    ad_p = ad_p,
-                    jb_p = jb_p,
-                    skew_p = skew_p,
-                    kurt_p = kurt_p,
-                    bp_p = bp_p
-                )
-            }
-
-            eval_transformed_model <- function(y_new, label, applicability,
-                                               suggested_criterion) {
-
-                if (any(is.na(y_new)) || length(y_new) != nrow(dat2)) {
-                    add_transformation(
-                        label, applicability, suggested_criterion,
-                        NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
-                        NA_real_, NA_real_,
-                        .("Not computed"), .("Not computed")
-                    )
-                    return(invisible(NULL))
-                }
-
-                transDat <- dat2
-                transDat[[".y_trans_tmp"]] <- y_new
-
-                f_trans <- stats::as.formula(paste(
-                    ".y_trans_tmp ~",
-                    paste(vapply(predictors, qname, character(1)), collapse = " + ")
-                ))
-
-                fit_t <- tryCatch(stats::lm(f_trans, data = transDat), error = function(e) NULL)
-
-                if (is.null(fit_t)) {
-                    add_transformation(
-                        label, applicability, suggested_criterion,
-                        NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
-                        NA_real_, NA_real_,
-                        .("Not computed"), .("Not computed")
-                    )
-                    return(invisible(NULL))
-                }
-
-                res_t <- tryCatch(stats::residuals(fit_t), error = function(e) NA_real_)
-                adj_r2_t <- tryCatch(summary(fit_t)$adj.r.squared, error = function(e) NA_real_)
-
-                diag <- get_residual_diagnostics(res_t, fit_t)
-
-                normality_ps <- c(
-                    diag$shapiro_p,
-                    diag$ks_p,
-                    diag$ad_p,
-                    diag$jb_p,
-                    diag$skew_p,
-                    diag$kurt_p
-                )
-
-                normality_total <- sum(!is.na(normality_ps))
-                normality_ok <- sum(!is.na(normality_ps) & normality_ps >= .05)
-                variance_ok <- !is.na(diag$bp_p) && diag$bp_p >= .05
-
-                norm_eval <- if (label == "Original") {
-                    .("Reference")
-                } else if (normality_total > 0 &&
-                           normality_ok >= ceiling(normality_total / 2)) {
-                    .("Possible improvement")
-                } else {
-                    .("No clear improvement")
-                }
-
-                fit_eval <- if (label == "Original") {
-                    .("Reference")
-                } else if (variance_ok) {
-                    .("Compatible with constant variance")
-                } else {
-                    .("Review residual variance")
-                }
-
-                add_transformation(
-                    label,
-                    applicability,
-                    suggested_criterion,
-                    diag$shapiro_p,
-                    diag$ks_p,
-                    diag$ad_p,
-                    diag$jb_p,
-                    diag$skew_p,
-                    diag$kurt_p,
-                    diag$bp_p,
-                    adj_r2_t,
-                    norm_eval,
-                    fit_eval
-                )
-            }
-
-            y_original <- dat2[[dep]]
-
-            eval_transformed_model(
-                y_original,
-                "Original",
-                .("Always applicable"),
-                .("Reference model")
-            )
-
-            if (all(y_original > 0, na.rm = TRUE)) {
-                eval_transformed_model(
-                    log(y_original),
-                    paste0("log(", dep, ")"),
-                    jmvcore::format(.("Applicable: {dep} > 0"), dep = dep),
-                    .("Marked/severe positive skewness")
-                )
-            } else {
-                add_transformation(
-                    paste0("log(", dep, ")"),
-                    paste0("No aplicable: ", dep, " debe ser > 0"),
-                    .("Marked/severe positive skewness"),
-                    NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
-                    NA_real_, NA_real_,
-                    .("Not computed"), .("Not computed")
-                )
-            }
-
-            if (all(y_original >= 0, na.rm = TRUE)) {
-                eval_transformed_model(
-                    sqrt(y_original),
-                    paste0("sqrt(", dep, ")"),
-                    jmvcore::format(.("Applicable: {dep} >= 0"), dep = dep),
-                    .("Mild/moderate positive skewness")
-                )
-            } else {
-                add_transformation(
-                    paste0("sqrt(", dep, ")"),
-                    paste0("No aplicable: ", dep, " debe ser >= 0"),
-                    .("Mild/moderate positive skewness"),
-                    NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
-                    NA_real_, NA_real_,
-                    .("Not computed"), .("Not computed")
-                )
-            }
-
-            if (all(y_original != 0, na.rm = TRUE)) {
-                eval_transformed_model(
-                    1 / y_original,
-                    paste0("1/", dep),
-                    jmvcore::format(.("Applicable: {dep} != 0"), dep = dep),
-                    .("Very severe positive skewness")
-                )
-            } else {
-                add_transformation(
-                    paste0("1/", dep),
-                    paste0("No aplicable: ", dep, " no debe contener ceros"),
-                    .("Very severe positive skewness"),
-                    NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
-                    NA_real_, NA_real_,
-                    .("Not computed"), .("Not computed")
-                )
-            }
-
+        .fillTransformationTable = function(., add_table_row, clean_num, trans_results) {
             transformation_value <- function(index, field, digits = 3) {
                 if (length(trans_results) < index)
                     return(.("Not computed"))
@@ -2512,6 +2252,282 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 .("Evaluation"),
                 "fitEval"
             )
+
+            invisible(NULL)
+        },
+
+        # Normality, heteroscedasticity and fit diagnostics of one transformed model.
+        # ES: diagnósticos de normalidad, heterocedasticidad y ajuste de un modelo transformado.
+        .residualDiagnostics = function(res_t, fit_t) {
+
+            res_t <- res_t[!is.na(res_t)]
+
+            shapiro_p <- tryCatch({
+                if (length(res_t) >= 3 && length(res_t) <= 5000)
+                    stats::shapiro.test(res_t)$p.value
+                else
+                    NA_real_
+            }, error = function(e) NA_real_)
+
+            ks_p <- tryCatch({
+                z <- (res_t - mean(res_t)) / stats::sd(res_t)
+                stats::ks.test(z, "pnorm")$p.value
+            }, error = function(e) NA_real_)
+
+            ad_p <- tryCatch({
+                z <- sort((res_t - mean(res_t)) / stats::sd(res_t))
+                n_ad <- length(z)
+                i <- seq_len(n_ad)
+                pz <- stats::pnorm(z)
+                pz <- pmin(pmax(pz, 1e-12), 1 - 1e-12)
+
+                a2 <- -n_ad - mean((2 * i - 1) *
+                    (log(pz) + log(1 - rev(pz))))
+
+                a2c <- a2 * (1 + 0.75 / n_ad + 2.25 / n_ad^2)
+
+                if (a2c < 0.2) {
+                    1 - exp(-13.436 + 101.14 * a2c - 223.73 * a2c^2)
+                } else if (a2c < 0.34) {
+                    1 - exp(-8.318 + 42.796 * a2c - 59.938 * a2c^2)
+                } else if (a2c < 0.6) {
+                    exp(0.9177 - 4.279 * a2c - 1.38 * a2c^2)
+                } else {
+                    exp(1.2937 - 5.709 * a2c + 0.0186 * a2c^2)
+                }
+            }, error = function(e) NA_real_)
+
+            jb_p <- tryCatch({
+                n_jb <- length(res_t)
+                m <- mean(res_t)
+                ss <- stats::sd(res_t)
+                skew <- mean((res_t - m)^3) / ss^3
+                kurt <- mean((res_t - m)^4) / ss^4
+                jb_val <- n_jb / 6 * (skew^2 + ((kurt - 3)^2 / 4))
+                stats::pchisq(jb_val, df = 2, lower.tail = FALSE)
+            }, error = function(e) NA_real_)
+
+            skew_p <- tryCatch({
+                n_sk <- length(res_t)
+                m <- mean(res_t)
+                ss <- stats::sd(res_t)
+                skew <- mean((res_t - m)^3) / ss^3
+                z <- skew / sqrt(6 / n_sk)
+                2 * stats::pnorm(abs(z), lower.tail = FALSE)
+            }, error = function(e) NA_real_)
+
+            kurt_p <- tryCatch({
+                n_ku <- length(res_t)
+                m <- mean(res_t)
+                ss <- stats::sd(res_t)
+                kurt <- mean((res_t - m)^4) / ss^4
+                z <- (kurt - 3) / sqrt(24 / n_ku)
+                2 * stats::pnorm(abs(z), lower.tail = FALSE)
+            }, error = function(e) NA_real_)
+
+            bp_p <- tryCatch({
+                e2 <- stats::residuals(fit_t)^2
+                fv <- stats::fitted(fit_t)
+                bpAuxFit <- stats::lm(e2 ~ fv)
+                lm_val <- length(e2) * summary(bpAuxFit)$r.squared
+                stats::pchisq(lm_val, df = 1, lower.tail = FALSE)
+            }, error = function(e) NA_real_)
+
+            list(
+                shapiro_p = shapiro_p,
+                ks_p = ks_p,
+                ad_p = ad_p,
+                jb_p = jb_p,
+                skew_p = skew_p,
+                kurt_p = kurt_p,
+                bp_p = bp_p
+            )
+        },
+
+        .fillTransformations = function(., html_guide, clean_num, qname, add_table_row, dep, predictors, dat2) {
+            # -----------------------------------------------------------------------------
+            # Exploratory transformations of the dependent variable.
+            # ES: Transformaciones exploratorias de la variable dependiente
+            # -----------------------------------------------------------------------------
+            # ------------------------------------------------------------
+
+            self$results$transformationsGuide$setContent(html_guide(.("Exploratory transformations"), "regression", "transformationsGuide"))
+
+            trans_i <- 1
+            trans_results <- list()
+
+            add_transformation <- function(transformation, applicability, suggested_criterion,
+                                           shapiro_p, ks_p, ad_p, jb_p, skew_p, kurt_p,
+                                           bp_p, adj_r2, norm_eval, fit_eval) {
+
+                trans_results[[trans_i]] <<- list(
+                    transformation = transformation,
+                    applicability = applicability,
+                    suggestedCriterion = suggested_criterion,
+                    shapiroP = clean_num(shapiro_p),
+                    ksP = clean_num(ks_p),
+                    adP = clean_num(ad_p),
+                    jbP = clean_num(jb_p),
+                    skewP = clean_num(skew_p),
+                    kurtP = clean_num(kurt_p),
+                    bpP = clean_num(bp_p),
+                    adjR2 = clean_num(adj_r2),
+                    normEval = norm_eval,
+                    fitEval = fit_eval
+                )
+
+                trans_i <<- trans_i + 1
+            }
+
+            eval_transformed_model <- function(y_new, label, applicability,
+                                               suggested_criterion) {
+
+                if (any(is.na(y_new)) || length(y_new) != nrow(dat2)) {
+                    add_transformation(
+                        label, applicability, suggested_criterion,
+                        NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
+                        NA_real_, NA_real_,
+                        .("Not computed"), .("Not computed")
+                    )
+                    return(invisible(NULL))
+                }
+
+                transDat <- dat2
+                transDat[[".y_trans_tmp"]] <- y_new
+
+                f_trans <- stats::as.formula(paste(
+                    ".y_trans_tmp ~",
+                    paste(vapply(predictors, qname, character(1)), collapse = " + ")
+                ))
+
+                fit_t <- tryCatch(stats::lm(f_trans, data = transDat), error = function(e) NULL)
+
+                if (is.null(fit_t)) {
+                    add_transformation(
+                        label, applicability, suggested_criterion,
+                        NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
+                        NA_real_, NA_real_,
+                        .("Not computed"), .("Not computed")
+                    )
+                    return(invisible(NULL))
+                }
+
+                res_t <- tryCatch(stats::residuals(fit_t), error = function(e) NA_real_)
+                adj_r2_t <- tryCatch(summary(fit_t)$adj.r.squared, error = function(e) NA_real_)
+
+                diag <- private$.residualDiagnostics(res_t, fit_t)
+
+                normality_ps <- c(
+                    diag$shapiro_p,
+                    diag$ks_p,
+                    diag$ad_p,
+                    diag$jb_p,
+                    diag$skew_p,
+                    diag$kurt_p
+                )
+
+                normality_total <- sum(!is.na(normality_ps))
+                normality_ok <- sum(!is.na(normality_ps) & normality_ps >= .05)
+                variance_ok <- !is.na(diag$bp_p) && diag$bp_p >= .05
+
+                norm_eval <- if (label == "Original") {
+                    .("Reference")
+                } else if (normality_total > 0 &&
+                           normality_ok >= ceiling(normality_total / 2)) {
+                    .("Possible improvement")
+                } else {
+                    .("No clear improvement")
+                }
+
+                fit_eval <- if (label == "Original") {
+                    .("Reference")
+                } else if (variance_ok) {
+                    .("Compatible with constant variance")
+                } else {
+                    .("Review residual variance")
+                }
+
+                add_transformation(
+                    label,
+                    applicability,
+                    suggested_criterion,
+                    diag$shapiro_p,
+                    diag$ks_p,
+                    diag$ad_p,
+                    diag$jb_p,
+                    diag$skew_p,
+                    diag$kurt_p,
+                    diag$bp_p,
+                    adj_r2_t,
+                    norm_eval,
+                    fit_eval
+                )
+            }
+
+            y_original <- dat2[[dep]]
+
+            eval_transformed_model(
+                y_original,
+                "Original",
+                .("Always applicable"),
+                .("Reference model")
+            )
+
+            if (all(y_original > 0, na.rm = TRUE)) {
+                eval_transformed_model(
+                    log(y_original),
+                    paste0("log(", dep, ")"),
+                    jmvcore::format(.("Applicable: {dep} > 0"), dep = dep),
+                    .("Marked/severe positive skewness")
+                )
+            } else {
+                add_transformation(
+                    paste0("log(", dep, ")"),
+                    paste0("No aplicable: ", dep, " debe ser > 0"),
+                    .("Marked/severe positive skewness"),
+                    NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
+                    NA_real_, NA_real_,
+                    .("Not computed"), .("Not computed")
+                )
+            }
+
+            if (all(y_original >= 0, na.rm = TRUE)) {
+                eval_transformed_model(
+                    sqrt(y_original),
+                    paste0("sqrt(", dep, ")"),
+                    jmvcore::format(.("Applicable: {dep} >= 0"), dep = dep),
+                    .("Mild/moderate positive skewness")
+                )
+            } else {
+                add_transformation(
+                    paste0("sqrt(", dep, ")"),
+                    paste0("No aplicable: ", dep, " debe ser >= 0"),
+                    .("Mild/moderate positive skewness"),
+                    NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
+                    NA_real_, NA_real_,
+                    .("Not computed"), .("Not computed")
+                )
+            }
+
+            if (all(y_original != 0, na.rm = TRUE)) {
+                eval_transformed_model(
+                    1 / y_original,
+                    paste0("1/", dep),
+                    jmvcore::format(.("Applicable: {dep} != 0"), dep = dep),
+                    .("Very severe positive skewness")
+                )
+            } else {
+                add_transformation(
+                    paste0("1/", dep),
+                    paste0("No aplicable: ", dep, " no debe contener ceros"),
+                    .("Very severe positive skewness"),
+                    NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
+                    NA_real_, NA_real_,
+                    .("Not computed"), .("Not computed")
+                )
+            }
+
+            private$.fillTransformationTable(., add_table_row, clean_num, trans_results)
 
             invisible(NULL)
         },

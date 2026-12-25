@@ -146,6 +146,7 @@ items:
   - name: linearityPlot
     title: Empirical logit vs predictor
     type: Image
+    visible: (showPlots && linShowPlots)
     width: 640
     height: 400
     renderFun: .plotLinearity
@@ -451,6 +452,7 @@ items:
   - name: influencePlot
     title: Pearson residual by case
     type: Image
+    visible: (showPlots && influenceShowPlots)
     width: 560
     height: 320
     renderFun: .plotInfluence

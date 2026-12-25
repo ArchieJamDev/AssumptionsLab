@@ -327,6 +327,7 @@ testthat::test_dir("tests/testthat")  # run the edge-case suite
 | 7.2 | Release 1.8.0, with Zenodo DOI [10.5281/zenodo.24571282](https://doi.org/10.5281/zenodo.24571282): count and rate regression, and the second jamovi review (native Library tables and text, Explanations option) | ✅ Done |
 | 8 | Submission to the jamovi Library: 1.8.0 accepted on 2026-12-03 | ✅ Done |
 | 8.1 | Release 1.8.1, with Zenodo DOI [10.5281/zenodo.24798341](https://doi.org/10.5281/zenodo.24798341): case numbers as jamovi's row numbers, visibility declared in .r.yaml, rows created in `.init()`, translatable sentences without fragments or HTML (jamovi audit of 1.8.0) | ✅ Done |
+| 8.2 | Release 1.8.2, with Zenodo DOI [10.5281/zenodo.25636478](https://doi.org/10.5281/zenodo.25636478): case numbers as jamovi's row numbers in Independent Groups, Related Groups and Path Analysis, compiled Spanish translations, plot visibility declared in .r.yaml for every analysis (jamovi audit of 1.8.1) | ✅ Done |
 | 9 | Count and rate regression (Poisson, negative binomial), released in 1.8.0 | ✅ Done |
 | 10 | Cox regression | 🗓 Planned |
 | Next | SEM and PLS-SEM, Bayesian methods, multilevel models, survival analysis, meta-analysis | 🗓 Planned |
@@ -351,10 +352,11 @@ repository** button uses it). Every release is archived in Zenodo. The DOI
 [10.5281/zenodo.22209135](https://doi.org/10.5281/zenodo.22209135) covers
 all versions and always resolves to the latest one; each version also has
 its own DOI, listed on the Zenodo page. Version 1.8.1 is
-[10.5281/zenodo.24798341](https://doi.org/10.5281/zenodo.24798341).
+[10.5281/zenodo.24798341](https://doi.org/10.5281/zenodo.24798341) and version
+1.8.2 is [10.5281/zenodo.25636478](https://doi.org/10.5281/zenodo.25636478).
 
 > Chacón Chacón, A. D. L. (2026). *AssumptionsLab: A jamovi module for
-> statistical assumptions* (Version 1.8.1) [Computer software]. Zenodo.
+> statistical assumptions* (Version 1.8.2) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.22209135
 
 The methods behind each analysis are listed in

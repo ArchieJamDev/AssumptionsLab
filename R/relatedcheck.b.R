@@ -325,10 +325,6 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
 
             recommendation <- .("Interpret the results considering design, assumptions, and sample size.")
 
-            self$results$profilePlot$setVisible(isTRUE(self$options$showProfilePlot))
-            self$results$differencePlot$setVisible(isTRUE(self$options$showDifferencePlots))
-            self$results$normalityPlot$setVisible(isTRUE(self$options$showNormalityPlots))
-        self$results$normalCurvePlot$setVisible(isTRUE(self$options$showNormalityPlots))
 
             symmetry_texts <- character()
             sphericity_text <- ""
@@ -553,7 +549,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                 if (nrow(dat_profile) == 0) {
                     self$results$profilePlot$setState(data.frame())
                 } else {
-                    case_id <- seq_len(nrow(dat_profile))
+                    case_id <- .al_case_ids(dat_profile)
 
                     obs_rows <- lapply(seq_along(measures), function(i) {
                         data.frame(
@@ -635,9 +631,94 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
             list(all_diffs = all_diffs, d = d)
         },
 
-        .checkNormality = function(., clean_num, sig_code, format_p, add_table_row, block96, html_block, all_diffs, normality_problem) {
-            # Fill normality table for paired differences.
-            # ES: Llenar la tabla de normalidad de diferencias pareadas.
+        # Brief guide, applied interpretation and recommendation of the normality
+        # block of Related Groups.
+        # ES: guía breve, interpretación aplicada y recomendación del bloque de
+        # normalidad de Grupos relacionados.
+        .fillNormalityGuide = function(., add_table_row, block96, html_block, normality_records) {
+            self$results$normalityGuide$setContent(html_block(
+                .("Brief guide"),
+                .al_html_list(c(
+                    .("With two measurements, normality is evaluated in the paired differences."),
+                    .("With three or more measurements, paired differences and within-subject residuals are reviewed."),
+                    .("Shapiro-Wilk is sensitive in small and moderate samples."),
+                    .("KS and Anderson-Darling compare the empirical shape with a theoretical normal distribution."),
+                    .("Jarque-Bera, skewness, and kurtosis help identify the type of deviation."),
+                    .("p >= .05 is compatible with approximate normality."),
+                    .("p < .05 suggests a significant deviation from normality.")
+                )),
+                raw = TRUE
+            ))
+
+            normality_summary_texts <- character()
+
+            if (NROW(normality_records) > 0) {
+                norm_sum_i <- 1L
+
+                for (nm in unique(normality_records$scope)) {
+                    rr <- normality_records[normality_records$scope == nm, , drop = FALSE]
+                    total <- NROW(rr)
+                    significant <- sum(rr$significant, na.rm = TRUE)
+
+                    if (total == 0) {
+                        interpretation <- .("Not calculated")
+                        norm_recommendation <- .("Review valid data and variability before deciding.")
+                    } else if (significant == 0) {
+                        interpretation <- .("Compatible with approximate normality")
+                        norm_recommendation <- .("The overall evidence does not suggest significant deviation.")
+                    } else {
+                        interpretation <- jmvcore::format(.("{significant} de {total} tests suggest significant deviation"), significant = significant, total = total)
+                        norm_recommendation <- .("Review the Q-Q plot, outliers, and robustness of the decision.")
+                    }
+
+                    add_table_row(
+                        self$results$normalitySummary,
+                        paste0("normsum_", norm_sum_i),
+                        list(
+                            comparison = nm,
+                            tests = as.integer(total),
+                            significant = as.integer(significant),
+                            interpretation = interpretation
+                        )
+                    )
+
+                    normality_summary_texts <- c(
+                        normality_summary_texts,
+                        paste0(nm, ": ", interpretation, ". ", norm_recommendation)
+                    )
+
+                    norm_sum_i <- norm_sum_i + 1L
+                }
+            }
+
+            self$results$normalityInterpretation$setContent(html_block(
+                .("Applied Interpretation"),
+                block96(
+                    .("The previous table summarizes the normality battery by comparison."),
+                    .("Use the detailed table to identify which specific test activated the signal."),
+                    .("Use Q-Q plots and outlier review before changing the methodological decision."),
+                    .("This battery treats Shapiro-Wilk as the most trustworthy test in the group: it retains the highest statistical power among common normality tests across nearly the full range of sample sizes (Razali & Wah, 2011; see references). A widespread recommendation to prefer Kolmogorov-Smirnov once n grows is a leftover from old software limitations, not a statistical reason."),
+                    .("Common error: treating a single significant test out of nine as proof that the differences are not usable. A better reading is: how many of the nine tests agree, and does the Q-Q plot show a mild or severe departure.")
+                )
+            ))
+
+        if (length(normality_summary_texts) > 0) {
+            self$results$normalityRecommendation$setContent(html_block(
+                .("Recommendation"),
+                paste(normality_summary_texts, collapse = "
+")
+            ))
+        } else {
+            self$results$normalityRecommendation$setContent("")
+        }
+
+            invisible(NULL)
+        },
+
+        # State of the normality plots (Q-Q and normal curve): one row per paired
+        # difference.
+        # ES: state de los gráficos de normalidad (Q-Q y curva normal).
+        .setNormalityPlotState = function(all_diffs) {
             if (isTRUE(self$options$showNormalityPlots)) {
             normality_plot_state_rows <- list()
             normality_plot_state_id <- 1L
@@ -677,6 +758,14 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
             self$results$normalityPlot$setState(normality_plot_state)
             self$results$normalCurvePlot$setState(normality_plot_state)
         }
+
+            invisible(NULL)
+        },
+
+        .checkNormality = function(., clean_num, sig_code, format_p, add_table_row, block96, html_block, all_diffs, normality_problem) {
+            # Fill normality table for paired differences.
+            # ES: Llenar la tabla de normalidad de diferencias pareadas.
+            private$.setNormalityPlotState(all_diffs)
 
         normality_texts <- character()
         normality_records <- data.frame(scope = character(), significant = logical(), n = integer(), stringsAsFactors = FALSE)
@@ -909,82 +998,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                 }
             }
 
-            self$results$normalityGuide$setContent(html_block(
-                .("Brief guide"),
-                .al_html_list(c(
-                    .("With two measurements, normality is evaluated in the paired differences."),
-                    .("With three or more measurements, paired differences and within-subject residuals are reviewed."),
-                    .("Shapiro-Wilk is sensitive in small and moderate samples."),
-                    .("KS and Anderson-Darling compare the empirical shape with a theoretical normal distribution."),
-                    .("Jarque-Bera, skewness, and kurtosis help identify the type of deviation."),
-                    .("p >= .05 is compatible with approximate normality."),
-                    .("p < .05 suggests a significant deviation from normality.")
-                )),
-                raw = TRUE
-            ))
-
-            normality_summary_texts <- character()
-
-            if (NROW(normality_records) > 0) {
-                norm_sum_i <- 1L
-
-                for (nm in unique(normality_records$scope)) {
-                    rr <- normality_records[normality_records$scope == nm, , drop = FALSE]
-                    total <- NROW(rr)
-                    significant <- sum(rr$significant, na.rm = TRUE)
-
-                    if (total == 0) {
-                        interpretation <- .("Not calculated")
-                        norm_recommendation <- .("Review valid data and variability before deciding.")
-                    } else if (significant == 0) {
-                        interpretation <- .("Compatible with approximate normality")
-                        norm_recommendation <- .("The overall evidence does not suggest significant deviation.")
-                    } else {
-                        interpretation <- jmvcore::format(.("{significant} de {total} tests suggest significant deviation"), significant = significant, total = total)
-                        norm_recommendation <- .("Review the Q-Q plot, outliers, and robustness of the decision.")
-                    }
-
-                    add_table_row(
-                        self$results$normalitySummary,
-                        paste0("normsum_", norm_sum_i),
-                        list(
-                            comparison = nm,
-                            tests = as.integer(total),
-                            significant = as.integer(significant),
-                            interpretation = interpretation
-                        )
-                    )
-
-                    normality_summary_texts <- c(
-                        normality_summary_texts,
-                        paste0(nm, ": ", interpretation, ". ", norm_recommendation)
-                    )
-
-                    norm_sum_i <- norm_sum_i + 1L
-                }
-            }
-
-            self$results$normalityInterpretation$setContent(html_block(
-                .("Applied Interpretation"),
-                block96(
-                    .("The previous table summarizes the normality battery by comparison."),
-                    .("Use the detailed table to identify which specific test activated the signal."),
-                    .("Use Q-Q plots and outlier review before changing the methodological decision."),
-                    .("This battery treats Shapiro-Wilk as the most trustworthy test in the group: it retains the highest statistical power among common normality tests across nearly the full range of sample sizes (Razali & Wah, 2011; see references). A widespread recommendation to prefer Kolmogorov-Smirnov once n grows is a leftover from old software limitations, not a statistical reason."),
-                    .("Common error: treating a single significant test out of nine as proof that the differences are not usable. A better reading is: how many of the nine tests agree, and does the Q-Q plot show a mild or severe departure.")
-                )
-            ))
-
-        if (length(normality_summary_texts) > 0) {
-            self$results$normalityRecommendation$setContent(html_block(
-                .("Recommendation"),
-                paste(normality_summary_texts, collapse = "
-")
-            ))
-        } else {
-            self$results$normalityRecommendation$setContent("")
-        }
-
+            private$.fillNormalityGuide(., add_table_row, block96, html_block, normality_records)
             normality_problem
         },
 
@@ -1391,7 +1405,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                         self$results$outliers,
                         paste0("out_", out_i),
                         list(
-                            case = as.integer(which(complete)[ii]),
+                            case = .al_case_ids(self$data, complete)[ii],
                             comparison = nm,
                             difference = clean_num(d[ii]),
                             criterion = jmvcore::format(.("Outside {round}"), round = sprintf("[%s, %s]", round(low, 4), round(high, 4)))
@@ -1719,8 +1733,6 @@ self$results$notes$setContent(html_block(
             if (!isTRUE(self$options$showProfilePlot))
                 return()
 
-            self$results$profilePlot$setVisible(TRUE)
-
             st <- image$state
 
 
@@ -1980,8 +1992,6 @@ self$results$notes$setContent(html_block(
             if (!isTRUE(self$options$showDifferencePlots))
                 return()
 
-            self$results$differencePlot$setVisible(TRUE)
-
             st <- image$state
 
 
@@ -2162,8 +2172,6 @@ self$results$notes$setContent(html_block(
             if (!isTRUE(self$options$showNormalityPlots))
                 return()
 
-            self$results$normalityPlot$setVisible(TRUE)
-
             st <- image$state
 
 
@@ -2267,8 +2275,6 @@ self$results$notes$setContent(html_block(
             . <- .al_lang(self$options)$tr
             if (!isTRUE(self$options$showNormalityPlots))
                 return()
-
-            self$results$normalCurvePlot$setVisible(TRUE)
 
             st <- image$state
 

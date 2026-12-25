@@ -123,6 +123,7 @@ items:
   - name: linearityPlot
     title: Empirical logit vs predictor
     type: Image
+    visible: (showPlots && linShowPlots)
     width: 560
     height: 340
     renderFun: .plotLinearity
@@ -170,6 +171,7 @@ items:
   - name: calibrationPlot
     title: Calibration by probability decile
     type: Image
+    visible: (showPlots && caliShowPlots)
     width: 560
     height: 340
     renderFun: .plotCalibration
@@ -210,6 +212,7 @@ items:
   - name: discriminationPlot
     title: ROC curve
     type: Image
+    visible: (showPlots && rocShowPlots)
     width: 460
     height: 460
     renderFun: .plotROC
@@ -386,6 +389,7 @@ items:
   - name: influencePlot
     title: "Cook's D by case"
     type: Image
+    visible: (showPlots && influenceShowPlots)
     width: 560
     height: 320
     renderFun: .plotInfluence
