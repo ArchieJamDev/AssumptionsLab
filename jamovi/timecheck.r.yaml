@@ -56,10 +56,12 @@ items:
   - name: modelDescription
     title: About this model
     type: Html
+    visible: (showGuides)
 
   - name: conditionsMatrix
     title: Assumptions and conditions to evaluate
     type: Table
+    visible: (showGuides)
     clearWith:
       - dateVar
       - exogenous
@@ -81,6 +83,7 @@ items:
   - name: decisionsMatrix
     title: Methodological function and associated decision
     type: Table
+    visible: (showGuides)
     clearWith:
       - dateVar
       - exogenous
@@ -224,6 +227,7 @@ items:
   - name: foundations
     title: Methodological foundations and references
     type: Html
+    visible: (showGuides)
     refs:
       - dickey_1979
       - phillips_1988
@@ -265,3 +269,4 @@ items:
   - name: implementationNotes
     title: Scope of this version
     type: Html
+    visible: (showGuides)

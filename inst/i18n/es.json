@@ -2182,9 +2182,6 @@
             "Explained Variance (R²)": [
                 "Varianza Explicada (R²)"
             ],
-            "Explanations": [
-                "Explicaciones"
-            ],
             "Explicitly models the correlation between related observations instead of assuming independence": [
                 "Modela explícitamente la correlación entre observaciones relacionadas en vez de asumir independencia"
             ],
@@ -2550,6 +2547,9 @@
             ],
             "Hausman-McFadden — what it evaluates and its limitations:": [
                 "Hausman-McFadden — qué evalúa y limitaciones:"
+            ],
+            "Help": [
+                "Ayudas"
             ],
             "Heteroscedastic residuals": [
                 "Heterocedasticidad de residuos"
@@ -4510,9 +4510,6 @@
             "Outlying or influential cases. At least one case activated numerical influence or outlier criteria. The recommendation is not automatic deletion, but reviewing the original value, documenting its plausibility and comparing sensitivity analyses with and without those cases.": [
                 "Casos atípicos o influyentes. Algún caso activó criterios numéricos de influencia o atipicidad. La recomendación no es eliminarlo automáticamente, sino revisar el dato original, documentar su plausibilidad y comparar análisis de sensibilidad con y sin esos casos."
             ],
-            "Output": [
-                "Salida"
-            ],
             "Outside Q1 − 1.5·IQR or Q3 + 1.5·IQR": [
                 "Fuera de Q1 − 1.5·IQR o Q3 + 1.5·IQR"
             ],
@@ -5143,6 +5140,9 @@
             "Report coefficients with caution": [
                 "Reportar coeficientes con cautela"
             ],
+            "Report content": [
+                "Contenido del reporte"
+            ],
             "Report cutpoint-specific effects": [
                 "Reportar efectos por punto de corte"
             ],
@@ -5566,8 +5566,8 @@
             "Show": [
                 "Mostrar"
             ],
-            "Show the fixed explanations: the introduction and the guides on how to read each test and plot. Uncheck for a compact report; the applied interpretations of your own results are always shown.": [
-                "Muestra las explicaciones fijas: la introducción y las guías para leer cada prueba y gráfico. Desmárquela para un informe compacto; las interpretaciones aplicadas a sus propios resultados se muestran siempre."
+            "Show the help texts: the fixed content that does not change with your data, such as the introduction and the guides on how to read each test and plot. Uncheck for a compact report; the applied interpretations of your own results are always shown.": [
+                "Muestra las ayudas: el contenido fijo que no cambia con sus datos, como la introducción y las guías para leer cada prueba y gráfico. Desmárquela para un reporte compacto; las interpretaciones aplicadas a sus propios resultados se muestran siempre."
             ],
             "Showing {maxCasesToDraw} individual trajectories from {nCases} cases to preserve readability.": [
                 "Se muestran {maxCasesToDraw} trayectorias individuales de {nCases} casos para mantener legibilidad."

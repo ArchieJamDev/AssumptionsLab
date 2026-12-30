@@ -1202,7 +1202,7 @@
 # Input: analysis - the running analysis (`self`).
 # Output: none; called for its side effect.
 #
-# "Explanations" (showGuides, on by default) controls the fixed teaching
+# "Help" (showGuides, on by default) controls the fixed teaching
 # text: the introduction and every `*Guide` element. Their visibility is
 # declared in each .r.yaml as `(showGuides && ...)`. Count, Group, Related,
 # Path and Time Series declare all of it there and do not call this. The
@@ -1213,7 +1213,7 @@
 # Called through on.exit() at the start of .run(), it hides those guides
 # when the option is off. Applied interpretations are not guides.
 #
-# ES: "Explanations" (showGuides) controla el texto didáctico fijo: la
+# ES: "Help" ("Ayudas", showGuides) controla el texto didáctico fijo: la
 # introducción y cada elemento `*Guide`, declarados en cada .r.yaml como
 # `(showGuides && ...)`. Count, Group, Related, Path y Series temporales lo
 # declaran todo allí y no llaman a esta función. Regresión, ANOVA y la

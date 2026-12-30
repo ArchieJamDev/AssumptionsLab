@@ -68,8 +68,9 @@ children:
               - factor
               - numeric
 
-  - type: Label
-    label: Output
+  - type: CollapseBox
+    label: Report content
+    collapsed: false
     children:
       - type: CheckBox
         name: showGuides

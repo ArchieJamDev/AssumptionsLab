@@ -65,9 +65,10 @@ workflow in jamovi's point-and-click interface:
 
 - **Guidance with every table.** A short guide before each result and an
   interpretation after it, in English or Spanish, following jamovi's own
-  language setting. An **Explanations** checkbox in every analysis hides
-  the fixed guides for a compact report and keeps the interpretation of
-  your own results.
+  language setting. A **Help** checkbox under **Report content** in every
+  analysis hides the fixed texts that do not change with your data (the
+  introduction and the guides) for a compact report, and keeps the
+  interpretation of your own results.
 - **One workflow for every analysis.** Validation, diagnostics,
   interpretation and recommendation, in the same order everywhere, so
   learning one analysis transfers to the next.
