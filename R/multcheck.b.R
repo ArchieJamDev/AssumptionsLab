@@ -1509,24 +1509,37 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # function reads - not one shared list for both plots - since jamovi's review
             # flagged that repeating the same (potentially large) state across images
             # multiplies what gets written into every exported/saved results file.
-            # model_data (the full complete-case data frame) is only needed for the
-            # linearity plot's per-predictor/per-category binning; the influence plot
+            # The linearity plot stores only its binned empirical logits (jamovi
+            # audit of 1.8.2), not the model data; the influence plot
             # only draws Pearson residuals against case number.
             # ES: Estado para los gráficos. Cada imagen recibe solo los campos que su
             # propia función de render lee - no una lista compartida para ambos gráficos -
             # ya que la revisión de jamovi señaló que repetir el mismo estado
             # (potencialmente grande) en varias imágenes multiplica lo que se escribe en
-            # cada archivo de resultados exportado o guardado. model_data (el data frame
-            # completo de casos completos) solo hace falta para el binning por
-            # predictor/categoría del gráfico de linealidad; el gráfico de influencia
+            # cada archivo de resultados exportado o guardado. El gráfico de
+            # linealidad guarda solo sus logits empíricos agrupados (auditoría de
+            # jamovi de la 1.8.2), no los datos del modelo; el gráfico de influencia
             # solo dibuja residuos de Pearson contra el número de caso.
             # -----------------------------------------------------------------------------
+            lin_bins <- .al_lin_bins(self$options)
+            obs_category <- as.character(model_data_complete$dep_nom)
+            lin_rows <- list()
+            for (predictor in covs) {
+                x_full <- model_data_complete[[predictor]]
+                for (category in non_ref_labels) {
+                    mask <- obs_category %in% c(reference_label, category)
+                    df <- .al_empirical_logit_bins(x_full[mask],
+                                                   as.integer(obs_category[mask] == category),
+                                                   bins = lin_bins)
+                    if (!is.null(df)) {
+                        df$predictor <- predictor
+                        df$category <- category
+                        lin_rows[[length(lin_rows) + 1]] <- df
+                    }
+                }
+            }
             self$results$linearityPlot$setState(list(
-                model_data = model_data_complete,
-                obs_category = as.character(model_data_complete$dep_nom),
-                reference_label = reference_label,
-                non_ref_labels = non_ref_labels,
-                covs = covs
+                plot_df = if (length(lin_rows) > 0) do.call(rbind, lin_rows) else NULL
             ))
             self$results$influencePlot$setState(list(
                 n = n_complete,
@@ -1610,60 +1623,11 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             st <- image$state
             if (is.null(st)) return(FALSE)
 
-            covs <- st$covs
-
-            if (length(covs) == 0) {
-                return(private$.emptyLogPlot(.("No numeric predictors to plot.")))
-            }
-
-            bins <- tryCatch(as.integer(self$options$linBins), error = function(e) 8L)
-            if (is.null(bins) || is.na(bins) || bins < 4) bins <- 8L
-
-            emp_logit_df <- function(x, y, bins = 8) {
-                ok <- !is.na(x) & !is.na(y)
-                x <- x[ok]; y <- y[ok]
-                if (length(unique(x)) < 3) return(NULL)
-
-                probs <- seq(0, 1, length.out = bins + 1)
-                qs <- unique(stats::quantile(x, probs = probs, na.rm = TRUE))
-                if (length(qs) < 3) return(NULL)
-
-                grp <- cut(x, breaks = qs, include.lowest = TRUE)
-                mean_x <- tapply(x, grp, mean)
-                n_grp <- tapply(y, grp, length)
-                events_grp <- tapply(y, grp, sum)
-                p_hat <- (events_grp + 0.5) / (n_grp + 1)
-                logit_hat <- log(p_hat / (1 - p_hat))
-
-                data.frame(mean_x = as.numeric(mean_x), logit = as.numeric(logit_hat), n = as.numeric(n_grp))
-            }
-
-            obs_category <- st$obs_category
-            reference_label <- st$reference_label
-            non_ref_labels <- st$non_ref_labels
-
-            plot_rows <- list()
-            for (predictor in covs) {
-                x_full <- st$model_data[[predictor]]
-                for (category in non_ref_labels) {
-                    mask <- obs_category %in% c(reference_label, category)
-                    x_sub <- x_full[mask]
-                    y_sub <- as.integer(obs_category[mask] == category)
-
-                    df <- emp_logit_df(x_sub, y_sub, bins = bins)
-                    if (!is.null(df)) {
-                        df$predictor <- predictor
-                        df$category <- category
-                        plot_rows[[paste(predictor, category, sep = "|")]] <- df
-                    }
-                }
-            }
-
-            if (length(plot_rows) == 0) {
+            plot_df <- st$plot_df
+            if (is.null(plot_df) || nrow(plot_df) == 0) {
                 return(private$.emptyLogPlot(.("Not enough variation to plot linearity in the multinomial logit.")))
             }
 
-            plot_df <- do.call(rbind, plot_rows)
             predictors_unique <- unique(as.character(plot_df$predictor))
             series_colors <- private$.plotSeriesColors()
             if (!is.null(series_colors)) {

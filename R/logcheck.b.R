@@ -1155,11 +1155,23 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # los vectores de sensibilidad/especificidad, no el objeto `roc` completo de
             # pROC, que guarda sus propias copias de los datos de predictor y respuesta.
             # -----------------------------------------------------------------------------
+            lin_bins <- .al_lin_bins(self$options)
+            lin_rows <- lapply(covs, function(predictor) {
+                df <- .al_empirical_logit_bins(model_data_complete[[predictor]],
+                                               model_data_complete$dep_binary, bins = lin_bins)
+                if (!is.null(df)) df$predictor <- predictor
+                df
+            })
+            lin_rows <- Filter(Negate(is.null), lin_rows)
             self$results$linearityPlot$setState(list(
-                covs = covs,
-                model_data = model_data_complete,
-                dep_binary = model_data_complete$dep_binary
+                plot_df = if (length(lin_rows) > 0) do.call(rbind, lin_rows) else NULL
             ))
+            # A model with only categorical predictors is valid: the plot does
+            # not apply, so it is hidden (as in Ordinal and Multinomial).
+            # ES: Un modelo solo con predictores categóricos es válido: el
+            # gráfico no aplica, así que se oculta (como en Ordinal y Multinomial).
+            if (length(covs) == 0)
+                self$results$linearityPlot$setVisible(FALSE)
             self$results$calibrationPlot$setState(list(
                 fitted = fitted(model),
                 dep_binary = model_data_complete$dep_binary
@@ -1284,55 +1296,11 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             if (is.null(st))
                 return(FALSE)
 
-            covs <- st$covs
-
-            if (length(covs) == 0) {
-                return(private$.emptyLogPlot(.("No numeric predictors to plot.")))
-            }
-
-            bins <- tryCatch(as.integer(self$options$linBins), error = function(e) 8L)
-            if (is.null(bins) || is.na(bins) || bins < 4) bins <- 8L
-
-            emp_logit_df <- function(x, y, bins = 8) {
-                ok <- !is.na(x) & !is.na(y)
-                x <- x[ok]; y <- y[ok]
-                if (length(unique(x)) < 3)
-                    return(NULL)
-
-                probs <- seq(0, 1, length.out = bins + 1)
-                qs <- unique(stats::quantile(x, probs = probs, na.rm = TRUE))
-                if (length(qs) < 3)
-                    return(NULL)
-
-                grp <- cut(x, breaks = qs, include.lowest = TRUE)
-                mean_x <- tapply(x, grp, mean)
-                n_grp <- tapply(y, grp, length)
-                events_grp <- tapply(y, grp, sum)
-                p_hat <- (events_grp + 0.5) / (n_grp + 1)
-                logit_hat <- log(p_hat / (1 - p_hat))
-
-                data.frame(
-                    mean_x = as.numeric(mean_x),
-                    logit = as.numeric(logit_hat),
-                    n = as.numeric(n_grp)
-                )
-            }
-
-            plot_rows <- list()
-            for (predictor in covs) {
-                x <- st$model_data[[predictor]]
-                df <- emp_logit_df(x, st$dep_binary, bins = bins)
-                if (!is.null(df)) {
-                    df$predictor <- predictor
-                    plot_rows[[predictor]] <- df
-                }
-            }
-
-            if (length(plot_rows) == 0) {
+            plot_df <- st$plot_df
+            if (is.null(plot_df) || nrow(plot_df) == 0) {
                 return(private$.emptyLogPlot(.("Not enough variation to plot linearity in the logit.")))
             }
 
-            plot_df <- do.call(rbind, plot_rows)
             predictors_unique <- unique(as.character(plot_df$predictor))
             series_colors <- private$.plotSeriesColors()
             if (!is.null(series_colors)) {

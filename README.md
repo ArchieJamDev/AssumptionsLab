@@ -356,7 +356,7 @@ its own DOI, listed on the Zenodo page. Version 1.8.1 is
 1.8.2 is [10.5281/zenodo.25636478](https://doi.org/10.5281/zenodo.25636478).
 
 > Chacón Chacón, A. D. L. (2026). *AssumptionsLab: A jamovi module for
-> statistical assumptions* (Version 1.8.2) [Computer software]. Zenodo.
+> statistical assumptions* (Version 1.8.3) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.22209135
 
 The methods behind each analysis are listed in

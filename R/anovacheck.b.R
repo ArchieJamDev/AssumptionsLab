@@ -883,7 +883,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
                 normality_texts <<- c(
                     normality_texts,
-                    interpret_normality(test, p_value, length(res), "los residuos del modelo")
+                    interpret_normality(test, p_value, length(res), "model residuals")
                 )
 
                 rn_i <<- rn_i + 1
@@ -1609,7 +1609,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # shared-helpers.R. logCheck, pathCheck y groupCheck tienen
             # cada uno un diseño genuinamente distinto para su tipo de
             # modelo y no forman parte de esto.
-            .infl <- .al_influence_diagnostics(n, p_model, residuals_stud, leverage, cooks_d, dffits)
+            .infl <- .al_influence_diagnostics(., n, p_model, residuals_stud, leverage, cooks_d, dffits)
             cook_cut <- .infl$cook_cut
             lev_cut <- .infl$lev_cut
             dffits_cut <- .infl$dffits_cut

@@ -709,20 +709,41 @@ items:
       - covs
       - factors
     columns:
+      - name: transformation
+        title: Transformation
+        type: text
+      - name: applicability
+        title: Applicability
+        type: text
       - name: criterion
-        title: Criterion / test
+        title: Suggested criterion
         type: text
-      - name: original
-        title: Original
-        type: text
-      - name: logTrans
-        title: log(Y)
-        type: text
-      - name: sqrtTrans
-        title: sqrt(Y)
-        type: text
-      - name: inverseTrans
-        title: 1/Y
+      - name: shapiroP
+        title: Shapiro-Wilk p
+        type: number
+        format: zto,pvalue
+      - name: ksP
+        title: Kolmogorov-Smirnov p
+        type: number
+        format: zto,pvalue
+      - name: adP
+        title: Anderson-Darling p
+        type: number
+        format: zto,pvalue
+      - name: jbP
+        title: Jarque-Bera p
+        type: number
+        format: zto,pvalue
+      - name: skewP
+        title: Skewness p
+        type: number
+        format: zto,pvalue
+      - name: kurtP
+        title: Kurtosis p
+        type: number
+        format: zto,pvalue
+      - name: evaluation
+        title: Evaluation
         type: text
 
 
@@ -736,20 +757,22 @@ items:
       - covs
       - factors
     columns:
-      - name: criterion
-        title: Criterion / test
+      - name: transformation
+        title: Transformation
         type: text
-      - name: original
-        title: Original
+      - name: applicability
+        title: Applicability
         type: text
-      - name: logTrans
-        title: log(Y)
-        type: text
-      - name: sqrtTrans
-        title: sqrt(Y)
-        type: text
-      - name: inverseTrans
-        title: 1/Y
+      - name: bpP
+        title: Breusch-Pagan p
+        type: number
+        format: zto,pvalue
+      - name: adjR2
+        title: Adjusted R²
+        type: number
+        format: zto
+      - name: evaluation
+        title: Evaluation
         type: text
 
 

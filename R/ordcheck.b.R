@@ -1095,25 +1095,31 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # function reads - not one shared list for both plots - since jamovi's review
             # flagged that repeating the same (potentially large) state across images
             # multiplies what gets written into every exported/saved results file.
-            # model_data (the full complete-case data frame) is only needed for the
-            # linearity plot's per-predictor empirical-logit binning; the influence plot
+            # The linearity plot stores only its binned empirical logits (jamovi
+            # audit of 1.8.2), not the model data; the influence plot
             # only draws Pearson residuals against case number.
             # ES: Estado para los gráficos. Cada imagen recibe solo los campos que su
             # propia función de render lee - no una lista compartida para ambos gráficos -
             # ya que la revisión de jamovi señaló que repetir el mismo estado
             # (potencialmente grande) en varias imágenes multiplica lo que se escribe en
-            # cada archivo de resultados exportado o guardado. model_data (el data frame
-            # completo de casos completos) solo hace falta para el binning de logit
-            # empírico por predictor del gráfico de linealidad; el gráfico de influencia
+            # cada archivo de resultados exportado o guardado. El gráfico de
+            # linealidad guarda solo sus logits empíricos agrupados (auditoría de
+            # jamovi de la 1.8.2), no los datos del modelo; el gráfico de influencia
             # solo dibuja residuos de Pearson contra el número de caso.
             # -----------------------------------------------------------------------------
             mid_cut <- ceiling(n_levels / 2)
             dep_binary_mid <- as.integer(as.integer(model_data_complete$dep_ord) > mid_cut)
 
+            lin_bins <- .al_lin_bins(self$options)
+            lin_rows <- lapply(covs, function(predictor) {
+                df <- .al_empirical_logit_bins(model_data_complete[[predictor]],
+                                               dep_binary_mid, bins = lin_bins)
+                if (!is.null(df)) df$predictor <- predictor
+                df
+            })
+            lin_rows <- Filter(Negate(is.null), lin_rows)
             self$results$linearityPlot$setState(list(
-                covs = covs,
-                model_data = model_data_complete,
-                dep_binary_mid = dep_binary_mid
+                plot_df = if (length(lin_rows) > 0) do.call(rbind, lin_rows) else NULL
             ))
             self$results$influencePlot$setState(list(
                 pearson_resid = if (!is.null(fitted_probs)) pearson_resid else rep(NA_real_, n_complete),
@@ -1196,49 +1202,11 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             st <- image$state
             if (is.null(st)) return(FALSE)
 
-            covs <- st$covs
-
-            if (length(covs) == 0) {
-                return(private$.emptyLogPlot(.("No numeric predictors to plot.")))
-            }
-
-            bins <- tryCatch(as.integer(self$options$linBins), error = function(e) 8L)
-            if (is.null(bins) || is.na(bins) || bins < 4) bins <- 8L
-
-            emp_logit_df <- function(x, y, bins = 8) {
-                ok <- !is.na(x) & !is.na(y)
-                x <- x[ok]; y <- y[ok]
-                if (length(unique(x)) < 3) return(NULL)
-
-                probs <- seq(0, 1, length.out = bins + 1)
-                qs <- unique(stats::quantile(x, probs = probs, na.rm = TRUE))
-                if (length(qs) < 3) return(NULL)
-
-                grp <- cut(x, breaks = qs, include.lowest = TRUE)
-                mean_x <- tapply(x, grp, mean)
-                n_grp <- tapply(y, grp, length)
-                events_grp <- tapply(y, grp, sum)
-                p_hat <- (events_grp + 0.5) / (n_grp + 1)
-                logit_hat <- log(p_hat / (1 - p_hat))
-
-                data.frame(mean_x = as.numeric(mean_x), logit = as.numeric(logit_hat), n = as.numeric(n_grp))
-            }
-
-            plot_rows <- list()
-            for (predictor in covs) {
-                x <- st$model_data[[predictor]]
-                df <- emp_logit_df(x, st$dep_binary_mid, bins = bins)
-                if (!is.null(df)) {
-                    df$predictor <- predictor
-                    plot_rows[[predictor]] <- df
-                }
-            }
-
-            if (length(plot_rows) == 0) {
+            plot_df <- st$plot_df
+            if (is.null(plot_df) || nrow(plot_df) == 0) {
                 return(private$.emptyLogPlot(.("Not enough variation to plot linearity in the cumulative logit.")))
             }
 
-            plot_df <- do.call(rbind, plot_rows)
             predictors_unique <- unique(as.character(plot_df$predictor))
             series_colors <- private$.plotSeriesColors()
             if (!is.null(series_colors)) {

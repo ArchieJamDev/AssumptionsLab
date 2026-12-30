@@ -174,7 +174,7 @@ options:
     default: true
 
   - name: diagramEdgeLabel
-    title: Paths
+    title: Path labels
     type: List
     options:
       - title: Coefficients (unstandardized)
@@ -211,7 +211,7 @@ options:
     description: Offsets each path's label to one side of the arrow instead of centering it on the line.
 
   - name: diagramLayout
-    title: 'Layout: Type'
+    title: Type
     type: List
     options:
       - title: Hierarchical (mediation-type)
@@ -227,7 +227,7 @@ options:
   # ES: Solo aplica al diseño jerárquico; controla en qué extremo se
   # ubican las variables exógenas.
   - name: diagramRotate
-    title: 'Layout: Rotate'
+    title: Rotation
     type: List
     options:
       - title: Exogenous on the left
@@ -242,7 +242,7 @@ options:
     description: Only applies to the hierarchical layout; controls which end the exogenous variables are placed at.
 
   - name: diagramNodeSize
-    title: 'Nodes: Size'
+    title: Size
     type: List
     options:
       - title: Small
@@ -254,7 +254,7 @@ options:
     default: medium
 
   - name: diagramShape
-    title: 'Nodes: Shapes'
+    title: Shape
     type: List
     options:
       - title: Ellipses
@@ -266,7 +266,7 @@ options:
     default: ellipse
 
   - name: diagramAbbreviate
-    title: 'Nodes: Abbreviate'
+    title: Abbreviation
     type: List
     options:
       - title: No abbreviation

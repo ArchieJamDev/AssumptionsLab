@@ -2180,8 +2180,9 @@ pathCheckClass <- R6::R6Class(
             print(plot)
             TRUE
             }, error = function(e) {
-                image$setError(paste0(
-                    "No se pudo dibujar el diagrama de ruta: ", conditionMessage(e)
+                image$setError(jmvcore::format(
+                    .("The path diagram could not be drawn: {message}"),
+                    message = conditionMessage(e)
                 ))
                 FALSE
             })

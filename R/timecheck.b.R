@@ -651,6 +651,30 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 model_actions <- txt("time", "actions")[[model]]
 
                 # -----------------------------------------------------------------------------
+                # ARIMA, SARIMA, ETS and GARCH analyse one series. Keep only the first
+                # one before the complete-case step, so that gaps in the other series
+                # do not remove observations, and say which one was analysed. External
+                # regressors only enter ARIMA and SARIMA; say so when they are ignored.
+                # ES: ARIMA, SARIMA, ETS y GARCH analizan una sola serie. Se conserva
+                # solo la primera antes del paso de casos completos, para que los huecos
+                # de las demás series no quiten observaciones, y se dice cuál se analizó.
+                # Los regresores externos solo entran en ARIMA y SARIMA; se avisa cuando
+                # se ignoran.
+                # -----------------------------------------------------------------------------
+                if (!needs_multivariate && length(series) > 1) {
+                    .al_notice(self, "diagnosticsResults", jmvcore::format(
+                        .("This model uses one series. Only {used} was analyzed; choose VAR or VECM to analyze several series together."),
+                        used = series[1]))
+                    series <- series[1]
+                }
+
+                if (!model %in% c("arima", "sarima") && length(exogenous) > 0) {
+                    .al_notice(self, "diagnosticsResults", jmvcore::format(
+                        .("External variables are only used by ARIMA and SARIMA, so this model leaves out: {vars}."),
+                        vars = paste(exogenous, collapse = ", ")))
+                }
+
+                # -----------------------------------------------------------------------------
                 # Assemble the numeric data for the selected series. Rows with any
                 # missing value across the selected series are dropped (complete cases);
                 # this can shift temporal spacing if missingness is not at the edges,
@@ -742,6 +766,11 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             model_label <- model_labels[[model]]
             if (is.null(model_label))
                 model_label <- model
+
+            # Univariate models analyse only the first series (see .run()).
+            # ES: Los modelos univariantes analizan solo la primera serie (ver .run()).
+            if (!model %in% c("var", "vecm") && length(series) > 1)
+                series <- series[1]
 
             series_value <- if (is.null(series) || length(series) == 0) {
                 txt("time", "noSeriesSelected")
