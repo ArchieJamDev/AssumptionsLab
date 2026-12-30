@@ -152,6 +152,20 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                      list(test = "Breusch-Godfrey", statistic = "LM"),
                      list(test = "Ljung-Box", statistic = "Q"),
                      list(test = "Runs test", statistic = "z")))
+            trans_labels <- private$.transformationLabels(self$options$dep)
+            for (tbl in list(r$transformationNormality, r$transformationFit))
+                .al_init_rows(tbl, private$.transformationKeys,
+                              lapply(trans_labels, function(x) list(transformation = x)))
+        },
+
+        # Row keys and labels of the two transformation tables, in order.
+        # ES: Claves y etiquetas de las filas de las dos tablas de
+        # transformaciones, en orden.
+        .transformationKeys = c("original", "log", "sqrt", "inverse"),
+
+        .transformationLabels = function(dep) {
+            y <- if (is.null(dep) || !nzchar(dep)) "Y" else dep
+            c("Original", paste0("log(", y, ")"), paste0("sqrt(", y, ")"), paste0("1/", y))
         },
 
         .initCorrelationMatrix = function() {
@@ -331,6 +345,15 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             }
 
             self$results$predictorEffectsPlot$setState(private$.predictorEffectsData)
+
+            # A model with only categorical predictors is valid: the plot and
+            # its guide do not apply, so they are hidden.
+            # ES: Un modelo solo con predictores categóricos es válido: el
+            # gráfico y su guía no aplican, así que se ocultan.
+            if (length(self$options$covs) == 0) {
+                self$results$predictorEffectsPlot$setVisible(FALSE)
+                self$results$predictorEffectsGuide$setVisible(FALSE)
+            }
 
             invisible(NULL)
         },
@@ -898,7 +921,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 n_rb <- length(ord)
 
                 if (n_rb < 20)
-                    stop("Muestra pequeña.")
+                    stop("Sample too small.")
 
                 central_n <- floor(n_rb * 0.5)
                 start_i <- floor((n_rb - central_n) / 2) + 1
@@ -916,7 +939,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 df_central <- stats::df.residual(fit_central)
 
                 if (df_full <= df_central)
-                    stop("Grados de libertad insuficientes.")
+                    stop("Not enough degrees of freedom.")
 
                 f_val <- ((rss_full - rss_central) / (df_full - df_central)) /
                     (rss_central / df_central)
@@ -1404,7 +1427,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 br <- unique(br)
 
                 if (length(br) < 4)
-                    stop("No hay suficientes grupos distintos.")
+                    stop("Not enough distinct groups.")
 
                 cut(
                     r,
@@ -1473,7 +1496,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             fligner <- tryCatch({
                 if (is.null(fitted_groups))
-                    stop("No hay grupos.")
+                    stop("No groups.")
 
                 dat_fk <- data.frame(
                     res = residuals_raw,
@@ -1483,7 +1506,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 dat_fk <- dat_fk[stats::complete.cases(dat_fk), , drop = FALSE]
 
                 if (length(unique(dat_fk$group)) < 2)
-                    stop("No hay suficientes grupos.")
+                    stop("Not enough groups.")
 
                 stats::fligner.test(res ~ group, data = dat_fk)
             }, error = function(e) NULL)
@@ -1672,14 +1695,14 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 signs <- signs[signs != 0]
 
                 if (length(signs) < 5)
-                    stop("Muy pocos residuos.")
+                    stop("Too few residuals.")
 
                 sgn <- ifelse(signs > 0, 1, 0)
                 n1 <- sum(sgn == 1)
                 n2 <- sum(sgn == 0)
 
                 if (n1 == 0 || n2 == 0)
-                    stop("No hay ambos signos.")
+                    stop("Residuals do not have both signs.")
 
                 R <- 1 + sum(sgn[-1] != sgn[-length(sgn)])
                 mu_R <- 1 + (2 * n1 * n2) / (n1 + n2)
@@ -1901,7 +1924,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # shared-helpers.R. logCheck, pathCheck y groupCheck tienen
             # cada uno un diseño genuinamente distinto para su tipo de
             # modelo y no forman parte de esto.
-            .infl <- .al_influence_diagnostics(n, p_model, residuals_stud, leverage, cooks_d, dffits)
+            .infl <- .al_influence_diagnostics(., n, p_model, residuals_stud, leverage, cooks_d, dffits)
             cook_cut <- .infl$cook_cut
             lev_cut <- .infl$lev_cut
             dffits_cut <- .infl$dffits_cut
@@ -2113,145 +2136,44 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         },
 
         .fillTransformationTable = function(., add_table_row, clean_num, trans_results) {
-            transformation_value <- function(index, field, digits = 3) {
-                if (length(trans_results) < index)
-                    return(.("Not computed"))
-
-                value <- trans_results[[index]][[field]]
-
-                if (is.null(value))
-                    return(.("Not computed"))
-
-                if (is.numeric(value)) {
-                    value <- clean_num(value)
-
-                    if (is.na(value))
-                        return(.("Not computed"))
-
-                    if (field %in% c("shapiroP", "ksP", "adP", "jbP", "skewP", "kurtP", "bpP")) {
-                        if (value < .001)
-                            return("<.001")
-
-                        return(sub("^0", "", format(round(value, digits), nsmall = digits)))
-                    }
-
-                    return(format(round(value, digits), nsmall = digits))
-                }
-
-                as.character(value)
+            # One row per transformation (Original, log, sqrt, 1/Y), laid out
+            # in .init(); p-values and adjusted R² go in number columns, so
+            # they follow the number format chosen in jamovi.
+            # ES: Una fila por transformación (Original, log, sqrt, 1/Y),
+            # creadas en .init(); los valores p y el R² ajustado van en
+            # columnas numéricas, así que siguen el formato elegido en jamovi.
+            keys <- private$.transformationKeys
+            num <- function(x) {
+                x <- clean_num(x)
+                if (is.null(x) || length(x) == 0) NA_real_ else x
             }
 
-            add_transformation_row <- function(table, key, criterion, field, digits = 3) {
-                add_table_row(
-                    table,
-                    key,
-                    list(
-                        criterion = criterion,
-                        original = transformation_value(1, field, digits),
-                        logTrans = transformation_value(2, field, digits),
-                        sqrtTrans = transformation_value(3, field, digits),
-                        inverseTrans = transformation_value(4, field, digits)
-                    )
-                )
+            for (i in seq_along(keys)) {
+                tr <- if (length(trans_results) >= i) trans_results[[i]] else NULL
+                if (is.null(tr))
+                    next()
+
+                add_table_row(self$results$transformationNormality, keys[i], list(
+                    transformation = tr$transformation,
+                    applicability = tr$applicability,
+                    criterion = tr$suggestedCriterion,
+                    shapiroP = num(tr$shapiroP),
+                    ksP = num(tr$ksP),
+                    adP = num(tr$adP),
+                    jbP = num(tr$jbP),
+                    skewP = num(tr$skewP),
+                    kurtP = num(tr$kurtP),
+                    evaluation = tr$normEval
+                ))
+
+                add_table_row(self$results$transformationFit, keys[i], list(
+                    transformation = tr$transformation,
+                    applicability = tr$applicability,
+                    bpP = num(tr$bpP),
+                    adjR2 = num(tr$adjR2),
+                    evaluation = tr$fitEval
+                ))
             }
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_applicability",
-                .("Applicability"),
-                "applicability"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_criterion",
-                .("Suggested criterion"),
-                "suggestedCriterion"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_shapiro",
-                "Shapiro-Wilk p",
-                "shapiroP"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_ks",
-                "Kolmogorov-Smirnov p",
-                "ksP"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_ad",
-                "Anderson-Darling p",
-                "adP"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_jb",
-                "Jarque-Bera p",
-                "jbP"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_skew",
-                "Skewness p",
-                "skewP"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_kurt",
-                "Kurtosis p",
-                "kurtP"
-            )
-
-            add_transformation_row(
-                self$results$transformationNormality,
-                "norm_eval",
-                .("Evaluation"),
-                "normEval"
-            )
-
-            add_transformation_row(
-                self$results$transformationFit,
-                "fit_applicability",
-                .("Applicability"),
-                "applicability"
-            )
-
-            add_transformation_row(
-                self$results$transformationFit,
-                "fit_criterion",
-                .("Suggested criterion"),
-                "suggestedCriterion"
-            )
-
-            add_transformation_row(
-                self$results$transformationFit,
-                "fit_bp",
-                "Breusch-Pagan p",
-                "bpP"
-            )
-
-            add_transformation_row(
-                self$results$transformationFit,
-                "fit_adj_r2",
-                .("Adjusted R²"),
-                "adjR2"
-            )
-
-            add_transformation_row(
-                self$results$transformationFit,
-                "fit_eval",
-                .("Evaluation"),
-                "fitEval"
-            )
 
             invisible(NULL)
         },
@@ -2483,7 +2405,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             } else {
                 add_transformation(
                     paste0("log(", dep, ")"),
-                    paste0("No aplicable: ", dep, " debe ser > 0"),
+                    jmvcore::format(.("Not applicable: {dep} must be > 0"), dep = dep),
                     .("Marked/severe positive skewness"),
                     NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
                     NA_real_, NA_real_,
@@ -2501,7 +2423,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             } else {
                 add_transformation(
                     paste0("sqrt(", dep, ")"),
-                    paste0("No aplicable: ", dep, " debe ser >= 0"),
+                    jmvcore::format(.("Not applicable: {dep} must be >= 0"), dep = dep),
                     .("Mild/moderate positive skewness"),
                     NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
                     NA_real_, NA_real_,
@@ -2519,7 +2441,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             } else {
                 add_transformation(
                     paste0("1/", dep),
-                    paste0("No aplicable: ", dep, " no debe contener ceros"),
+                    jmvcore::format(.("Not applicable: {dep} must not contain zeros"), dep = dep),
                     .("Very severe positive skewness"),
                     NA_real_, NA_real_, NA_real_, NA_real_, NA_real_, NA_real_,
                     NA_real_, NA_real_,

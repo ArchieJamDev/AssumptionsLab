@@ -328,6 +328,9 @@
             "Abbreviate to 8 characters": [
                 "Abreviar a 8 caracteres"
             ],
+            "Abbreviation": [
+                "Abreviatura"
+            ],
             "About this model": [
                 "Sobre este modelo"
             ],
@@ -462,6 +465,9 @@
             ],
             "Analyzed variable": [
                 "Variable analizada"
+            ],
+            "Anderson-Darling p": [
+                "Anderson-Darling p"
             ],
             "Any analysis with a continuous variable": [
                 "Cualquier análisis con variable continua"
@@ -825,6 +831,9 @@
             ],
             "Breusch-Pagan is used as the primary test because it was designed specifically to detect heteroscedasticity in regression residuals (Breusch & Pagan, 1979; see references), unlike Levene, Brown-Forsythe, and Fligner-Killeen, which are group-variance tests borrowed from ANOVA and applied here only approximately, by artificially splitting fitted values into bins. The White test (reported alongside) generalizes Breusch-Pagan to detect more complex, non-linear forms of heteroscedasticity (White, 1980; see references).": [
                 "Se usa Breusch-Pagan como prueba principal porque fue diseñada específicamente para detectar heterocedasticidad en los residuos de una regresión (Breusch & Pagan, 1979; ver referencias), a diferencia de Levene, Brown-Forsythe y Fligner-Killeen, que son pruebas de igualdad de varianzas tomadas del ANOVA y que aquí se aplican solo de forma aproximada, dividiendo artificialmente los valores ajustados en grupos. El White test (reportado junto a esta) generaliza a Breusch-Pagan para detectar formas más complejas y no lineales de heterocedasticidad (White, 1980; ver referencias)."
+            ],
+            "Breusch-Pagan p": [
+                "Breusch-Pagan p"
             ],
             "Breusch-Pagan — what it assesses and when to use it:": [
                 "Breusch-Pagan — qué evalúa y cuándo usarlo:"
@@ -1549,9 +1558,6 @@
             "Criterion (author)": [
                 "Criterio (autor)"
             ],
-            "Criterion / test": [
-                "Criterio / prueba"
-            ],
             "Current N": [
                 "N actual"
             ],
@@ -2232,6 +2238,9 @@
             ],
             "External regressors were included: this is an ARIMAX fit, not a plain ARIMA.": [
                 "Se incluyeron regresores externos: este ajuste es ARIMAX, no un ARIMA simple."
+            ],
+            "External variables are only used by ARIMA and SARIMA, so this model leaves out: {vars}.": [
+                "Las variables externas solo se usan en ARIMA y SARIMA, así que este modelo deja fuera: {vars}."
             ],
             "Extreme": [
                 "Extremo"
@@ -3040,6 +3049,9 @@
             "Jarque-Bera could not be computed for these residuals.": [
                 "Jarque-Bera no se pudo calcular para estos residuos."
             ],
+            "Jarque-Bera p": [
+                "Jarque-Bera p"
+            ],
             "Jarque-Bera, skewness, and kurtosis help identify the type of deviation.": [
                 "Jarque-Bera, asimetría y curtosis ayudan a identificar el tipo de desviación."
             ],
@@ -3069,6 +3081,12 @@
             ],
             "Kline (2023) — general absolute minimum": [
                 "Kline (2023) — mínimo absoluto general"
+            ],
+            "Kolmogorov-Smirnov p": [
+                "Kolmogorov-Smirnov p"
+            ],
+            "Kurtosis p": [
+                "Curtosis p"
             ],
             "Kurtosis test": [
                 "Prueba de curtosis"
@@ -3111,12 +3129,6 @@
             ],
             "Layout": [
                 "Disposición"
-            ],
-            "Layout: Rotate": [
-                "Disposición: Rotar"
-            ],
-            "Layout: Type": [
-                "Disposición: Tipo"
             ],
             "Less powerful than Breusch-Pagan when the real heteroscedasticity is in fact simple and linear": [
                 "Menos potente que Breusch-Pagan cuando la heterocedasticidad real sí es simple y lineal"
@@ -4006,15 +4018,6 @@
             "Nodes": [
                 "Nodos"
             ],
-            "Nodes: Abbreviate": [
-                "Nodos: Abreviar"
-            ],
-            "Nodes: Shapes": [
-                "Nodos: Formas"
-            ],
-            "Nodes: Size": [
-                "Nodos: Tamaño"
-            ],
             "Non-estimable parameters": [
                 "Parámetros no estimables"
             ],
@@ -4146,6 +4149,15 @@
             ],
             "Not applicable: sphericity requires three or more measurements.": [
                 "No aplica: la esfericidad requiere tres o más mediciones."
+            ],
+            "Not applicable: {dep} must be > 0": [
+                "No aplicable: {dep} debe ser > 0"
+            ],
+            "Not applicable: {dep} must be >= 0": [
+                "No aplicable: {dep} debe ser >= 0"
+            ],
+            "Not applicable: {dep} must not contain zeros": [
+                "No aplicable: {dep} no debe contener ceros"
             ],
             "Not appropriate if the model includes the lagged dependent variable as a regressor; does not handle higher-order lags well": [
                 "No es adecuada si el modelo incluye la dependiente rezagada como regresor; no evalúa bien rezagos superiores"
@@ -4441,9 +4453,6 @@
             "Optional variable with the date or timestamp of each observation, used only to label the plots' horizontal axis. It is not required: if none is selected, Time Series assumes regularly spaced observations following row order and the declared periodicity, and labels the axis with the observation index (1, 2, 3, ...). This variable is not used to check for gaps or irregularities in the time spacing.": [
                 "Variable opcional con la fecha o marca temporal de cada observación, usada solo para etiquetar el eje horizontal de los gráficos. No es obligatoria: si no se selecciona ninguna, Series Temporales asume observaciones regularmente espaciadas siguiendo el orden de las filas y la periodicidad declarada, y etiqueta el eje con el índice de observación (1, 2, 3, ...). Esta variable no se usa para verificar vacíos o irregularidades en el espaciado temporal."
             ],
-            "Options": [
-                "Opciones"
-            ],
             "Orders observations by a variable (typically a predictor or the fitted values), omits a central band, and compares the residual sum of squares between the low-value and high-value subgroups using an F test (Goldfeld & Quandt, 1965). It is especially useful when variance is suspected to change in a stepped or marked way around an identifiable point of the ordering variable, rather than smoothly and continuously.": [
                 "Ordena las observaciones según una variable (típicamente un predictor o los valores ajustados), omite una franja central, y compara la suma de cuadrados residual entre el subgrupo con valores bajos y el subgrupo con valores altos mediante un test F (Goldfeld & Quandt, 1965). Es especialmente útil cuando se sospecha que la varianza cambia de forma escalonada o marcada en torno a un punto identificable de la variable ordenadora, más que de forma suave y continua."
             ],
@@ -4629,6 +4638,9 @@
             ],
             "Path diagram": [
                 "Diagrama de ruta"
+            ],
+            "Path labels": [
+                "Etiquetas de las rutas"
             ],
             "Paths": [
                 "Rutas"
@@ -5119,6 +5131,9 @@
             "Repeated, nested, or hierarchical data": [
                 "Datos repetidos, anidados o jerárquicos"
             ],
+            "Repeated-measures ANOVA": [
+                "ANOVA de medidas repetidas"
+            ],
             "Replaces the logit's independent-errors assumption with multivariate-normal errors, allowing correlation between alternatives": [
                 "Reemplaza el supuesto logit de errores independientes por errores con distribución normal multivariante, permitiendo correlación entre alternativas"
             ],
@@ -5319,6 +5334,9 @@
             ],
             "Root stability could not be computed for this model's AR/MA polynomial.": [
                 "No se pudo calcular la estabilidad de raíces para el polinomio AR/MA de este modelo."
+            ],
+            "Rotation": [
+                "Rotación"
             ],
             "Rows with valid group value": [
                 "Filas con valor válido de grupo"
@@ -5521,6 +5539,9 @@
             "Series with a compatible order of integration": [
                 "Series con orden de integración compatible"
             ],
+            "Shape": [
+                "Forma"
+            ],
             "Shapiro-Wilk (primary test): {result} (n = {nUsed}). This test looks at the residuals of the model, not the raw dependent variable.": [
                 "Shapiro-Wilk (prueba principal): {result} (n = {nUsed}). Esta prueba evalúa los residuos del modelo, no la variable dependiente en bruto."
             ],
@@ -5535,6 +5556,9 @@
             ],
             "Shapiro-Wilk is used because it retains the highest statistical power among common normality tests across nearly the full range of sample sizes (Razali & Wah, 2011; see references). A widespread recommendation to prefer Kolmogorov-Smirnov once n grows is a leftover from old software limitations, not a statistical reason.": [
                 "Se usa Shapiro-Wilk porque mantiene el mayor poder estadístico entre las pruebas de normalidad más comunes para prácticamente todo rango de tamaño muestral (Razali & Wah, 2011; ver referencias). La recomendación extendida de preferir Kolmogorov-Smirnov cuando n crece es un remanente de limitaciones de software antiguo, no una razón estadística."
+            ],
+            "Shapiro-Wilk p": [
+                "Shapiro-Wilk p"
             ],
             "Shapiro-Wilk test on these residuals: p {pValue}. {pValue2}": [
                 "Prueba de Shapiro-Wilk sobre estos residuos: p {pValue}. {pValue2}"
@@ -5623,8 +5647,14 @@
             "Simply the ratio between the largest and smallest sample variance among the k groups (Hartley, 1950). It is easy to compute and interpret, but its tabulated critical values are only strictly valid with balanced designs (equal n per group) and normality; it is therefore used more as a complementary descriptive indicator than as a primary formal test.": [
                 "Es simplemente la razón entre la varianza muestral mayor y la menor entre los k grupos (Hartley, 1950). Es fácil de calcular e interpretar, pero sus valores críticos tabulados solo son estrictamente válidos con diseños balanceados (mismo n por grupo) y normalidad; por eso se usa más como indicador descriptivo complementario que como prueba formal principal."
             ],
+            "Size": [
+                "Tamaño"
+            ],
             "Skewness of the distribution only": [
                 "Solo asimetría de la distribución"
+            ],
+            "Skewness p": [
+                "Asimetría p"
             ],
             "Skewness test": [
                 "Prueba de asimetría"
@@ -5832,6 +5862,9 @@
             ],
             "Systematic curvature, strong tail departures, or isolated points far from the line suggest that the normality assumption should be reviewed together with the numerical tests.": [
                 "Curvatura sistemática, desviaciones fuertes en las colas o puntos aislados alejados de la línea sugieren revisar el supuesto de normalidad junto con las pruebas numéricas."
+            ],
+            "Tables": [
+                "Tablas"
             ],
             "Taken together, at least one diagnostic area shows clear evidence of deviation and should be addressed before relying on this fit.": [
                 "En conjunto, al menos un área de diagnóstico muestra evidencia clara de incumplimiento y debería atenderse antes de confiar en este ajuste."
@@ -6301,6 +6334,9 @@
             "The partial residual plot shows the same thing graphically: the working residuals plus the predictor's linear contribution, against the predictor. A smooth curve that departs from the straight line points to non-linearity.": [
                 "El gráfico de residuos parciales muestra lo mismo de forma gráfica: los residuos de trabajo más la contribución lineal del predictor, frente al predictor. Una curva suavizada que se aparta de la recta apunta a no linealidad."
             ],
+            "The path diagram could not be drawn: {message}": [
+                "No se pudo dibujar el diagrama de ruta: {message}"
+            ],
             "The plot internal state does not contain the expected columns.": [
                 "El estado interno del gráfico no contiene las columnas esperadas."
             ],
@@ -6730,6 +6766,9 @@
             "This library summarizes the assumptions and tests used across AssumptionsLab. Its purpose is not to analyze data directly, but to serve as a methodological guide for interpreting the tests within each analysis.": [
                 "Esta biblioteca resume los supuestos y pruebas usados en AssumptionsLab. Su propósito no es analizar datos directamente, sino servir como guía metodológica para interpretar las pruebas dentro de cada análisis."
             ],
+            "This model uses one series. Only {used} was analyzed; choose VAR or VECM to analyze several series together.": [
+                "Este modelo usa una sola serie. Solo se analizó {used}; elija VAR o VECM para analizar varias series juntas."
+            ],
             "This plot compares the observed standardized distribution with the theoretical normal curve.": [
                 "Este gráfico compara la distribución estandarizada observada con la curva normal teórica."
             ],
@@ -6810,6 +6849,9 @@
             ],
             "Total rows": [
                 "Filas totales"
+            ],
+            "Transformation": [
+                "Transformación"
             ],
             "Transformation (log, root, inverse)": [
                 "Transformación (log, raíz, inversa)"
@@ -8344,7 +8386,7 @@
             "{scope} | {test}: p = {pValue}, n = {value}. Significant deviation from normality.": [
                 "{scope} | {test}: p = {pValue}, n = {value}. Desviación significativa de normalidad."
             ],
-            "{significant} de {total} tests suggest significant deviation": [
+            "{significant} of {total} tests suggest significant deviation": [
                 "{significant} de {total} pruebas sugieren desviación significativa"
             ],
             "{smallCells} of {cellN} cell(s) have fewer than 5 cases ({smallCells2}); the max/min ratio is {balanceRatio}.": [
@@ -8427,6 +8469,9 @@
             ],
             "|studentized residual| > 3": [
                 "|residuo studentizado| > 3"
+            ],
+            "|studentized residual| > {value}": [
+                "|residuo studentizado| > {value}"
             ],
             "α = 1/θ": [
                 "α = 1/θ"

@@ -111,6 +111,10 @@ msgstr ""
 msgid "|studentized residual| > 3"
 msgstr ""
 
+#: R/shared-helpers.R
+msgid "|studentized residual| > {value}"
+msgstr ""
+
 #: R/logcheck.b.R
 msgid "1 - Specificity"
 msgstr ""
@@ -506,6 +510,10 @@ msgstr ""
 msgid "Abbreviate to 8 characters"
 msgstr ""
 
+#: pathCheck/options/diagramAbbreviate.title
+msgid "Abbreviation"
+msgstr ""
+
 #: timeCheck/results/modelDescription.title
 msgid "About this model"
 msgstr ""
@@ -801,6 +809,10 @@ msgstr ""
 
 #: R/groupcheck.b.R
 msgid "Analyzed variable"
+msgstr ""
+
+#: regCheck/results/transformationNormality.columns.title
+msgid "Anderson-Darling p"
 msgstr ""
 
 #: R/anovacheck.b.R
@@ -1605,6 +1617,10 @@ msgid ""
 "White test (reported alongside) generalizes Breusch-Pagan to detect more "
 "complex, non-linear forms of heteroscedasticity (White, 1980; see "
 "references)."
+msgstr ""
+
+#: regCheck/results/transformationFit.columns.title
+msgid "Breusch-Pagan p"
 msgstr ""
 
 #: R/relatedcheck.b.R R/texts.R
@@ -3008,11 +3024,6 @@ msgstr ""
 msgid "Criterion (author)"
 msgstr ""
 
-#: regCheck/results/transformationNormality.columns.title
-#: regCheck/results/transformationFit.columns.title
-msgid "Criterion / test"
-msgstr ""
-
 #: pathCheck/results/modelSummary.title
 msgid "Current model"
 msgstr ""
@@ -4291,6 +4302,10 @@ msgstr ""
 
 #: timeCheck/options/exogenous.title timeCheck/ui[0][1].label
 msgid "External Variables"
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "External variables are only used by ARIMA and SARIMA, so this model leaves out: {vars}."
 msgstr ""
 
 #: R/texts.R groupCheck/results/outliers.columns.title
@@ -5790,6 +5805,10 @@ msgstr ""
 msgid "Jarque-Bera could not be computed for these residuals."
 msgstr ""
 
+#: regCheck/results/transformationNormality.columns.title
+msgid "Jarque-Bera p"
+msgstr ""
+
 #: R/relatedcheck.b.R
 msgid ""
 "Jarque-Bera, skewness, and kurtosis help identify the type of deviation."
@@ -5834,10 +5853,18 @@ msgstr ""
 msgid "Kline (2023) — general absolute minimum"
 msgstr ""
 
+#: regCheck/results/transformationNormality.columns.title
+msgid "Kolmogorov-Smirnov p"
+msgstr ""
+
 #: R/relatedcheck.b.R
 msgid ""
 "KS and Anderson-Darling compare the empirical shape with a theoretical "
 "normal distribution."
+msgstr ""
+
+#: regCheck/results/transformationNormality.columns.title
+msgid "Kurtosis p"
 msgstr ""
 
 #: R/anovacheck.b.R R/groupcheck.b.R R/pathcheck.b.R R/regcheck.b.R
@@ -5880,14 +5907,6 @@ msgstr ""
 
 #: pathCheck/ui[3][6].label
 msgid "Layout"
-msgstr ""
-
-#: pathCheck/options/diagramRotate.title
-msgid "Layout: Rotate"
-msgstr ""
-
-#: pathCheck/options/diagramLayout.title
-msgid "Layout: Type"
 msgstr ""
 
 #: R/assumptionlibrary.b.R
@@ -7271,18 +7290,6 @@ msgstr ""
 msgid "Nodes"
 msgstr ""
 
-#: pathCheck/options/diagramAbbreviate.title
-msgid "Nodes: Abbreviate"
-msgstr ""
-
-#: pathCheck/options/diagramShape.title
-msgid "Nodes: Shapes"
-msgstr ""
-
-#: pathCheck/options/diagramNodeSize.title
-msgid "Nodes: Size"
-msgstr ""
-
 #: R/regcheck.b.R
 msgid "Non-estimable parameters"
 msgstr ""
@@ -7504,6 +7511,18 @@ msgstr ""
 
 #: R/relatedcheck.b.R
 msgid "Not applicable: sphericity requires three or more measurements."
+msgstr ""
+
+#: R/regcheck.b.R
+msgid "Not applicable: {dep} must be > 0"
+msgstr ""
+
+#: R/regcheck.b.R
+msgid "Not applicable: {dep} must be >= 0"
+msgstr ""
+
+#: R/regcheck.b.R
+msgid "Not applicable: {dep} must not contain zeros"
 msgstr ""
 
 #: R/assumptionlibrary.b.R
@@ -7911,10 +7930,6 @@ msgid ""
 "order and the declared periodicity, and labels the axis with the observation"
 " index (1, 2, 3, ...). This variable is not used to check for gaps or "
 "irregularities in the time spacing."
-msgstr ""
-
-#: pathCheck/ui[5].label
-msgid "Options"
 msgstr ""
 
 #: logCheck/results/oddsRatios.columns.title
@@ -8340,6 +8355,10 @@ msgstr ""
 
 #: pathCheck/results/pathDiagram.title
 msgid "Path Diagram (SVG)"
+msgstr ""
+
+#: pathCheck/options/diagramEdgeLabel.title
+msgid "Path labels"
 msgstr ""
 
 #: pathCheck/options/relations.title
@@ -9159,6 +9178,10 @@ msgstr ""
 msgid "Repeated, nested, or hierarchical data"
 msgstr ""
 
+#: R/relatedcheck.b.R
+msgid "Repeated-measures ANOVA"
+msgstr ""
+
 #: R/assumptionlibrary.b.R
 msgid ""
 "Replaces the logit's independent-errors assumption with multivariate-normal "
@@ -9554,6 +9577,10 @@ msgid ""
 "Root stability could not be computed for this model's AR/MA polynomial."
 msgstr ""
 
+#: pathCheck/options/diagramRotate.title
+msgid "Rotation"
+msgstr ""
+
 #: R/groupcheck.b.R
 msgid "Rows with valid group value"
 msgstr ""
@@ -9861,6 +9888,10 @@ msgstr ""
 msgid "Series with a compatible order of integration"
 msgstr ""
 
+#: pathCheck/options/diagramShape.title
+msgid "Shape"
+msgstr ""
+
 #: R/relatedcheck.b.R
 msgid "Shapiro-Wilk is sensitive in small and moderate samples."
 msgstr ""
@@ -9893,6 +9924,10 @@ msgid ""
 "& Wah, 2011; see references). A widespread recommendation to prefer "
 "Kolmogorov-Smirnov once n grows is a leftover from old software limitations,"
 " not a statistical reason."
+msgstr ""
+
+#: regCheck/results/transformationNormality.columns.title
+msgid "Shapiro-Wilk p"
 msgstr ""
 
 #: pathCheck/ui[3][3].label
@@ -10082,12 +10117,20 @@ msgid ""
 "complementary descriptive indicator than as a primary formal test."
 msgstr ""
 
+#: pathCheck/options/diagramNodeSize.title
+msgid "Size"
+msgstr ""
+
 #: R/anovacheck.b.R
 msgid "skew, heavy tails, several peaks, or an excess of extreme cases."
 msgstr ""
 
 #: R/assumptionlibrary.b.R
 msgid "Skewness of the distribution only"
+msgstr ""
+
+#: regCheck/results/transformationNormality.columns.title
+msgid "Skewness p"
 msgstr ""
 
 #: R/anovacheck.b.R R/groupcheck.b.R R/pathcheck.b.R R/regcheck.b.R
@@ -10440,6 +10483,10 @@ msgid ""
 "Systematic curvature, strong tail departures, or isolated points far from "
 "the line suggest that the normality assumption should be reviewed together "
 "with the numerical tests."
+msgstr ""
+
+#: pathCheck/ui[5].label
+msgid "Tables"
 msgstr ""
 
 #: R/timecheck.b.R
@@ -11274,6 +11321,10 @@ msgid ""
 " smooth curve that departs from the straight line points to non-linearity."
 msgstr ""
 
+#: R/pathcheck.b.R
+msgid "The path diagram could not be drawn: {message}"
+msgstr ""
+
 #: R/texts.R
 msgid ""
 "The Pearson dispersion ratio (Pearson chi-square divided by its degrees of "
@@ -12041,6 +12092,10 @@ msgid ""
 " a methodological guide for interpreting the tests within each analysis."
 msgstr ""
 
+#: R/timecheck.b.R
+msgid "This model uses one series. Only {used} was analyzed; choose VAR or VECM to analyze several series together."
+msgstr ""
+
 #: R/groupcheck.b.R
 msgid ""
 "This plot compares the observed standardized distribution with the "
@@ -12206,6 +12261,11 @@ msgstr ""
 msgid ""
 "transform the series to returns (log-differences) before fitting the GARCH "
 "model, if it is not stationary"
+msgstr ""
+
+#: regCheck/results/transformationNormality.columns.title
+#: regCheck/results/transformationFit.columns.title
+msgid "Transformation"
 msgstr ""
 
 #: R/assumptionlibrary.b.R
@@ -14583,7 +14643,7 @@ msgid ""
 msgstr ""
 
 #: R/relatedcheck.b.R
-msgid "{significant} de {total} tests suggest significant deviation"
+msgid "{significant} of {total} tests suggest significant deviation"
 msgstr ""
 
 #: R/relatedcheck.b.R

@@ -667,7 +667,7 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                         interpretation <- .("Compatible with approximate normality")
                         norm_recommendation <- .("The overall evidence does not suggest significant deviation.")
                     } else {
-                        interpretation <- jmvcore::format(.("{significant} de {total} tests suggest significant deviation"), significant = significant, total = total)
+                        interpretation <- jmvcore::format(.("{significant} of {total} tests suggest significant deviation"), significant = significant, total = total)
                         norm_recommendation <- .("Review the Q-Q plot, outliers, and robustness of the decision.")
                     }
 
@@ -1132,7 +1132,15 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                     Y <- as.matrix(dat2[, measures, drop = FALSE])
                     S <- stats::cov(Y, use = "complete.obs")
 
+                    # Mauchly's test needs orthonormal contrasts: the Helmert
+                    # columns are orthogonal but have different lengths, which
+                    # made W about 0.75 for k = 3 even under perfect sphericity.
+                    # ES: La prueba de Mauchly necesita contrastes ortonormales:
+                    # las columnas de Helmert son ortogonales pero de distinta
+                    # longitud, lo que daba W de 0.75 para k = 3 aun con
+                    # esfericidad perfecta.
                     H <- stats::contr.helmert(k)
+                    H <- sweep(H, 2, sqrt(colSums(H^2)), "/")
                     C <- t(H)
                     S_c <- C %*% S %*% t(C)
 
@@ -1143,7 +1151,10 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                     W <- prod(eig) / ((mean(eig))^p_dim)
 
                     df <- (p_dim * (p_dim + 1) / 2) - 1
-                    chi <- -(n_used - 1) * log(W)
+                    # Bartlett-type correction, as in stats::mauchly.test().
+                    # ES: Corrección tipo Bartlett, como en stats::mauchly.test().
+                    rho <- 1 - (2 * p_dim^2 + p_dim + 2) / (6 * p_dim * (n_used - 1))
+                    chi <- -(n_used - 1) * rho * log(W)
                     p <- stats::pchisq(chi, df = df, lower.tail = FALSE)
 
                     gg <- (sum(eig)^2) / (p_dim * sum(eig^2))
@@ -1555,7 +1566,7 @@ method_i <<- method_i + 1
                     add_method(
                         .("Three or more measurements"),
                         .("Acceptable normality/residuals, compatible sphericity, and no relevant outliers."),
-                        "ANOVA de medidas repetidas",
+                        .("Repeated-measures ANOVA"),
                         .("Use when the design is complete and the measurements are comparable.")
                     )
 
@@ -1581,7 +1592,7 @@ method_i <<- method_i + 1
                     add_method(
                         .("Three or more measurements"),
                         .("Compatible sphericity according to the available diagnostic evidence."),
-                        "ANOVA de medidas repetidas",
+                        .("Repeated-measures ANOVA"),
                         .("Use if normality, outliers, and the substantive design are also acceptable.")
                     )
                 }

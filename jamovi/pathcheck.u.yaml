@@ -72,36 +72,40 @@ children:
         name: showDiagram
       - type: Label
         label: Paths
-      - type: ComboBox
-        name: diagramEdgeLabel
-        enable: (showDiagram)
+        children:
+          - type: ComboBox
+            name: diagramEdgeLabel
+            enable: (showDiagram)
       - type: Label
         label: Show
-      - type: CheckBox
-        name: diagramShowErrors
-        enable: (showDiagram)
-      - type: CheckBox
-        name: diagramOffsetLabels
-        enable: (showDiagram)
+        children:
+          - type: CheckBox
+            name: diagramShowErrors
+            enable: (showDiagram)
+          - type: CheckBox
+            name: diagramOffsetLabels
+            enable: (showDiagram)
       - type: Label
         label: Layout
-      - type: ComboBox
-        name: diagramLayout
-        enable: (showDiagram)
-      - type: ComboBox
-        name: diagramRotate
-        enable: (showDiagram)
+        children:
+          - type: ComboBox
+            name: diagramLayout
+            enable: (showDiagram)
+          - type: ComboBox
+            name: diagramRotate
+            enable: (showDiagram)
       - type: Label
         label: Nodes
-      - type: ComboBox
-        name: diagramNodeSize
-        enable: (showDiagram)
-      - type: ComboBox
-        name: diagramShape
-        enable: (showDiagram)
-      - type: ComboBox
-        name: diagramAbbreviate
-        enable: (showDiagram)
+        children:
+          - type: ComboBox
+            name: diagramNodeSize
+            enable: (showDiagram)
+          - type: ComboBox
+            name: diagramShape
+            enable: (showDiagram)
+          - type: ComboBox
+            name: diagramAbbreviate
+            enable: (showDiagram)
 
   - type: CollapseBox
     label: 'Plots: Residuals'
@@ -121,7 +125,7 @@ children:
 
 
   - type: CollapseBox
-    label: Options
+    label: Tables
     collapsed: true
     children:
       - type: CheckBox

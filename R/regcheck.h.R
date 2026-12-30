@@ -1065,24 +1065,50 @@ regCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "factors"),
                 columns=list(
                     list(
+                        `name`="transformation", 
+                        `title`="Transformation", 
+                        `type`="text"),
+                    list(
+                        `name`="applicability", 
+                        `title`="Applicability", 
+                        `type`="text"),
+                    list(
                         `name`="criterion", 
-                        `title`="Criterion / test", 
+                        `title`="Suggested criterion", 
                         `type`="text"),
                     list(
-                        `name`="original", 
-                        `title`="Original", 
-                        `type`="text"),
+                        `name`="shapiroP", 
+                        `title`="Shapiro-Wilk p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"),
                     list(
-                        `name`="logTrans", 
-                        `title`="log(Y)", 
-                        `type`="text"),
+                        `name`="ksP", 
+                        `title`="Kolmogorov-Smirnov p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"),
                     list(
-                        `name`="sqrtTrans", 
-                        `title`="sqrt(Y)", 
-                        `type`="text"),
+                        `name`="adP", 
+                        `title`="Anderson-Darling p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"),
                     list(
-                        `name`="inverseTrans", 
-                        `title`="1/Y", 
+                        `name`="jbP", 
+                        `title`="Jarque-Bera p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"),
+                    list(
+                        `name`="skewP", 
+                        `title`="Skewness p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"),
+                    list(
+                        `name`="kurtP", 
+                        `title`="Kurtosis p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"),
+                    list(
+                        `name`="evaluation", 
+                        `title`="Evaluation", 
                         `type`="text"))))
             self$add(jmvcore::Table$new(
                 options=options,
@@ -1096,24 +1122,26 @@ regCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     "factors"),
                 columns=list(
                     list(
-                        `name`="criterion", 
-                        `title`="Criterion / test", 
+                        `name`="transformation", 
+                        `title`="Transformation", 
                         `type`="text"),
                     list(
-                        `name`="original", 
-                        `title`="Original", 
+                        `name`="applicability", 
+                        `title`="Applicability", 
                         `type`="text"),
                     list(
-                        `name`="logTrans", 
-                        `title`="log(Y)", 
-                        `type`="text"),
+                        `name`="bpP", 
+                        `title`="Breusch-Pagan p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"),
                     list(
-                        `name`="sqrtTrans", 
-                        `title`="sqrt(Y)", 
-                        `type`="text"),
+                        `name`="adjR2", 
+                        `title`="Adjusted R²", 
+                        `type`="number", 
+                        `format`="zto"),
                     list(
-                        `name`="inverseTrans", 
-                        `title`="1/Y", 
+                        `name`="evaluation", 
+                        `title`="Evaluation", 
                         `type`="text"))))
             self$add(jmvcore::Html$new(
                 options=options,

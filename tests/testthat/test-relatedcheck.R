@@ -115,3 +115,28 @@ test_that("relatedCheck returns quietly (no error) when only one measure is sele
         )
     )
 })
+
+# -----------------------------------------------------------------------------
+# Mauchly's test matches stats::mauchly.test(). Before 1.8.3 the Helmert
+# contrasts were not normalised, so W was about 0.75 for three measurements
+# even under perfect sphericity and the test almost always rejected.
+# ES: La prueba de Mauchly coincide con stats::mauchly.test(). Antes de la
+# 1.8.3 los contrastes de Helmert no estaban normalizados, así que W rondaba
+# 0.75 con tres mediciones aun con esfericidad perfecta y la prueba casi
+# siempre rechazaba.
+# -----------------------------------------------------------------------------
+test_that("relatedCheck's Mauchly test matches stats::mauchly.test()", {
+    for (k in 3:4) {
+        set.seed(20261230 + k)
+        base <- rnorm(60)
+        rel <- as.data.frame(sapply(seq_len(k), function(j) base + rnorm(60, sd = j / 2)))
+        names(rel) <- paste0("t", seq_len(k))
+        ref <- stats::mauchly.test(lm(as.matrix(rel) ~ 1), X = ~1)
+
+        res <- AssumptionsLab::relatedCheck(data = rel, measures = names(rel))
+        sph <- res$sphericity$asDF
+        row <- sph[grepl("Mauchly", sph$diagnostic), , drop = FALSE]
+        expect_equal(as.numeric(row$value[1]), unname(ref$statistic), tolerance = 1e-6)
+        expect_equal(as.numeric(row$p[1]), ref$p.value, tolerance = 1e-6)
+    }
+})

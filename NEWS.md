@@ -1,4 +1,7 @@
-# AssumptionsLab (development version)
+# AssumptionsLab 1.8.3 (2026-12-30)
+
+Answers jamovi's audit of 1.8.2 (2026-12-25) and gathers the fixed texts under
+"Help". No option was renamed, so saved analyses open as before.
 
 ## Report content and Help
 
@@ -13,6 +16,64 @@
   decisions, the methodological foundations and the scope note are fixed
   texts, so they now follow "Help" too. The methodological reading of the
   user's series is always shown. New test in `test-timecheck.R`.
+
+## English results no longer show Spanish text
+
+- Regression: the "Not applicable" rows of the transformation tables
+  (dependent variable with zeros or negative values) go through `.()`.
+- Related Groups: "Repeated-measures ANOVA" in the methods table and
+  "{significant} of {total} tests…" in the normality summary.
+- Path Analysis: the error shown when the diagram cannot be drawn.
+- Regression and ANOVA influence tables: the criterion is
+  "|studentized residual| > 3" (`.al_influence_diagnostics()` now
+  receives the translator).
+- The internal `stop()` messages in Regression are in English too.
+- New test `test-english-output.R` runs Regression, ANOVA, Related Groups,
+  Path Analysis and Time Series in English and fails on Spanish words.
+
+## Time Series: univariate models say which series they analyse
+
+- ARIMA, SARIMA, ETS and GARCH analyse one series. When several are
+  selected, only the first is kept, before the complete-case step (gaps
+  in the other series no longer remove observations), a notice names
+  the analysed series, and the model profile lists only that series.
+- A notice says when the external variables are left out (ETS, VAR,
+  VECM, GARCH).
+
+## Regression transformation tables
+
+- One row per transformation (Original, log, sqrt, 1/Y) and one column
+  per statistic. p-values and adjusted R² are number columns, so they
+  follow the number format chosen in jamovi. The rows are created in
+  `.init()`.
+
+## Smaller state in the logistic linearity plots
+
+- Logistic, Ordinal and Multinomial compute the binned empirical logits
+  in `.run()` and store only those points, not the model data, in the
+  plot state saved in the `.omv` file. Shared helper
+  `.al_empirical_logit_bins()`.
+
+## Plots that do not apply are hidden
+
+- Regression hides the predictor effects plot and its guide, and
+  Logistic hides the linearity plot, when the model has no numeric
+  predictors, as Ordinal, Multinomial and Count already did.
+
+## Path Analysis panel
+
+- The diagram controls sit inside their headings (Paths, Show, Layout,
+  Nodes) with short titles: Path labels, Type, Rotation, Size, Shape,
+  Abbreviation. The "Options" box is now "Tables".
+
+## Fix: Mauchly's test in Related Groups
+
+- The Helmert contrasts were not normalised, so with three or more
+  measurements W was about 0.75 even under perfect sphericity, the test
+  almost always rejected and the Greenhouse-Geisser epsilon was too low.
+  The contrasts are now orthonormal and the chi-square uses the same
+  correction as `stats::mauchly.test()`; a new test checks W and p
+  against it.
 
 # AssumptionsLab 1.8.2 (2026-12-16)
 

@@ -1113,7 +1113,7 @@
 # sobre por qué el "Mahalanobis" de groupCheck y pathCheck nunca deben
 # fusionarse pese al nombre compartido (son estadísticos distintos).
 # -----------------------------------------------------------------------------
-.al_influence_diagnostics <- function(n, p_model, residuals_stud, leverage, cooks_d, dffits, top_n = 20) {
+.al_influence_diagnostics <- function(., n, p_model, residuals_stud, leverage, cooks_d, dffits, top_n = 20) {
     cook_cut <- 4 / n
     lev_cut <- 2 * p_model / n
     dffits_cut <- 2 * sqrt(p_model / n)
@@ -1126,7 +1126,7 @@
 
         if (!is.na(.al_clean_num(residuals_stud[i])) &&
             abs(residuals_stud[i]) > stud_cut)
-            f <- c(f, paste0("|res. stud.| > ", round(stud_cut, 3)))
+            f <- c(f, jmvcore::format(.("|studentized residual| > {value}"), value = round(stud_cut, 3)))
 
         if (!is.na(.al_clean_num(leverage[i])) &&
             leverage[i] > lev_cut)
@@ -1249,4 +1249,54 @@
     if (length(ids) != n || anyNA(ids))
         ids <- seq_len(n)
     if (is.null(keep)) ids else ids[keep]
+}
+
+# -----------------------------------------------------------------------------
+# .al_empirical_logit_bins(x, y, bins) / .al_lin_bins(options)
+#
+# Input: x - a numeric predictor; y - a 0/1 outcome of the same length;
+#   bins - the number of quantile bins (option linBins).
+# Output: a data frame with one row per bin (mean_x, logit, n), or NULL when
+#   x has fewer than three distinct values.
+#
+# Logistic, Ordinal and Multinomial compute these bins in .run() and store
+# only them in the linearity plot's state, not the model data (jamovi audit
+# of 1.8.2): the state is saved in the .omv file and the plot only draws a
+# few points per predictor. linBins is in the plot's clearWith, so changing
+# it recomputes the state.
+# ES: Logística, Ordinal y Multinomial calculan estos grupos en .run() y
+# guardan solo eso en el state del gráfico de linealidad, no los datos del
+# modelo (auditoría de jamovi de la 1.8.2): el state se guarda en el .omv y
+# el gráfico solo dibuja unos pocos puntos por predictor. linBins está en el
+# clearWith del gráfico, así que al cambiarlo se recalcula el state.
+# -----------------------------------------------------------------------------
+.al_lin_bins <- function(options) {
+    bins <- tryCatch(as.integer(options$linBins), error = function(e) 8L)
+    if (length(bins) == 0 || is.na(bins) || bins < 4) bins <- 8L
+    bins
+}
+
+.al_empirical_logit_bins <- function(x, y, bins = 8) {
+    ok <- !is.na(x) & !is.na(y)
+    x <- x[ok]; y <- y[ok]
+    if (length(unique(x)) < 3)
+        return(NULL)
+
+    probs <- seq(0, 1, length.out = bins + 1)
+    qs <- unique(stats::quantile(x, probs = probs, na.rm = TRUE))
+    if (length(qs) < 3)
+        return(NULL)
+
+    grp <- cut(x, breaks = qs, include.lowest = TRUE)
+    mean_x <- tapply(x, grp, mean)
+    n_grp <- tapply(y, grp, length)
+    events_grp <- tapply(y, grp, sum)
+    p_hat <- (events_grp + 0.5) / (n_grp + 1)
+    logit_hat <- log(p_hat / (1 - p_hat))
+
+    data.frame(
+        mean_x = as.numeric(mean_x),
+        logit = as.numeric(logit_hat),
+        n = as.numeric(n_grp)
+    )
 }
