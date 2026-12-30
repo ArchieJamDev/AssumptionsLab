@@ -1,3 +1,19 @@
+# AssumptionsLab (development version)
+
+## Report content and Help
+
+- The "Output" heading at the top of every analysis panel is now a
+  collapsible box called "Report content" ("Contenido del reporte" in
+  Spanish). It holds the options that choose what the report shows.
+- The "Explanations" checkbox is now "Help" ("Ayudas"). It still controls
+  the `showGuides` option, so saved analyses open as before. It turns on
+  or off every fixed text that does not change with the data, the content
+  of the future help panel.
+- Time Series: the model description, the two tables of assumptions and
+  decisions, the methodological foundations and the scope note are fixed
+  texts, so they now follow "Help" too. The methodological reading of the
+  user's series is always shown. New test in `test-timecheck.R`.
+
 # AssumptionsLab 1.8.2 (2026-12-16)
 
 Answers jamovi's audit of 1.8.1. Results do not change and saved analyses
