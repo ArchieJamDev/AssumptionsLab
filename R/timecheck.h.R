@@ -151,11 +151,13 @@ timeCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Html$new(
                 options=options,
                 name="modelDescription",
-                title="About this model"))
+                title="About this model",
+                visible="(showGuides)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="conditionsMatrix",
                 title="Assumptions and conditions to evaluate",
+                visible="(showGuides)",
                 clearWith=list(
                     "dateVar",
                     "exogenous",
@@ -180,6 +182,7 @@ timeCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 options=options,
                 name="decisionsMatrix",
                 title="Methodological function and associated decision",
+                visible="(showGuides)",
                 clearWith=list(
                     "dateVar",
                     "exogenous",
@@ -325,7 +328,8 @@ timeCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Html$new(
                 options=options,
                 name="foundations",
-                title="Methodological foundations and references"))
+                title="Methodological foundations and references",
+                visible="(showGuides)"))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="diagnosticsActions",
@@ -349,7 +353,8 @@ timeCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
             self$add(jmvcore::Html$new(
                 options=options,
                 name="implementationNotes",
-                title="Scope of this version"))}))
+                title="Scope of this version",
+                visible="(showGuides)"))}))
 
 timeCheckBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
     "timeCheckBase",

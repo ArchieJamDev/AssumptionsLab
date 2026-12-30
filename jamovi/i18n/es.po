@@ -5317,8 +5317,8 @@ msgstr "Varianza Explicada (R²)"
 #: multCheck/options/showGuides.title ordCheck/options/showGuides.title
 #: pathCheck/options/showGuides.title regCheck/options/showGuides.title
 #: relatedCheck/options/showGuides.title timeCheck/options/showGuides.title
-msgid "Explanations"
-msgstr "Explicaciones"
+msgid "Help"
+msgstr "Ayudas"
 
 #: R/assumptionlibrary.b.R
 msgid ""
@@ -9850,8 +9850,8 @@ msgstr ""
 #: logCheck/ui[1].label multCheck/ui[1].label ordCheck/ui[1].label
 #: pathCheck/ui[2].label regCheck/ui[1].label relatedCheck/ui[1].label
 #: timeCheck/ui[1].label
-msgid "Output"
-msgstr "Salida"
+msgid "Report content"
+msgstr "Contenido del reporte"
 
 #: R/assumptionlibrary.b.R
 msgid "Outside Q1 − 1.5·IQR or Q3 + 1.5·IQR"
@@ -12026,13 +12026,15 @@ msgstr "Mostrar"
 #: relatedCheck/options/showGuides.description
 #: timeCheck/options/showGuides.description
 msgid ""
-"Show the fixed explanations: the introduction and the guides on how to read "
-"each test and plot. Uncheck for a compact report; the applied "
-"interpretations of your own results are always shown."
+"Show the help texts: the fixed content that does not change with your "
+"data, such as the introduction and the guides on how to read each test and "
+"plot. Uncheck for a compact report; the applied interpretations of your own "
+"results are always shown."
 msgstr ""
-"Muestra las explicaciones fijas: la introducción y las guías para leer cada "
-"prueba y gráfico. Desmárquela para un informe compacto; las interpretaciones"
-" aplicadas a sus propios resultados se muestran siempre."
+"Muestra las ayudas: el contenido fijo que no cambia con sus datos, como la "
+"introducción y las guías para leer cada prueba y gráfico. Desmárquela para un "
+"reporte compacto; las interpretaciones aplicadas a sus propios resultados se "
+"muestran siempre."
 
 #: pathCheck/options/diagramShowErrors.description
 msgid ""

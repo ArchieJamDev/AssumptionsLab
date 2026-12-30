@@ -146,12 +146,12 @@ test_that("regCheck's suggested decision reacts to small-sample non-normal resid
 })
 
 # -----------------------------------------------------------------------------
-# Second jamovi review: "Explanations" hides the fixed guides only, and the
+# Second jamovi review: "Help" hides the fixed guides only, and the
 # correlation plots follow the "Diagnostic plots" master switch.
-# ES: Segunda revisión de jamovi: "Explanations" oculta solo las guías fijas,
+# ES: Segunda revisión de jamovi: "Help" oculta solo las guías fijas,
 # y los gráficos de correlación siguen el interruptor "Diagnostic plots".
 # -----------------------------------------------------------------------------
-test_that("regCheck hides only the fixed guides when Explanations is off", {
+test_that("regCheck hides only the fixed guides when Help is off", {
     data <- edgeBaseData(n = 40)
     res <- AssumptionsLab::regCheck(data = data, dep = "dep",
         covs = c("cov1", "cov2"), showGuides = FALSE)

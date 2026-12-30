@@ -181,3 +181,31 @@ test_that("timeCheck's tryCatch-wrapped VECM fitting tolerates two short series"
 # before the analysis logic ever runs - not a state the module needs to
 # guard against, the same reason no other test file here tries omitting
 # its own mandatory dep/group argument either.
+
+# -----------------------------------------------------------------------------
+# "Help" (showGuides) also hides the fixed Time Series content that does not
+# depend on the data: model description, conditions tables, foundations and
+# scope note. The methodological reading of the user's series stays.
+# ES: "Help" (showGuides) también oculta el contenido fijo de Series
+# temporales que no depende de los datos: descripción del modelo, tablas de
+# condiciones, fundamentos y alcance. La lectura metodológica de la serie
+# del usuario se mantiene.
+# -----------------------------------------------------------------------------
+test_that("timeCheck hides its fixed help content when Help is off", {
+    data <- edgeTimeSeriesData(n = 40)
+    fixed <- c("intro", "modelDescription", "conditionsMatrix",
+               "decisionsMatrix", "foundations", "implementationNotes")
+
+    off <- AssumptionsLab::timeCheck(data = data, series = "serie_niño",
+        model = "arima", showGuides = FALSE)
+    for (item in off$items)
+        if (item$name %in% fixed)
+            expect_false(item$visible, info = item$name)
+    expect_true(off$interpretation$visible)
+
+    on <- AssumptionsLab::timeCheck(data = data, series = "serie_niño",
+        model = "arima")
+    for (item in on$items)
+        if (item$name %in% fixed)
+            expect_true(item$visible, info = item$name)
+})
