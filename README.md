@@ -329,6 +329,7 @@ testthat::test_dir("tests/testthat")  # run the edge-case suite
 | 8 | Submission to the jamovi Library: 1.8.0 accepted on 2026-12-03 | ✅ Done |
 | 8.1 | Release 1.8.1, with Zenodo DOI [10.5281/zenodo.24798341](https://doi.org/10.5281/zenodo.24798341): case numbers as jamovi's row numbers, visibility declared in .r.yaml, rows created in `.init()`, translatable sentences without fragments or HTML (jamovi audit of 1.8.0) | ✅ Done |
 | 8.2 | Release 1.8.2, with Zenodo DOI [10.5281/zenodo.25636478](https://doi.org/10.5281/zenodo.25636478): case numbers as jamovi's row numbers in Independent Groups, Related Groups and Path Analysis, compiled Spanish translations, plot visibility declared in .r.yaml for every analysis (jamovi audit of 1.8.1) | ✅ Done |
+| 8.3 | Release 1.8.3, with Zenodo DOI [10.5281/zenodo.25830319](https://doi.org/10.5281/zenodo.25830319): English results without Spanish text, Time Series says which series it analyses, numeric transformation tables, smaller plot state, "Report content" and "Help" in every panel, corrected Mauchly test (jamovi audit of 1.8.2) | ✅ Done |
 | 9 | Count and rate regression (Poisson, negative binomial), released in 1.8.0 | ✅ Done |
 | 10 | Cox regression | 🗓 Planned |
 | Next | SEM and PLS-SEM, Bayesian methods, multilevel models, survival analysis, meta-analysis | 🗓 Planned |
@@ -352,9 +353,9 @@ Citation metadata is in [CITATION.cff](CITATION.cff) (GitHub's **Cite this
 repository** button uses it). Every release is archived in Zenodo. The DOI
 [10.5281/zenodo.22209135](https://doi.org/10.5281/zenodo.22209135) covers
 all versions and always resolves to the latest one; each version also has
-its own DOI, listed on the Zenodo page. Version 1.8.1 is
-[10.5281/zenodo.24798341](https://doi.org/10.5281/zenodo.24798341) and version
-1.8.2 is [10.5281/zenodo.25636478](https://doi.org/10.5281/zenodo.25636478).
+its own DOI, listed on the Zenodo page. Version 1.8.2 is
+[10.5281/zenodo.25636478](https://doi.org/10.5281/zenodo.25636478) and version
+1.8.3 is [10.5281/zenodo.25830319](https://doi.org/10.5281/zenodo.25830319).
 
 > Chacón Chacón, A. D. L. (2026). *AssumptionsLab: A jamovi module for
 > statistical assumptions* (Version 1.8.3) [Computer software]. Zenodo.
