@@ -30,6 +30,9 @@ identifiers:
   - type: doi
     value: 10.5281/zenodo.25830319
     description: The DOI of version 1.8.3.
+  - type: doi
+    value: 10.5281/zenodo.25867125
+    description: The DOI of version 1.8.4.
 abstract: >
   AssumptionsLab is an open-source Jamovi module designed
   to evaluate statistical assumptions while providing
