@@ -207,7 +207,7 @@ items:
     title: Goodness of fit
     type: Table
     refs:
-      - pulkstenis_2004
+      - fagerland_2008
     rows: 0
     clearWith:
       - dep

@@ -383,7 +383,7 @@ multCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 name="goodnessOfFit",
                 title="Goodness of fit",
                 refs=list(
-                    "pulkstenis_2004"),
+                    "fagerland_2008"),
                 rows=0,
                 clearWith=list(
                     "dep",

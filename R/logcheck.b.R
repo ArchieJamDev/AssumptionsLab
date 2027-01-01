@@ -105,8 +105,10 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Filas cuyas claves se conocen solo con las opciones, con sus
             # etiquetas; .run() las rellena con setRow() (vía .al_add_row()).
             . <- .al_lang(self$options)$tr
-            .al_init_rows(self$results$design, paste0("design_", 1:4),
-                list(list(element = .("Total cases")),
+            .al_init_rows(self$results$design, c("design_event", "design_reference", paste0("design_", 1:4)),
+                list(list(element = .("Event (1)")),
+                     list(element = .("Reference level (0)")),
+                     list(element = .("Total cases")),
                      list(element = .("Complete cases")),
                      list(element = .("Events")),
                      list(element = .("EPV (least-frequent category)"))))
@@ -302,6 +304,12 @@ logCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # -----------------------------------------------------------------------------
             self$results$designGuide$setContent(html_guide(.("Model design"), "designGuide"))
 
+            # The event and reference levels also go in the table, so the
+            # outcome the odds ratios describe stays visible with Help off.
+            # ES: el evento y el nivel de referencia también van en la tabla,
+            # para que se vea qué desenlace describen los odds ratios sin Ayudas.
+            add_row(self$results$design, "design_event", list(element = .("Event (1)"), value = as.character(event_label)))
+            add_row(self$results$design, "design_reference", list(element = .("Reference level (0)"), value = as.character(reference_label)))
             add_row(self$results$design, "design_1", list(element = .("Total cases"), value = as.character(n_total)))
             add_row(self$results$design, "design_2", list(element = .("Complete cases"), value = as.character(n_complete)))
             add_row(self$results$design, "design_3", list(element = .("Events"), value = as.character(n_events)))

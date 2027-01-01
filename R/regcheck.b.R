@@ -124,6 +124,22 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         .corrPairResults = NULL,
         .corrData = NULL,
         .corrMatVars = NULL,
+        .dcorCache = NULL,
+
+        # Distance correlation and its permutation p for one (x, y) pair,
+        # computed once per run: linearity and the correlation matrix test
+        # the same outcome-predictor pairs (jamovi audit of 1.8.3).
+        # ES: correlación de distancias y su p por permutación para un par
+        # (x, y), calculadas una vez por ejecución: la linealidad y la matriz
+        # de correlaciones prueban los mismos pares desenlace-predictor.
+        .dcorPair = function(xname, yname, x, y) {
+            key <- paste(xname, yname, sep = "\r")
+            if (is.null(private$.dcorCache)) private$.dcorCache <- list()
+            if (is.null(private$.dcorCache[[key]]))
+                private$.dcorCache[[key]] <- tryCatch(.al_dcor_test(x, y),
+                    error = function(e) list(dcor = NA_real_, p = NA_real_))
+            private$.dcorCache[[key]]
+        },
 
         .init = function() {
             private$.initCorrelationMatrix()
@@ -135,8 +151,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             . <- .al_lang(self$options)$tr
             r <- self$results
             ms_items <- list(.("Model"), .("Cases used"), .("Selected predictors"),
-                             .("Estimated parameters"), "R²", .("Adjusted R²"),
-                             .("Residual standard error"), .("Model p"))
+                             .("Estimated parameters"))
             .al_init_rows(r$modelSummary, paste0("ms_", seq_along(ms_items)),
                           lapply(ms_items, function(x) list(item = x)))
             miss_items <- list(.("Total rows"), .("Complete cases used"),
@@ -151,8 +166,8 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 list(list(test = "Durbin-Watson", statistic = "DW"),
                      list(test = "Breusch-Godfrey", statistic = "LM"),
                      list(test = "Ljung-Box", statistic = "Q"),
-                     list(test = "Runs test", statistic = "z")))
-            trans_labels <- private$.transformationLabels(self$options$dep)
+                     list(test = .("Runs test"), statistic = "z")))
+            trans_labels <- private$.transformationLabels(self$options$dep, .)
             for (tbl in list(r$transformationNormality, r$transformationFit))
                 .al_init_rows(tbl, private$.transformationKeys,
                               lapply(trans_labels, function(x) list(transformation = x)))
@@ -163,9 +178,9 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         # transformaciones, en orden.
         .transformationKeys = c("original", "log", "sqrt", "inverse"),
 
-        .transformationLabels = function(dep) {
+        .transformationLabels = function(dep, .) {
             y <- if (is.null(dep) || !nzchar(dep)) "Y" else dep
-            c("Original", paste0("log(", y, ")"), paste0("sqrt(", y, ")"), paste0("1/", y))
+            c(.("Original"), paste0("log(", y, ")"), paste0("sqrt(", y, ")"), paste0("1/", y))
         },
 
         .initCorrelationMatrix = function() {
@@ -480,6 +495,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         },
 
         .run = function() {
+            private$.dcorCache <- list()
             # Hide the fixed guides when "Help" is off (see
             # .al_apply_guides()). ES: oculta las guías fijas si está desactivado.
             on.exit(.al_apply_guides(self), add = TRUE)
@@ -670,14 +686,20 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             add_ms(.("Cases used"), as.character(n_used))
             add_ms(.("Selected predictors"), as.character(predictor_count))
             add_ms(.("Estimated parameters"), as.character(p_model))
-            add_ms("R²", fmt_num(r2))
-            add_ms(.("Adjusted R²"), fmt_num(adj_r2))
-            add_ms(.("Residual standard error"), fmt_num(sigma))
-            add_ms(
-                .("Model p"),
-                ifelse(is.na(model_p), .("Not computed"),
-                       format.pval(model_p, digits = 3, eps = .001))
-            )
+            # Fit statistics in their own table with number columns, so
+            # they follow jamovi's number format.
+            # ES: estadísticos de ajuste en su propia tabla con columnas
+            # numéricas, para que sigan el formato de jamovi.
+            num_or_blank <- function(x) if (length(x) == 1 && is.finite(x)) as.numeric(x) else ""
+            .al_add_row(self$results$modelFit, "fit", list(
+                r2 = num_or_blank(r2),
+                adjR2 = num_or_blank(adj_r2),
+                sigma = num_or_blank(sigma),
+                f = if (!is.null(fstat) && length(fstat) == 3) num_or_blank(unname(fstat[1])) else "",
+                df1 = if (!is.null(fstat) && length(fstat) == 3) as.integer(fstat[2]) else "",
+                df2 = if (!is.null(fstat) && length(fstat) == 3) as.integer(fstat[3]) else "",
+                p = num_or_blank(unname(model_p))
+            ))
 
             miss_i <- 1
             add_miss <- function(item, value) {
@@ -853,8 +875,9 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     reason = bt_reason
                 )
 
-                dcor_val <- tryCatch(dcor_stat(x, y), error = function(e) NA_real_)
-                dcor_p <- tryCatch(dcor_pvalue(x, y), error = function(e) NA_real_)
+                dc <- private$.dcorPair(xname, dep, x, y)
+                dcor_val <- dc$dcor
+                dcor_p <- dc$p
 
                 if (!is.na(dcor_val) && !is.na(cor_val) && !is.na(dcor_p) &&
                     (dcor_val - abs(cor_val)) > 0.10 && dcor_p < .05) {
@@ -1046,8 +1069,9 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         v1 <- matVars[i]; v2 <- matVars[j]
                         x <- dat2[[v1]]; y <- dat2[[v2]]
                         ct <- tryCatch(stats::cor.test(x, y, method = "pearson"), error = function(e) NULL)
-                        dcv <- tryCatch(dcor_stat(x, y), error = function(e) NA_real_)
-                        dcp <- tryCatch(dcor_pvalue(x, y), error = function(e) NA_real_)
+                        dc <- private$.dcorPair(v1, v2, x, y)
+                        dcv <- dc$dcor
+                        dcp <- dc$p
                         ceRes <- tryCatch(copentTest(x, y), error = function(e) NULL)
 
                         pairResults[[paste(v1, v2, sep = "|")]] <- list(
@@ -1675,11 +1699,14 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             lb_lag <- min(10, max(1, floor(n_used / 5)))
 
             lb <- tryCatch({
+                # No fitdf: regression coefficients are not ARMA terms
+                # estimated from the series, so they do not reduce the df.
+                # ES: sin fitdf; los coeficientes de regresión no son
+                # términos ARMA y no restan grados de libertad.
                 stats::Box.test(
                     residuals_raw,
                     lag = lb_lag,
-                    type = "Ljung-Box",
-                    fitdf = min(p_model, lb_lag - 1)
+                    type = "Ljung-Box"
                 )
             }, error = function(e) NULL)
 
@@ -1717,9 +1744,9 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             }, error = function(e) NULL)
 
             if (!is.null(runs))
-                add_independence("Runs test", "z", runs$value, runs$p)
+                add_independence(.("Runs test"), "z", runs$value, runs$p)
             else
-                add_independence("Runs test", "z", NA_real_, NA_real_)
+                add_independence(.("Runs test"), "z", NA_real_, NA_real_)
 
             self$results$independenceGuide$setContent(html_guide(.("Error independence"), "regression", "independenceGuide"))
 
@@ -2158,7 +2185,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     applicability = tr$applicability,
                     criterion = tr$suggestedCriterion,
                     shapiroP = num(tr$shapiroP),
-                    ksP = num(tr$ksP),
+                    lillieP = num(tr$lillieP),
                     adP = num(tr$adP),
                     jbP = num(tr$jbP),
                     skewP = num(tr$skewP),
@@ -2182,70 +2209,25 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         # ES: diagnósticos de normalidad, heterocedasticidad y ajuste de un modelo transformado.
         .residualDiagnostics = function(res_t, fit_t) {
 
+            # Same batteries as the main normality table, so the "Original"
+            # row matches it (Lilliefors instead of plain K-S, population SD
+            # for Jarque-Bera, skewness and kurtosis).
+            # ES: mismas baterías que la tabla principal de normalidad, para
+            # que la fila "Original" coincida con ella.
             res_t <- res_t[!is.na(res_t)]
+            nc <- .al_norm_core_battery(res_t)
+            nt <- .al_nortest_battery(res_t)
+            pv <- function(r) {
+                if (is.null(r)) return(NA_real_)
+                unname(if (!is.null(r$p.value)) r$p.value else r$p)
+            }
 
-            shapiro_p <- tryCatch({
-                if (length(res_t) >= 3 && length(res_t) <= 5000)
-                    stats::shapiro.test(res_t)$p.value
-                else
-                    NA_real_
-            }, error = function(e) NA_real_)
-
-            ks_p <- tryCatch({
-                z <- (res_t - mean(res_t)) / stats::sd(res_t)
-                stats::ks.test(z, "pnorm")$p.value
-            }, error = function(e) NA_real_)
-
-            ad_p <- tryCatch({
-                z <- sort((res_t - mean(res_t)) / stats::sd(res_t))
-                n_ad <- length(z)
-                i <- seq_len(n_ad)
-                pz <- stats::pnorm(z)
-                pz <- pmin(pmax(pz, 1e-12), 1 - 1e-12)
-
-                a2 <- -n_ad - mean((2 * i - 1) *
-                    (log(pz) + log(1 - rev(pz))))
-
-                a2c <- a2 * (1 + 0.75 / n_ad + 2.25 / n_ad^2)
-
-                if (a2c < 0.2) {
-                    1 - exp(-13.436 + 101.14 * a2c - 223.73 * a2c^2)
-                } else if (a2c < 0.34) {
-                    1 - exp(-8.318 + 42.796 * a2c - 59.938 * a2c^2)
-                } else if (a2c < 0.6) {
-                    exp(0.9177 - 4.279 * a2c - 1.38 * a2c^2)
-                } else {
-                    exp(1.2937 - 5.709 * a2c + 0.0186 * a2c^2)
-                }
-            }, error = function(e) NA_real_)
-
-            jb_p <- tryCatch({
-                n_jb <- length(res_t)
-                m <- mean(res_t)
-                ss <- stats::sd(res_t)
-                skew <- mean((res_t - m)^3) / ss^3
-                kurt <- mean((res_t - m)^4) / ss^4
-                jb_val <- n_jb / 6 * (skew^2 + ((kurt - 3)^2 / 4))
-                stats::pchisq(jb_val, df = 2, lower.tail = FALSE)
-            }, error = function(e) NA_real_)
-
-            skew_p <- tryCatch({
-                n_sk <- length(res_t)
-                m <- mean(res_t)
-                ss <- stats::sd(res_t)
-                skew <- mean((res_t - m)^3) / ss^3
-                z <- skew / sqrt(6 / n_sk)
-                2 * stats::pnorm(abs(z), lower.tail = FALSE)
-            }, error = function(e) NA_real_)
-
-            kurt_p <- tryCatch({
-                n_ku <- length(res_t)
-                m <- mean(res_t)
-                ss <- stats::sd(res_t)
-                kurt <- mean((res_t - m)^4) / ss^4
-                z <- (kurt - 3) / sqrt(24 / n_ku)
-                2 * stats::pnorm(abs(z), lower.tail = FALSE)
-            }, error = function(e) NA_real_)
+            shapiro_p <- pv(nc$sw)
+            ks_p <- pv(nt$li)
+            ad_p <- pv(nt$ad)
+            jb_p <- pv(nc$jb)
+            skew_p <- pv(nc$skew)
+            kurt_p <- pv(nc$kurt)
 
             bp_p <- tryCatch({
                 e2 <- stats::residuals(fit_t)^2
@@ -2287,7 +2269,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     applicability = applicability,
                     suggestedCriterion = suggested_criterion,
                     shapiroP = clean_num(shapiro_p),
-                    ksP = clean_num(ks_p),
+                    lillieP = clean_num(ks_p),
                     adP = clean_num(ad_p),
                     jbP = clean_num(jb_p),
                     skewP = clean_num(skew_p),
@@ -2301,8 +2283,17 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 trans_i <<- trans_i + 1
             }
 
+            # Number of normality tests the original model passes; a
+            # transformation is only a "possible improvement" when it passes
+            # more of the same tests.
+            # ES: número de pruebas de normalidad que supera el modelo
+            # original; una transformación solo es "posible mejora" si supera
+            # más de esas mismas pruebas.
+            original_ok <- NA_integer_
+
             eval_transformed_model <- function(y_new, label, applicability,
-                                               suggested_criterion) {
+                                               suggested_criterion,
+                                               is_original = FALSE) {
 
                 if (any(is.na(y_new)) || length(y_new) != nrow(dat2)) {
                     add_transformation(
@@ -2352,16 +2343,19 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 normality_ok <- sum(!is.na(normality_ps) & normality_ps >= .05)
                 variance_ok <- !is.na(diag$bp_p) && diag$bp_p >= .05
 
-                norm_eval <- if (label == "Original") {
+                if (is_original)
+                    original_ok <<- if (normality_total > 0) normality_ok else NA_integer_
+
+                norm_eval <- if (is_original) {
                     .("Reference")
-                } else if (normality_total > 0 &&
-                           normality_ok >= ceiling(normality_total / 2)) {
+                } else if (normality_total > 0 && !is.na(original_ok) &&
+                           normality_ok > original_ok) {
                     .("Possible improvement")
                 } else {
                     .("No clear improvement")
                 }
 
-                fit_eval <- if (label == "Original") {
+                fit_eval <- if (is_original) {
                     .("Reference")
                 } else if (variance_ok) {
                     .("Compatible with constant variance")
@@ -2390,9 +2384,10 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             eval_transformed_model(
                 y_original,
-                "Original",
+                .("Original"),
                 .("Always applicable"),
-                .("Reference model")
+                .("Reference model"),
+                is_original = TRUE
             )
 
             if (all(y_original > 0, na.rm = TRUE)) {

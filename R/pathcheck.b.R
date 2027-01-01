@@ -1138,7 +1138,7 @@ pathCheckClass <- R6::R6Class(
                 else
                     add_homo("Breusch-Pagan (lmtest)", "LM", NA_real_, NA_character_, NA_real_, reason = .("Could not be computed - the auxiliary regression of squared residuals on the predictors is likely singular (too few residual degrees of freedom, or near-perfect collinearity among predictors)."))
 
-                gq <- tryCatch(lmtest::gqtest(fit), error = function(e) NULL)
+                gq <- tryCatch(lmtest::gqtest(fit, order.by = fitted_vals), error = function(e) NULL)
                 if (!is.null(gq))
                     add_homo("Goldfeld-Quandt (lmtest)", "F", unname(gq$statistic),
                              paste(unname(gq$parameter), collapse = ", "), gq$p.value)

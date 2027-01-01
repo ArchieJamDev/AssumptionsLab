@@ -52,7 +52,7 @@ children:
             name: factors
             isTarget: true
   - type: CollapseBox
-    label: Report content
+    label: Report Content
     collapsed: false
     children:
       - type: CheckBox

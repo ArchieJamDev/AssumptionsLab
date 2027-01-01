@@ -665,10 +665,6 @@ msgstr ""
 msgid "AIC / BIC / HQ criteria + lag diagnostics"
 msgstr ""
 
-#: R/timecheck.b.R
-msgid "AICc / BIC"
-msgstr ""
-
 #: assumptionLibrary/options/category/all.title
 msgid "All categories"
 msgstr ""
@@ -1137,21 +1133,6 @@ msgstr ""
 
 #: R/assumptionlibrary.b.R
 msgid "As the first, descriptive check of any Poisson fit"
-msgstr ""
-
-#: R/multcheck.b.R
-msgid ""
-"As with any chi-square-based fit test, these lose power with very small "
-"samples and can flag trivially small lack of fit with very large ones - read"
-" them together with the IIA result and substantive knowledge of the data."
-msgstr ""
-
-#: R/ordcheck.b.R
-msgid ""
-"As with any chi-square-based fit test, these lose power with very small "
-"samples and can flag trivially small lack of fit with very large ones - read"
-" them together with the proportional-odds result and substantive knowledge "
-"of the data."
 msgstr ""
 
 #: timeCheck/results/decisionsMatrix.columns.title
@@ -5853,10 +5834,6 @@ msgstr ""
 msgid "Kline (2023) — general absolute minimum"
 msgstr ""
 
-#: regCheck/results/transformationNormality.columns.title
-msgid "Kolmogorov-Smirnov p"
-msgstr ""
-
 #: R/relatedcheck.b.R
 msgid ""
 "KS and Anderson-Darling compare the empirical shape with a theoretical "
@@ -6140,10 +6117,6 @@ msgstr ""
 #: logCheck/options/linShowPlots.title multCheck/options/linShowPlots.title
 #: ordCheck/options/linShowPlots.title regCheck/options/linShowPlots.title
 msgid "Linearity plots"
-msgstr ""
-
-#: R/multcheck.b.R
-msgid "Lipsitz (not computable for this model)"
 msgstr ""
 
 #: R/texts.R
@@ -7241,10 +7214,6 @@ msgid ""
 "size and the substantive meaning of the coefficients."
 msgstr ""
 
-#: R/multcheck.b.R
-msgid "No test could be computed"
-msgstr ""
-
 #: R/texts.R
 msgid "No time series variable has been selected."
 msgstr ""
@@ -8036,13 +8005,6 @@ msgid ""
 "influence or outlier criteria. The recommendation is not automatic deletion,"
 " but reviewing the original value, documenting its plausibility and "
 "comparing sensitivity analyses with and without those cases."
-msgstr ""
-
-#: anovaCheck/ui[1].label countCheck/ui[2].label groupCheck/ui[1].label
-#: logCheck/ui[1].label multCheck/ui[1].label ordCheck/ui[1].label
-#: pathCheck/ui[2].label regCheck/ui[1].label relatedCheck/ui[1].label
-#: timeCheck/ui[1].label
-msgid "Report content"
 msgstr ""
 
 #: R/assumptionlibrary.b.R
@@ -8841,14 +8803,6 @@ msgstr ""
 
 #: R/multcheck.b.R R/ordcheck.b.R
 msgid "Pulkstenis-Robinson (deviance)"
-msgstr ""
-
-#: R/multcheck.b.R
-msgid "Pulkstenis-Robinson chi-squared (not computable for this model)"
-msgstr ""
-
-#: R/multcheck.b.R
-msgid "Pulkstenis-Robinson deviance (not computable for this model)"
 msgstr ""
 
 #: R/texts.R
@@ -9838,10 +9792,6 @@ msgid ""
 "diagnostics for that model."
 msgstr ""
 
-#: R/timecheck.b.R
-msgid "Selected ETS specification"
-msgstr ""
-
 #: R/relatedcheck.b.R
 msgid "Selected measurements"
 msgstr ""
@@ -10472,10 +10422,6 @@ msgstr ""
 #: R/relatedcheck.b.R
 msgid ""
 "Symmetry of differences is important for the Wilcoxon signed-rank test."
-msgstr ""
-
-#: R/timecheck.b.R
-msgid "System stability (companion-matrix roots)"
 msgstr ""
 
 #: R/groupcheck.b.R
@@ -11161,16 +11107,6 @@ msgstr ""
 msgid ""
 "The linear regression model can be interpreted cautiously, while reviewing "
 "the reported diagnostics."
-msgstr ""
-
-#: R/multcheck.b.R
-msgid ""
-"The Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests were"
-" developed for the proportional-odds model but generalhoslem documents "
-"support for 'multinom' fitted objects as well; they are used here for "
-"consistency with the Ordinal Logistic Regression battery, since no goodness-"
-"of-fit test specific to the unordered multinomial case is as widely "
-"implemented."
 msgstr ""
 
 #: R/logcheck.b.R
@@ -14626,18 +14562,6 @@ msgstr ""
 
 #: R/relatedcheck.b.R
 msgid ""
-"{scope} | {test}: p = {pValue}, n = {value}. Significant deviation from "
-"normality."
-msgstr ""
-
-#: R/relatedcheck.b.R
-msgid ""
-"{scope} | {test}: p = {pValue}, n = {value}. Compatible with approximate "
-"normality."
-msgstr ""
-
-#: R/relatedcheck.b.R
-msgid ""
 "{nm}: tests not computed; at least 3 valid differences with non-zero "
 "variability are required."
 msgstr ""
@@ -15452,4 +15376,96 @@ msgid ""
 "{nSignificant} of {nTested} numeric predictor(s) showed a significant "
 "departure from linearity on the log scale (spline likelihood ratio test; "
 "Harrell, 2015; see references): {flagged}."
+msgstr ""
+
+#: R/multcheck.b.R
+msgid ""
+"As with any chi-square-based fit test, it loses power with very small "
+"samples and can flag trivially small lack of fit with very large ones. When "
+"many expected counts are below 5, treat its p-value with extra caution. "
+"Read it together with the IIA result and substantive knowledge of the data."
+msgstr ""
+
+#: logCheck/results/design
+msgid "Event (1)"
+msgstr ""
+
+#: R/logcheck.b.R
+msgid "Reference level (0)"
+msgstr ""
+
+#: timeCheck/results/modelFit.title
+msgid "Fitted model"
+msgstr ""
+
+#: R/multcheck.b.R
+msgid "Goodness of fit could not be tested for this model."
+msgstr ""
+
+#: R/multcheck.b.R
+msgid "Hosmer-Lemeshow (multinomial)"
+msgstr ""
+
+#: R/multcheck.b.R
+msgid "Hosmer-Lemeshow (not computable for this model)"
+msgstr ""
+
+#: regCheck/results/transformationNormality
+msgid "Lilliefors p"
+msgstr ""
+
+#: regCheck/results/modelFit.title
+msgid "Model fit"
+msgstr ""
+
+#: anovaCheck/ui countCheck/ui groupCheck/ui logCheck/ui multCheck/ui ordCheck/ui pathCheck/ui regCheck/ui relatedCheck/ui timeCheck/ui
+msgid "Report Content"
+msgstr ""
+
+#: R/regcheck.b.R R/assumptionlibrary.b.R
+msgid "Runs test"
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "System stability (largest root besides the k - r unit roots)"
+msgstr ""
+
+#: R/multcheck.b.R
+msgid "The goodness-of-fit test is compatible with adequate fit."
+msgstr ""
+
+#: R/multcheck.b.R
+msgid ""
+"The goodness-of-fit test is significant, suggesting the model does not "
+"reproduce the observed category frequencies well in some region of the "
+"predictor space. Consider additional predictors, interactions, or reviewing "
+"category coding before trusting model-based predictions."
+msgstr ""
+
+#: R/multcheck.b.R
+msgid ""
+"The multinomial Hosmer-Lemeshow test (Fagerland, Hosmer & Bofin, 2008; see "
+"references) sorts cases into 10 groups by their predicted probability of "
+"not being in the reference category, then compares observed and expected "
+"counts of every outcome category in each group."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid ""
+"The series has missing values between observations. They were removed, so "
+"lags and seasonal periods are not evenly spaced and the diagnostics may be "
+"misleading."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid ""
+"The stability of the VECM (companion-matrix roots) could not be computed."
+msgstr ""
+
+#: R/ordcheck.b.R
+msgid ""
+"As with any chi-square-based fit test, these lose power with very small "
+"samples and can flag trivially small lack of fit with very large ones - read"
+" them together with the proportional-odds result and substantive knowledge "
+"of the data."
 msgstr ""

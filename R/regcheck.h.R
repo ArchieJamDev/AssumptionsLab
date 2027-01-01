@@ -260,6 +260,7 @@ regCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         intro = function() private$.items[["intro"]],
         designGuide = function() private$.items[["designGuide"]],
         modelSummary = function() private$.items[["modelSummary"]],
+        modelFit = function() private$.items[["modelFit"]],
         missingSummary = function() private$.items[["missingSummary"]],
         linearityGuide = function() private$.items[["linearityGuide"]],
         linearityPredictor = function() private$.items[["linearityPredictor"]],
@@ -352,6 +353,45 @@ regCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                         `name`="value", 
                         `title`="Value", 
                         `type`="text"))))
+            self$add(jmvcore::Table$new(
+                options=options,
+                name="modelFit",
+                title="Model fit",
+                rows=0,
+                clearWith=list(
+                    "dep",
+                    "covs",
+                    "factors"),
+                columns=list(
+                    list(
+                        `name`="r2", 
+                        `title`="R²", 
+                        `type`="number"),
+                    list(
+                        `name`="adjR2", 
+                        `title`="Adjusted R²", 
+                        `type`="number"),
+                    list(
+                        `name`="sigma", 
+                        `title`="Residual standard error", 
+                        `type`="number"),
+                    list(
+                        `name`="f", 
+                        `title`="F", 
+                        `type`="number"),
+                    list(
+                        `name`="df1", 
+                        `title`="df1", 
+                        `type`="integer"),
+                    list(
+                        `name`="df2", 
+                        `title`="df2", 
+                        `type`="integer"),
+                    list(
+                        `name`="p", 
+                        `title`="p", 
+                        `type`="number", 
+                        `format`="zto,pvalue"))))
             self$add(jmvcore::Table$new(
                 options=options,
                 name="missingSummary",
@@ -1057,6 +1097,7 @@ regCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                 title="Residual normality by transformation",
                 refs=list(
                     "shapiro_1965",
+                    "lilliefors_1967",
                     "anderson_1952",
                     "jarque_1987"),
                 clearWith=list(
@@ -1082,8 +1123,8 @@ regCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                         `type`="number", 
                         `format`="zto,pvalue"),
                     list(
-                        `name`="ksP", 
-                        `title`="Kolmogorov-Smirnov p", 
+                        `name`="lillieP", 
+                        `title`="Lilliefors p", 
                         `type`="number", 
                         `format`="zto,pvalue"),
                     list(
@@ -1213,6 +1254,7 @@ regCheckBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'   \code{results$intro} \tab \tab \tab \tab \tab a html \cr
 #'   \code{results$designGuide} \tab \tab \tab \tab \tab a html \cr
 #'   \code{results$modelSummary} \tab \tab \tab \tab \tab a table \cr
+#'   \code{results$modelFit} \tab \tab \tab \tab \tab a table \cr
 #'   \code{results$missingSummary} \tab \tab \tab \tab \tab a table \cr
 #'   \code{results$linearityGuide} \tab \tab \tab \tab \tab a html \cr
 #'   \code{results$linearityPredictor} \tab \tab \tab \tab \tab a table \cr
