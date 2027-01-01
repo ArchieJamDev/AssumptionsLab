@@ -104,9 +104,9 @@
 # `.()` en línea (no una nueva sección de texts.R).
 #
 # Soft dependency (Sep 2026, same pattern as ordCheck's brant/
-# generalhoslem): 'generalhoslem' for goodness-of-fit (lipsitz.test,
-# pulkrob.chisq, pulkrob.deviance), which documents support for both "polr"
-# and "multinom" fitted objects. A missing package produces an explicit
+# generalhoslem): 'generalhoslem' for goodness-of-fit (logitgof, the
+# multinomial Hosmer-Lemeshow test of Fagerland, Hosmer & Bofin, 2008; its
+# Lipsitz and Pulkstenis-Robinson tests only accept "polr"/"clm" fits). A missing package produces an explicit
 # "package not installed" row, never a silently blank/NA result; a test
 # that errors on this specific fit produces its own explicit
 # "not computable for this model" row (CODE_STYLE.md SS19/SS21). 'nnet' itself
@@ -115,9 +115,10 @@
 # this file.
 #
 # ES: Dependencia opcional (sep 2026, mismo patrón que brant/generalhoslem
-# de ordCheck): 'generalhoslem' para bondad de ajuste (lipsitz.test,
-# pulkrob.chisq, pulkrob.deviance), que documenta soporte tanto para
-# objetos ajustados "polr" como "multinom". Un paquete faltante produce una
+# de ordCheck): 'generalhoslem' para bondad de ajuste (logitgof, la prueba
+# de Hosmer-Lemeshow multinomial de Fagerland, Hosmer y Bofin, 2008; sus
+# pruebas de Lipsitz y Pulkstenis-Robinson solo aceptan ajustes
+# "polr"/"clm"). Un paquete faltante produce una
 # fila explícita de "paquete no instalado", nunca un resultado en silencio
 # vacío/NA; una prueba que falla para este ajuste específico produce su
 # propia fila explícita de "no se pudo calcular para este modelo"
@@ -247,7 +248,7 @@
 # 4. Test linearity in the multinomial logit with a joint likelihood-ratio
 #    test per predictor.
 # 5. Test Independence of Irrelevant Alternatives (Hausman-McFadden).
-# 6. Evaluate goodness of fit (Lipsitz and Pulkstenis-Robinson tests).
+# 6. Evaluate goodness of fit (multinomial Hosmer-Lemeshow test).
 # 7. Report pseudo-R2 discrimination.
 # 8. Build the observed-vs-predicted classification table.
 # 9. Assess multicollinearity among the predictors.
@@ -266,8 +267,8 @@
 #    de verosimilitud conjunta por predictor.
 # 5. Probar la Independencia de Alternativas Irrelevantes
 #    (Hausman-McFadden).
-# 6. Evaluar la bondad de ajuste (pruebas de Lipsitz y
-#    Pulkstenis-Robinson).
+# 6. Evaluar la bondad de ajuste (prueba de Hosmer-Lemeshow
+#    multinomial).
 # 7. Reportar la discriminación mediante pseudo-R2.
 # 8. Construir la tabla de clasificación observado vs. predicho.
 # 9. Evaluar la multicolinealidad entre los predictores.
@@ -575,7 +576,7 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             iia_any_significant <- private$.checkIIA(., html_block, html_guide, p_sig, add_row, qname, dep_levels, predictors, model_data_complete, model, coef_matrix)
 
-            private$.checkGoodnessOfFit(., html_block, html_guide, p_sig, add_row, factors, model)
+            private$.checkGoodnessOfFit(., html_block, html_guide, p_sig, add_row, model, model_data_complete$dep_nom)
 
             private$.fillPseudoR2(., html_block, html_guide, fmt_num, add_row, n_complete, null_model, ll_full_model)
 
@@ -939,16 +940,20 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             iia_any_significant
         },
 
-        .checkGoodnessOfFit = function(., html_block, html_guide, p_sig, add_row, factors, model) {
+        .checkGoodnessOfFit = function(., html_block, html_guide, p_sig, add_row, model, observed) {
             # -----------------------------------------------------------------------------
-            # Goodness of fit - soft dependency on 'generalhoslem', same
-            # guard pattern as ordCheck.
-            # ES: Bondad de ajuste - dependencia opcional del paquete
-            # 'generalhoslem', mismo patrón de guarda que ordCheck.
+            # Goodness of fit - multinomial Hosmer-Lemeshow test
+            # (generalhoslem::logitgof, Fagerland, Hosmer & Bofin, 2008).
+            # The Lipsitz and Pulkstenis-Robinson tests in the same package
+            # only accept "polr"/"clm" fits, so they are not used here.
+            # ES: Bondad de ajuste - prueba de Hosmer-Lemeshow multinomial
+            # (generalhoslem::logitgof). Las pruebas de Lipsitz y
+            # Pulkstenis-Robinson solo aceptan ajustes "polr"/"clm".
             # -----------------------------------------------------------------------------
-            self$results$goodnessOfFitGuide$setContent(html_guide(.("Goodness of fit"), c(.("Goodness of fit evaluates whether the model, as a whole, reasonably reproduces the observed category frequencies."), .("The Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests were developed for the proportional-odds model but generalhoslem documents support for 'multinom' fitted objects as well; they are used here for consistency with the Ordinal Logistic Regression battery, since no goodness-of-fit test specific to the unordered multinomial case is as widely implemented."), .("The Pulkstenis-Robinson test needs at least one categorical predictor to partition cases into covariate patterns; it is not shown when only numeric predictors are selected. It also needs at least as many distinct covariate patterns as groups to be valid (Fagerland & Hosmer, 2013; see references) - with very few categorical predictors or very few levels, treat a result from this test with extra caution."), .("As with any chi-square-based fit test, these lose power with very small samples and can flag trivially small lack of fit with very large ones - read them together with the IIA result and substantive knowledge of the data."))))
+            self$results$goodnessOfFitGuide$setContent(html_guide(.("Goodness of fit"), c(.("Goodness of fit evaluates whether the model, as a whole, reasonably reproduces the observed category frequencies."), .("The multinomial Hosmer-Lemeshow test (Fagerland, Hosmer & Bofin, 2008; see references) sorts cases into 10 groups by their predicted probability of not being in the reference category, then compares observed and expected counts of every outcome category in each group."), .("As with any chi-square-based fit test, it loses power with very small samples and can flag trivially small lack of fit with very large ones. When many expected counts are below 5, treat its p-value with extra caution. Read it together with the IIA result and substantive knowledge of the data."))))
 
             gof_available <- requireNamespace("generalhoslem", quietly = TRUE)
+            gof_p <- NA_real_
 
             if (!gof_available) {
                 add_row(self$results$goodnessOfFit, "gof_missing", list(
@@ -956,78 +961,39 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     statistic = NA, df = NA, p = NA, pSig = ""
                 ))
             } else {
-                lipsitz_res <- tryCatch(generalhoslem::lipsitz.test(model), error = function(e) NULL)
-                if (!is.null(lipsitz_res) && is.finite(lipsitz_res$p.value)) {
-                    add_row(self$results$goodnessOfFit, "gof_lipsitz", list(
-                        test = "Lipsitz",
-                        statistic = unname(lipsitz_res$statistic),
-                        df = unname(lipsitz_res$parameter),
-                        p = lipsitz_res$p.value,
-                        pSig = p_sig(lipsitz_res$p.value)
+                gof <- tryCatch({
+                    expected <- stats::fitted(model)
+                    if (is.null(dim(expected)))
+                        expected <- cbind(1 - expected, expected)
+                    suppressWarnings(generalhoslem::logitgof(observed, expected, g = 10))
+                }, error = function(e) NULL)
+                if (!is.null(gof) && is.finite(gof$p.value)) {
+                    gof_p <- unname(gof$p.value)
+                    add_row(self$results$goodnessOfFit, "gof_hl", list(
+                        test = .("Hosmer-Lemeshow (multinomial)"),
+                        statistic = unname(gof$statistic),
+                        df = unname(gof$parameter),
+                        p = gof_p,
+                        pSig = p_sig(gof_p)
                     ))
                 } else {
-                    add_row(self$results$goodnessOfFit, "gof_lipsitz_err", list(
-                        test = .("Lipsitz (not computable for this model)"),
+                    add_row(self$results$goodnessOfFit, "gof_hl_err", list(
+                        test = .("Hosmer-Lemeshow (not computable for this model)"),
                         statistic = NA, df = NA, p = NA, pSig = ""
                     ))
                 }
-
-                if (length(factors) > 0) {
-                    pr_chisq <- tryCatch(generalhoslem::pulkrob.chisq(model, catvars = factors), error = function(e) NULL)
-                    if (!is.null(pr_chisq) && is.finite(pr_chisq$p.value)) {
-                        add_row(self$results$goodnessOfFit, "gof_pr_chisq", list(
-                            test = .("Pulkstenis-Robinson (chi-squared)"),
-                            statistic = unname(pr_chisq$statistic),
-                            df = unname(pr_chisq$parameter),
-                            p = pr_chisq$p.value,
-                            pSig = p_sig(pr_chisq$p.value)
-                        ))
-                    } else {
-                        add_row(self$results$goodnessOfFit, "gof_pr_chisq_err", list(
-                            test = .("Pulkstenis-Robinson chi-squared (not computable for this model)"),
-                            statistic = NA, df = NA, p = NA, pSig = ""
-                        ))
-                    }
-                    pr_dev <- tryCatch(generalhoslem::pulkrob.deviance(model, catvars = factors), error = function(e) NULL)
-                    if (!is.null(pr_dev) && is.finite(pr_dev$p.value)) {
-                        add_row(self$results$goodnessOfFit, "gof_pr_dev", list(
-                            test = .("Pulkstenis-Robinson (deviance)"),
-                            statistic = unname(pr_dev$statistic),
-                            df = unname(pr_dev$parameter),
-                            p = pr_dev$p.value,
-                            pSig = p_sig(pr_dev$p.value)
-                        ))
-                    } else {
-                        add_row(self$results$goodnessOfFit, "gof_pr_dev_err", list(
-                            test = .("Pulkstenis-Robinson deviance (not computable for this model)"),
-                            statistic = NA, df = NA, p = NA, pSig = ""
-                        ))
-                    }
-                }
-
-                if (self$results$goodnessOfFit$rowCount == 0) {
-                    add_row(self$results$goodnessOfFit, "gof_none", list(
-                        test = .("No test could be computed"),
-                        statistic = NA, df = NA, p = NA, pSig = ""
-                    ))
-                }
-            }
-
-            gof_any_sig <- FALSE
-            if (gof_available) {
-                gof_rows_df <- tryCatch(self$results$goodnessOfFit$asDF, error = function(e) NULL)
-                if (!is.null(gof_rows_df) && "p" %in% names(gof_rows_df))
-                    gof_any_sig <- any(!is.na(gof_rows_df$p) & gof_rows_df$p < 0.05)
             }
 
             self$results$goodnessOfFitInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 if (!gof_available) {
                     .("The 'generalhoslem' package is not installed, so goodness of fit could not be tested. Install it (install.packages(\"generalhoslem\")) to enable this check.")
-                } else if (gof_any_sig) {
-                    .("At least one goodness-of-fit test is significant, suggesting the model does not reproduce the observed category frequencies well in some region of the predictor space. Consider additional predictors, interactions, or reviewing category coding before trusting model-based predictions.")
+                } else if (is.na(gof_p)) {
+                    .("Goodness of fit could not be tested for this model.")
+                } else if (gof_p < 0.05) {
+                    .("The goodness-of-fit test is significant, suggesting the model does not reproduce the observed category frequencies well in some region of the predictor space. Consider additional predictors, interactions, or reviewing category coding before trusting model-based predictions.")
                 } else {
-                    .("The available goodness-of-fit tests are compatible with adequate fit.")
+                    .("The goodness-of-fit test is compatible with adequate fit.")
                 },
                 paragraphs = TRUE
             ))

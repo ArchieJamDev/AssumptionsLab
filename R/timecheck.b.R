@@ -445,7 +445,15 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     ))
                 }
 
-            list(series_mat = series_mat, xreg_mat = xreg_mat, n_total = n_total, n_complete = n_complete)
+            # TRUE when rows were dropped between observations (not only at
+            # the start or end), so lags and seasons are no longer evenly spaced.
+            # ES: TRUE cuando se quitaron filas entre observaciones (no solo al
+            # principio o al final), así que los rezagos ya no son equidistantes.
+            idx <- which(complete_rows)
+            internal_gaps <- length(idx) > 0 && any(diff(idx) > 1)
+
+            list(series_mat = series_mat, xreg_mat = xreg_mat, n_total = n_total,
+                 n_complete = n_complete, internal_gaps = internal_gaps)
         },
 
         .run = function() {
@@ -550,11 +558,14 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 } else {
                     cl <- classify(p, direction)
                 }
-                statistic_txt <- if (is.character(statistic)) statistic else fmt_stat(statistic)
+                # A number column, so the value follows jamovi's number format.
+                # ES: columna numérica, para que siga el formato de jamovi.
+                statistic_num <- suppressWarnings(as.numeric(statistic))
+                statistic_num <- if (length(statistic_num) == 1 && is.finite(statistic_num)) statistic_num else ""
                 row_idx <- as.integer(length(results_rows) + 1)
                 results_rows[[row_idx]] <<- list(
                     test = test,
-                    statistic = statistic_txt,
+                    statistic = statistic_num,
                     pvalue = if (is.null(p) || length(p) == 0 || is.na(p)) "" else as.numeric(p),
                     evidence = cl$label
                 )
@@ -677,8 +688,8 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 # -----------------------------------------------------------------------------
                 # Assemble the numeric data for the selected series. Rows with any
                 # missing value across the selected series are dropped (complete cases);
-                # this can shift temporal spacing if missingness is not at the edges,
-                # which is noted to the user when it happens.
+                # this shifts temporal spacing when missingness is not at the edges,
+                # so a native notice warns the user when it happens.
                 # ES: Ensamblar los datos numéricos de las series seleccionadas. Se
                 # descartan las filas con algún valor faltante en las series
                 # seleccionadas (casos completos); esto puede alterar el espaciado
@@ -690,6 +701,11 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 xreg_mat <- .res$xreg_mat
                 n_total <- .res$n_total
                 n_complete <- .res$n_complete
+
+                if (isTRUE(.res$internal_gaps)) {
+                    .al_notice(self, "diagnosticsResults",
+                        .("The series has missing values between observations. They were removed, so lags and seasonal periods are not evenly spaced and the diagnostics may be misleading."))
+                }
 
                 if (n_complete < n_total) {
                     push_note(jmvcore::format(.("{nTotal} row(s) with missing data were excluded ({nComplete} of {nTotal2} used)."), nTotal = n_total - n_complete, nComplete = n_complete, nTotal2 = n_total))
@@ -920,6 +936,28 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             invisible(NULL)
         },
 
+        # Fitted ARIMA/SARIMA/ETS model with its AICc and BIC, in their
+        # own table with number columns.
+        # ES: modelo ARIMA/SARIMA/ETS ajustado con su AICc y BIC, en una
+        # tabla propia con columnas numéricas.
+        .fillModelFit = function(fit) {
+            label <- tryCatch({
+                if (inherits(fit, "ets")) {
+                    fit$method
+                } else {
+                    a <- fit$arma
+                    lab <- sprintf("ARIMA(%d,%d,%d)", a[1], a[6], a[2])
+                    if (a[5] > 1 && (a[3] + a[4] + a[7]) > 0)
+                        lab <- paste0(lab, sprintf("(%d,%d,%d)[%d]", a[3], a[7], a[4], a[5]))
+                    lab
+                }
+            }, error = function(e) "")
+            num <- function(x) if (length(x) == 1 && is.finite(x)) as.numeric(x) else ""
+            .al_add_row(self$results$modelFit, "fit", list(
+                model = label, aicc = num(fit$aicc), bic = num(fit$bic)))
+            invisible(NULL)
+        },
+
         .computeArima = function(x, freq, ., push_diag, push_note, arch_lm_test, fmt_stat, xreg = NULL) {
             . <- .al_lang(self$options)$tr
 
@@ -951,7 +989,10 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             resid <- as.numeric(stats::residuals(fit))
             private$.plotResidualsData <- data.frame(x = seq_along(resid), residual = resid)
             self$results$residualsPlot$setState(private$.plotResidualsData)
-            n_params <- length(fit$coef[names(fit$coef) != "intercept"])
+            # Only ARMA terms (p + q + P + Q) reduce the Ljung-Box df;
+            # intercept, drift and external regressors do not.
+            # ES: solo los términos ARMA restan grados de libertad.
+            n_params <- sum(fit$arma[1:4])
             private$.pushResidualBattery(resid, ., push_diag, arch_lm_test, n_params)
 
             roots_ok <- tryCatch({
@@ -987,9 +1028,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           tier_override = "na", footnote = .("The selected model has no AR or MA terms, so there is no polynomial whose roots to check."))
             }
 
-            push_diag(.("AICc / BIC"),
-                      paste0("AICc=", fmt_stat(fit$aicc), ", BIC=", fmt_stat(fit$bic)),
-                      NA, evidence_override = .("Informational"))
+            private$.fillModelFit(fit)
 
             invisible(NULL)
         },
@@ -1049,7 +1088,10 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             resid <- as.numeric(stats::residuals(fit))
             private$.plotResidualsData <- data.frame(x = seq_along(resid), residual = resid)
             self$results$residualsPlot$setState(private$.plotResidualsData)
-            n_params <- length(fit$coef)
+            # Only ARMA terms (p + q + P + Q) reduce the Ljung-Box df;
+            # intercept, drift and external regressors do not.
+            # ES: solo los términos ARMA restan grados de libertad.
+            n_params <- sum(fit$arma[1:4])
 
             private$.pushResidualBattery(resid, ., push_diag, arch_lm_test, n_params)
 
@@ -1100,9 +1142,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           tier_override = "na", footnote = .("The selected model has no AR or MA terms, so there is no polynomial whose roots to check."))
             }
 
-            push_diag(.("AICc / BIC"),
-                      paste0("AICc=", fmt_stat(fit$aicc), ", BIC=", fmt_stat(fit$bic)),
-                      NA, evidence_override = .("Informational"))
+            private$.fillModelFit(fit)
 
             invisible(NULL)
         },
@@ -1138,12 +1178,8 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             private$.pushResidualBattery(resid, ., push_diag, arch_lm_test)
 
-            push_diag(.("AICc / BIC"),
-                      paste0("AICc=", fmt_stat(fit$aicc), ", BIC=", fmt_stat(fit$bic)),
-                      NA, evidence_override = .("Informational"))
+            private$.fillModelFit(fit)
 
-            push_diag(.("Selected ETS specification"),
-                      fit$method, NA, evidence_override = .("Informational"))
 
             invisible(NULL)
         },
@@ -1453,7 +1489,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 rank_trace <- tryCatch(determine_rank(jo_trace), error = function(e) NA)
                 if (!is.na(rank_trace)) {
                     push_diag(.("Johansen trace test (suggested rank)"),
-                              as.character(rank_trace), NA,
+                              rank_trace, NA,
                               evidence_override = .("Informational"),
                               action_key = "johansen", force_action = TRUE)
                     rank <- rank_trace
@@ -1463,7 +1499,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 rank_eigen <- tryCatch(determine_rank(jo_eigen), error = function(e) NA)
                 if (!is.na(rank_eigen))
                     push_diag(.("Johansen max-eigenvalue test (suggested rank)"),
-                              as.character(rank_eigen), NA,
+                              rank_eigen, NA,
                               evidence_override = .("Informational"),
                               action_key = "johansen", force_action = TRUE)
             }
@@ -1481,16 +1517,38 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 return(invisible(NULL))
             }
 
-            rts <- tryCatch(vars::roots(v2v, modulus = TRUE), error = function(e) NULL)
-            if (!is.null(rts) && length(rts) > 0 && !all(is.na(rts))) {
-                max_mod <- max(rts, na.rm = TRUE)
-                ok <- isTRUE(max_mod < 1)
-                push_diag(.("System stability (companion-matrix roots)"),
+            # vars::roots() only accepts VAR() objects, so the roots come
+            # from the companion matrix of v2v$A. A VECM with k series and
+            # rank r has k - r unit roots by construction; the system is
+            # stable when the remaining roots are inside the unit circle.
+            # ES: vars::roots() solo acepta objetos de VAR(), así que las
+            # raíces salen de la matriz compañera de v2v$A. Un VECM con k
+            # series y rango r tiene k - r raíces unitarias por construcción;
+            # el sistema es estable si las demás están dentro del círculo
+            # unidad.
+            rts <- tryCatch({
+                A <- v2v$A
+                kk <- ncol(A[[1]])
+                pp <- length(A)
+                top <- do.call(cbind, A)
+                comp <- if (pp > 1)
+                    rbind(top, cbind(diag(kk * (pp - 1)), matrix(0, kk * (pp - 1), kk)))
+                else top
+                sort(Mod(eigen(comp, only.values = TRUE)$values), decreasing = TRUE)
+            }, error = function(e) NULL)
+            n_unit <- k - rank
+            if (!is.null(rts) && length(rts) > n_unit && all(is.finite(rts))) {
+                unit_ok <- all(abs(rts[seq_len(n_unit)] - 1) < 1e-4)
+                max_mod <- rts[n_unit + 1]
+                ok <- unit_ok && isTRUE(max_mod < 1)
+                push_diag(.("System stability (largest root besides the k - r unit roots)"),
                           max_mod, NA,
                           evidence_override = if (ok) .("No evidence against")
                                               else .("Clear evidence of deviation"),
                           tier_override = if (ok) "none" else "clear",
                           action_key = "stability", force_action = !ok)
+            } else {
+                push_note(.("The stability of the VECM (companion-matrix roots) could not be computed."))
             }
 
             pt_lags <- max(k_lag + 4, min(16, floor(n / 5)))

@@ -67,7 +67,7 @@ children:
         name: exposureScale
         enable: (exposure)
   - type: CollapseBox
-    label: Report content
+    label: Report Content
     collapsed: false
     children:
       - type: CheckBox

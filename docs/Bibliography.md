@@ -98,6 +98,7 @@ investigación.
 - Engle, R. F. (1982). Autoregressive conditional heteroscedasticity with estimates of the variance of United Kingdom inflation. *Econometrica, 50*(4), 987-1007. https://doi.org/10.2307/1912773
 - Engle, R. F., & Granger, C. W. J. (1987). Co-integration and error correction: Representation, estimation, and testing. *Econometrica, 55*(2), 251-276. https://doi.org/10.2307/1913236
 - Engle, R. F., & Ng, V. K. (1993). Measuring and testing the impact of news on volatility. *Journal of Finance, 48*(5), 1749-1778. https://doi.org/10.1111/j.1540-6261.1993.tb05127.x
+- Fagerland, M. W., Hosmer, D. W., & Bofin, A. M. (2008). Multinomial goodness-of-fit tests for logistic regression models. *Statistics in Medicine, 27*(21), 4238-4253. https://doi.org/10.1002/sim.3202
 - Fagerland, M. W., & Hosmer, D. W. (2013). A goodness-of-fit test for the proportional odds regression model. *Statistics in Medicine, 32*(13), 2235-2249. https://doi.org/10.1002/sim.5645
 - Firth, D. (1993). Bias reduction of maximum likelihood estimates. *Biometrika, 80*(1), 27-38. https://doi.org/10.1093/biomet/80.1.27
 - Fligner, M. A., & Killeen, T. J. (1976). Distribution-free two-sample tests for scale. *Journal of the American Statistical Association, 71*(353), 210-213. https://doi.org/10.1080/01621459.1976.10480351
@@ -207,6 +208,7 @@ indexación bibliométrica aplican a revistas, no a libros).
 | Engle (1982) | 20792 | OpenAlex | Crossref API (14663) |
 | Engle & Granger (1987) | 32099 | OpenAlex | Crossref API (19239) |
 | Engle & Ng (1993) | 3716 | OpenAlex | Crossref API (2647) |
+| Fagerland, Hosmer & Bofin (2008) | pending | — | — |
 | Fagerland & Hosmer (2013) | pending | — | — |
 | Firth (1993) | 4623 | OpenAlex | Crossref API (4051 |
 | Fligner & Killeen (1976) | 13 | OpenAlex | Crossref API (12) |

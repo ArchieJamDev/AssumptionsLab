@@ -641,6 +641,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             self$results$goodnessOfFitGuide$setContent(html_guide(.("Goodness of fit"), c(.("Goodness of fit evaluates whether the model, as a whole, reasonably reproduces the observed category frequencies."), .("The Hosmer-Lemeshow test does not generalize directly to an ordinal response; the Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests are the ordinal-specific analogues used here instead."), .("The Pulkstenis-Robinson test needs at least one categorical predictor to partition cases into covariate patterns; it is not shown when only numeric predictors are selected. It also needs at least as many distinct covariate patterns as groups to be valid (Fagerland & Hosmer, 2013; see references) - with very few categorical predictors or very few levels, treat a result from this test with extra caution."), .("As with any chi-square-based fit test, these lose power with very small samples and can flag trivially small lack of fit with very large ones - read them together with the proportional-odds result and substantive knowledge of the data."))))
 
             gof_available <- requireNamespace("generalhoslem", quietly = TRUE)
+            gof_ps <- numeric(0)
 
             if (!gof_available) {
                 add_row(self$results$goodnessOfFit, "gof_missing", list(
@@ -663,6 +664,8 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     # p-valor es realmente finito, no solo por no ser NULL.
                     if (!is.null(res) && !is.finite(res$p.value))
                         res <- NULL
+                    if (!is.null(res))
+                        gof_ps <<- c(gof_ps, unname(res$p.value))
 
                     add_row(self$results$goodnessOfFit, key, list(
                         test = test,
@@ -689,17 +692,16 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 }
             }
 
-            gof_any_sig <- FALSE
-            if (gof_available) {
-                gof_rows_df <- tryCatch(self$results$goodnessOfFit$asDF, error = function(e) NULL)
-                if (!is.null(gof_rows_df) && "p" %in% names(gof_rows_df))
-                    gof_any_sig <- any(!is.na(gof_rows_df$p) & gof_rows_df$p < 0.05)
-            }
+            # Only finite p-values count: with none, fit was not tested.
+            # ES: solo cuentan los p finitos; sin ninguno, no se probó el ajuste.
+            gof_any_sig <- any(gof_ps < 0.05)
 
             self$results$goodnessOfFitInterpretation$setContent(html_block(
                 .("Applied Interpretation"),
                 if (!gof_available) {
                     .("The 'generalhoslem' package is not installed, so goodness of fit could not be tested. Install it (install.packages(\"generalhoslem\")) to enable this check.")
+                } else if (length(gof_ps) == 0) {
+                    .("Goodness of fit could not be tested for this model.")
                 } else if (gof_any_sig) {
                     .("At least one goodness-of-fit test is significant, suggesting the model does not reproduce the observed category frequencies well in some region of the predictor space. Consider additional predictors, interactions, or reviewing category coding before trusting model-based predictions.")
                 } else {

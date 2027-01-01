@@ -262,9 +262,6 @@
             "AIC / BIC / HQ criteria + lag diagnostics": [
                 "Criterios AIC / BIC / HQ + diagnóstico de rezagos"
             ],
-            "AICc / BIC": [
-                "AICc / BIC"
-            ],
             "ANOVA compares means across groups; ANCOVA adds numeric covariates.": [
                 "ANOVA compara medias entre grupos; ANCOVA agrega covariables numéricas."
             ],
@@ -565,8 +562,8 @@
             "As the first, descriptive check of any Poisson fit": [
                 "Como primera comprobación descriptiva de cualquier ajuste de Poisson"
             ],
-            "As with any chi-square-based fit test, these lose power with very small samples and can flag trivially small lack of fit with very large ones - read them together with the IIA result and substantive knowledge of the data.": [
-                "Como cualquier prueba de ajuste basada en ji-cuadrado, estas pierden poder con muestras muy pequeñas y pueden marcar una falta de ajuste trivial con muestras muy grandes - léalas junto con el resultado de IIA y el conocimiento sustantivo de los datos."
+            "As with any chi-square-based fit test, it loses power with very small samples and can flag trivially small lack of fit with very large ones. When many expected counts are below 5, treat its p-value with extra caution. Read it together with the IIA result and substantive knowledge of the data.": [
+                "Como cualquier prueba de ajuste basada en ji-cuadrado, pierde poder con muestras muy pequeñas y puede señalar faltas de ajuste triviales con muestras muy grandes. Cuando muchas frecuencias esperadas son menores que 5, interprete su valor p con especial cautela. Léala junto con el resultado de IIA y el conocimiento sustantivo de los datos."
             ],
             "As with any chi-square-based fit test, these lose power with very small samples and can flag trivially small lack of fit with very large ones - read them together with the proportional-odds result and substantive knowledge of the data.": [
                 "Como cualquier prueba de ajuste basada en ji-cuadrado, estas pierden poder con muestras muy pequeñas y pueden marcar una falta de ajuste trivial con muestras muy grandes - léalas junto con el resultado de momios proporcionales y el conocimiento sustantivo de los datos."
@@ -2116,6 +2113,9 @@
             "Even the negative binomial model under-predicts the zeros (observed / expected = {ratioNb}). Consider a zero-inflated or hurdle model, and justify it substantively: is there a group of cases that cannot experience the event at all?": [
                 "Incluso el modelo binomial negativo predice menos ceros de los observados (observados / esperados = {ratioNb}). Considere un modelo inflado en ceros o un modelo hurdle, y justifíquelo sustantivamente: ¿hay un grupo de casos que no puede experimentar el evento en absoluto?"
             ],
+            "Event (1)": [
+                "Evento (1)"
+            ],
             "Event (1):": [
                 "Evento (1):"
             ],
@@ -2287,6 +2287,9 @@
             "Fits separate binary logits at each cutpoint and reports a different OR for each": [
                 "Ajusta logits binarios separados en cada punto de corte y reporta un OR distinto para cada uno"
             ],
+            "Fitted model": [
+                "Modelo ajustado"
+            ],
             "Fitted probabilities could not be computed for this model.": [
                 "No se pudieron calcular las probabilidades ajustadas para este modelo."
             ],
@@ -2400,6 +2403,9 @@
             ],
             "Goodness of fit (20 groups)": [
                 "Bondad de ajuste (20 grupos)"
+            ],
+            "Goodness of fit could not be tested for this model.": [
+                "No se pudo probar la bondad de ajuste de este modelo."
             ],
             "Goodness of fit evaluates whether the model, as a whole, reasonably reproduces the observed category frequencies.": [
                 "La bondad de ajuste evalúa si el modelo, en conjunto, reproduce razonablemente las frecuencias de categoría observadas."
@@ -2643,6 +2649,12 @@
             ],
             "Hosmer-Lemeshow (1980; see references): p {hlPStr}. {pValue}": [
                 "Hosmer-Lemeshow (1980; ver referencias): p {hlPStr}. {pValue}"
+            ],
+            "Hosmer-Lemeshow (multinomial)": [
+                "Hosmer-Lemeshow (multinomial)"
+            ],
+            "Hosmer-Lemeshow (not computable for this model)": [
+                "Hosmer-Lemeshow (no calculable para este modelo)"
             ],
             "Hosmer-Lemeshow: {hlReason}": [
                 "Hosmer-Lemeshow: {hlReason}"
@@ -3082,9 +3094,6 @@
             "Kline (2023) — general absolute minimum": [
                 "Kline (2023) — mínimo absoluto general"
             ],
-            "Kolmogorov-Smirnov p": [
-                "Kolmogorov-Smirnov p"
-            ],
             "Kurtosis p": [
                 "Curtosis p"
             ],
@@ -3199,6 +3208,9 @@
             "Lilliefors (corrected Kolmogorov-Smirnov):": [
                 "Lilliefors (Kolmogorov-Smirnov corregido):"
             ],
+            "Lilliefors p": [
+                "Lilliefors p"
+            ],
             "Limited power in small samples or sparse categories; a non-significant result is weak evidence of proportionality": [
                 "Poder limitado en muestras pequeñas o categorías escasas; un resultado no significativo no es prueba fuerte de proporcionalidad"
             ],
@@ -3261,9 +3273,6 @@
             ],
             "Linearity plots": [
                 "Gráficos de linealidad"
-            ],
-            "Lipsitz (not computable for this model)": [
-                "Lipsitz (no calculable para este modelo)"
             ],
             "Ljung and Box (1978) improved on the original Box-Pierce test by correcting its asymptotic approximation, especially relevant in small or moderate samples. The test jointly evaluates several lags of residual autocorrelation at once, not just one; this is why the chosen number of lags matters: too few may miss real dependence, and too many dilute the test's power by mixing lags with no genuine autocorrelation alongside those that do have it.": [
                 "Ljung y Box (1978) mejoraron la prueba de Box-Pierce original corrigiendo su aproximación asintótica, especialmente relevante en muestras pequeñas o moderadas. La prueba evalúa conjuntamente varios rezagos de autocorrelación residual a la vez, no uno solo; por eso el número de rezagos elegido importa: muy pocos pueden no detectar dependencia real, y demasiados diluyen el poder de la prueba al incluir rezagos sin autocorrelación genuina junto a los que sí la tienen."
@@ -3628,6 +3637,9 @@
             "Model diagnosed:": [
                 "Modelo diagnosticado:"
             ],
+            "Model fit": [
+                "Ajuste del modelo"
+            ],
             "Model fitted with {nComplete} cases.": [
                 "Modelo ajustado con {nComplete} casos."
             ],
@@ -3984,9 +3996,6 @@
             ],
             "No strong signals were detected that force abandoning the classical linear model. Even so, the decision should consider plots, study design, sample size and the substantive meaning of the coefficients.": [
                 "No se detectaron señales fuertes que obliguen a abandonar el modelo lineal clásico. Aun así, la decisión debe considerar gráficos, diseño del estudio, tamaño muestral y sentido sustantivo de los coeficientes."
-            ],
-            "No test could be computed": [
-                "No se pudo calcular ninguna prueba"
             ],
             "No time series variable has been selected.": [
                 "No se ha seleccionado una serie temporal."
@@ -4924,12 +4933,6 @@
             "Pulkstenis-Robinson (deviance)": [
                 "Pulkstenis-Robinson (devianza)"
             ],
-            "Pulkstenis-Robinson chi-squared (not computable for this model)": [
-                "Pulkstenis-Robinson ji-cuadrado (no calculable para este modelo)"
-            ],
-            "Pulkstenis-Robinson deviance (not computable for this model)": [
-                "Pulkstenis-Robinson devianza (no calculable para este modelo)"
-            ],
             "Q-Q / ACF / residual variability": [
                 "Q-Q / ACF / variabilidad residual"
             ],
@@ -5062,6 +5065,9 @@
             "Reference category:": [
                 "Categoría de referencia:"
             ],
+            "Reference level (0)": [
+                "Nivel de referencia (0)"
+            ],
             "Reference level (0):": [
                 "Nivel de referencia (0):"
             ],
@@ -5137,11 +5143,11 @@
             "Replaces the logit's independent-errors assumption with multivariate-normal errors, allowing correlation between alternatives": [
                 "Reemplaza el supuesto logit de errores independientes por errores con distribución normal multivariante, permitiendo correlación entre alternativas"
             ],
+            "Report Content": [
+                "Contenido del reporte"
+            ],
             "Report coefficients with caution": [
                 "Reportar coeficientes con cautela"
-            ],
-            "Report content": [
-                "Contenido del reporte"
             ],
             "Report cutpoint-specific effects": [
                 "Reportar efectos por punto de corte"
@@ -5350,6 +5356,9 @@
             "Run the analysis again or check the Image result definition.": [
                 "Vuelva a ejecutar el análisis o revise la definición del resultado Image."
             ],
+            "Runs test": [
+                "Prueba de rachas"
+            ],
             "Runs test — what it actually assesses:": [
                 "Runs test — qué evalúa realmente:"
             ],
@@ -5505,9 +5514,6 @@
             ],
             "Select the time-series modeling approach to display the relevant statistical and methodological conditions, and to run the minimum recommended set of diagnostics for that model.": [
                 "Seleccione el enfoque de modelado de series temporales para mostrar las condiciones estadísticas y metodológicas relevantes, y ejecutar el conjunto mínimo recomendado de diagnósticos para ese modelo."
-            ],
-            "Selected ETS specification": [
-                "Especificación ETS seleccionada"
             ],
             "Selected measurements": [
                 "Mediciones seleccionadas"
@@ -5857,8 +5863,8 @@
             "Symmetry of differences is important for the Wilcoxon signed-rank test.": [
                 "La simetría de diferencias es importante para Wilcoxon signed-rank."
             ],
-            "System stability (companion-matrix roots)": [
-                "Estabilidad del sistema (raíces de la matriz compañera)"
+            "System stability (largest root besides the k - r unit roots)": [
+                "Estabilidad del sistema (mayor raíz aparte de las k - r raíces unitarias)"
             ],
             "Systematic curvature, strong tail departures, or isolated points far from the line suggest that the normality assumption should be reviewed together with the numerical tests.": [
                 "Curvatura sistemática, desviaciones fuertes en las colas o puntos aislados alejados de la línea sugieren revisar el supuesto de normalidad junto con las pruebas numéricas."
@@ -5991,9 +5997,6 @@
             ],
             "The Johansen tests run (trace and max-eigenvalue) suggest, for informational purposes, a cointegration rank; it should be weighed against theoretical judgment and the full trace matrix before being fixed.": [
                 "Las pruebas de Johansen ejecutadas (traza y máximo autovalor) sugieren, de forma informativa, un rango de cointegración; conviene contrastarlo con el juicio teórico y la matriz de traza completa antes de fijarlo."
-            ],
-            "The Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests were developed for the proportional-odds model but generalhoslem documents support for 'multinom' fitted objects as well; they are used here for consistency with the Ordinal Logistic Regression battery, since no goodness-of-fit test specific to the unordered multinomial case is as widely implemented.": [
-                "Las pruebas de Lipsitz (1996) y Pulkstenis-Robinson (2004; ver referencias) se desarrollaron para el modelo de momios proporcionales, pero generalhoslem documenta soporte también para objetos ajustados 'multinom'; se usan aquí por consistencia con la batería de Regresión logística ordinal, ya que no hay una prueba de bondad de ajuste específica para el caso multinomial no ordenado tan ampliamente implementada."
             ],
             "The OR's confidence interval is more informative than the p-value alone: if it includes 1, the effect is not statistically distinguishable from no association.": [
                 "El intervalo de confianza del OR es más informativo que el valor p aislado: si incluye 1, el efecto no es estadísticamente distinguible de la ausencia de asociación."
@@ -6220,6 +6223,12 @@
             "The goodness-of-fit test could not be computed for this run.": [
                 "La prueba de bondad de ajuste no pudo calcularse para esta corrida."
             ],
+            "The goodness-of-fit test is compatible with adequate fit.": [
+                "La prueba de bondad de ajuste es compatible con un ajuste adecuado."
+            ],
+            "The goodness-of-fit test is significant, suggesting the model does not reproduce the observed category frequencies well in some region of the predictor space. Consider additional predictors, interactions, or reviewing category coding before trusting model-based predictions.": [
+                "La prueba de bondad de ajuste es significativa, lo que sugiere que el modelo no reproduce bien las frecuencias observadas de las categorías en alguna región del espacio de predictores. Considere predictores adicionales, interacciones o revisar la codificación de las categorías antes de confiar en las predicciones del modelo."
+            ],
             "The horizontal line at 0 indicates no change.": [
                 "La línea horizontal en 0 indica ausencia de cambio."
             ],
@@ -6267,6 +6276,9 @@
             ],
             "The most influential case is case {maxIdx}, with Cook's D = {cooksD} and an observed count of {maxIdx2} against a fitted {fit}.": [
                 "El caso más influyente es el caso {maxIdx}, con Cook's D = {cooksD} y un recuento observado de {maxIdx2} frente a un ajustado de {fit}."
+            ],
+            "The multinomial Hosmer-Lemeshow test (Fagerland, Hosmer & Bofin, 2008; see references) sorts cases into 10 groups by their predicted probability of not being in the reference category, then compares observed and expected counts of every outcome category in each group.": [
+                "La prueba de Hosmer-Lemeshow multinomial (Fagerland, Hosmer y Bofin, 2008; véanse las referencias) ordena los casos en 10 grupos según su probabilidad predicha de no pertenecer a la categoría de referencia y luego compara, en cada grupo, las frecuencias observadas y esperadas de cada categoría del desenlace."
             ],
             "The multinomial-logit model assumes the relative odds between any two categories do not depend on which OTHER categories are also available - Independence of Irrelevant Alternatives (IIA), the one assumption unique to this model family.": [
                 "El modelo logit multinomial asume que los momios relativos entre dos categorías cualesquiera no dependen de qué OTRAS categorías también estén disponibles - Independencia de Alternativas Irrelevantes (IIA), el único supuesto propio de esta familia de modelos."
@@ -6385,6 +6397,9 @@
             "The series could not be plotted because no complete observations are available.": [
                 "No se pudo graficar la serie porque no hay observaciones completas."
             ],
+            "The series has missing values between observations. They were removed, so lags and seasonal periods are not evenly spaced and the diagnostics may be misleading.": [
+                "La serie tiene valores faltantes entre observaciones. Se eliminaron, así que los rezagos y los periodos estacionales no están espaciados de forma uniforme y los diagnósticos pueden ser engañosos."
+            ],
             "The set of model variables is compatible with multivariate normality; this is a favorable (though not required) condition if the same model is later re-specified as an SEM estimated by maximum likelihood.": [
                 "El conjunto de variables del modelo es compatible con normalidad multivariada; esta es una condición favorable (aunque no obligatoria) si el mismo modelo se replantea más adelante como un SEM estimado por máxima verosimilitud."
             ],
@@ -6405,6 +6420,9 @@
             ],
             "The spline test could not be computed for any numeric predictor; use the partial residual plot.": [
                 "La prueba con spline no pudo calcularse para ningún predictor numérico; use el gráfico de residuos parciales."
+            ],
+            "The stability of the VECM (companion-matrix roots) could not be computed.": [
+                "No se pudo calcular la estabilidad del VECM (raíces de la matriz compañera)."
             ],
             "The statistic is not always computable (the covariance-matrix difference can fail to be invertible in finite samples); a non-computable result is not proof that IIA holds": [
                 "El estadístico no siempre es calculable (la diferencia de matrices de covarianza puede no ser invertible en muestras finitas); un resultado no calculable no es prueba de que la IIA se sostenga"
@@ -8379,12 +8397,6 @@
             ],
             "{referenceLabel} (the factor's first level - reorder levels in jamovi's variable editor to change it).": [
                 "{referenceLabel} (el primer nivel del factor - reordene los niveles en el editor de variables de jamovi para cambiarlo)."
-            ],
-            "{scope} | {test}: p = {pValue}, n = {value}. Compatible with approximate normality.": [
-                "{scope} | {test}: p = {pValue}, n = {value}. Compatible con normalidad aproximada."
-            ],
-            "{scope} | {test}: p = {pValue}, n = {value}. Significant deviation from normality.": [
-                "{scope} | {test}: p = {pValue}, n = {value}. Desviación significativa de normalidad."
             ],
             "{significant} of {total} tests suggest significant deviation": [
                 "{significant} de {total} pruebas sugieren desviación significativa"

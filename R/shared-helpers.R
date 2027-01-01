@@ -826,20 +826,19 @@
 # (sus propias opciones de B/semilla fijadas en el sitio de la llamada) y
 # se deja intacto.
 # -----------------------------------------------------------------------------
+.al_dcor_centered <- function(v) {
+    d <- as.matrix(stats::dist(v))
+    d - outer(rowMeans(d), colMeans(d), "+") + mean(d)
+}
+
 .al_dcor_stat <- function(x, y) {
     ok <- is.finite(x) & is.finite(y)
     x <- x[ok]; y <- y[ok]
     n <- length(x)
     if (n < 4) return(NA_real_)
 
-    ax <- as.matrix(stats::dist(x))
-    by <- as.matrix(stats::dist(y))
-
-    a_row <- rowMeans(ax); a_col <- colMeans(ax); a_grand <- mean(ax)
-    b_row <- rowMeans(by); b_col <- colMeans(by); b_grand <- mean(by)
-
-    A <- ax - outer(a_row, a_col, "+") + a_grand
-    Bm <- by - outer(b_row, b_col, "+") + b_grand
+    A <- .al_dcor_centered(x)
+    Bm <- .al_dcor_centered(y)
 
     dcov2 <- mean(A * Bm)
     dvarx2 <- mean(A * A)
@@ -907,13 +906,29 @@
 .al_dcor_test <- function(x, y, B = 199, seed = 20260704) {
     ok <- is.finite(x) & is.finite(y)
     x <- x[ok]; y <- y[ok]
-    if (length(x) < 4) return(list(dcor = NA_real_, p = NA_real_))
+    n <- length(x)
+    if (n < 4) return(list(dcor = NA_real_, p = NA_real_))
 
-    obs <- .al_dcor_stat(x, y)
-    if (is.na(obs)) return(list(dcor = NA_real_, p = NA_real_))
+    # Both centred distance matrices are built once. Shuffling y only
+    # reorders the rows and columns of its centred matrix, so each
+    # permutation is Bm[i, i] - the same statistic as recomputing
+    # .al_dcor_stat(x, sample(y)) with the same seed (jamovi audit of 1.8.3).
+    # ES: las dos matrices de distancias centradas se calculan una sola vez.
+    # Permutar y solo reordena filas y columnas de su matriz centrada, así
+    # que cada permutación es Bm[i, i]: el mismo estadístico que recalcular
+    # .al_dcor_stat(x, sample(y)) con la misma semilla.
+    A <- .al_dcor_centered(x)
+    Bm <- .al_dcor_centered(y)
+    denom <- sqrt(mean(A * A) * mean(Bm * Bm))
+    if (!is.finite(denom) || denom <= 0) return(list(dcor = NA_real_, p = NA_real_))
+
+    obs <- sqrt(max(0, mean(A * Bm)) / denom)
 
     .al_local_seed(seed)
-    perm <- vapply(seq_len(B), function(k) .al_dcor_stat(x, sample(y)), numeric(1))
+    perm <- vapply(seq_len(B), function(k) {
+        i <- sample.int(n)
+        sqrt(max(0, mean(A * Bm[i, i])) / denom)
+    }, numeric(1))
 
     p <- (1 + sum(perm >= obs, na.rm = TRUE)) / (1 + B)
     list(dcor = obs, p = p)

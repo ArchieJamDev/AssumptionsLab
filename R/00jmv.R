@@ -392,6 +392,16 @@
         `issue`="6", 
         `pages`="999-1014", 
         `url`="https://doi.org/10.1002/sim.1659"), 
+    `fagerland_2008`=list(
+        `type`="article", 
+        `author`="Fagerland, M. W., Hosmer, D. W., & Bofin, A. M.", 
+        `year`=2008, 
+        `title`="Multinomial goodness-of-fit tests for logistic regression models", 
+        `publisher`="Statistics in Medicine", 
+        `volume`="27", 
+        `issue`="21", 
+        `pages`="4238-4253", 
+        `url`="https://doi.org/10.1002/sim.3202"), 
     `fagerland_2013`=list(
         `type`="article", 
         `author`="Fagerland, M. W., & Hosmer, D. W.", 

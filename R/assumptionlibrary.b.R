@@ -461,7 +461,7 @@
             c("Durbin-Watson", .("First-order residual autocorrelation"), .("Simple static linear regression"), .("Not appropriate if the model includes the lagged dependent variable as a regressor; does not handle higher-order lags well")),
             c("Breusch-Godfrey", .("Residual autocorrelation up to a chosen order p"), .("Econometric, dynamic, or multi-lag regressions"), .("The order p must be chosen")),
             c("Ljung-Box", .("Joint autocorrelation across several lags"), .("Diagnosing residuals of ARIMA/SARIMA and time-series models"), .("Indicates joint dependence, but does not by itself identify which lag or its shape")),
-            c("Runs test", .("Randomness of the sequence based on sign changes or position relative to a reference"), .("Nonparametric, exploratory diagnostic"), .("Does not directly measure lag-based linear autocorrelation"))
+            c(.("Runs test"), .("Randomness of the sequence based on sign changes or position relative to a reference"), .("Nonparametric, exploratory diagnostic"), .("Does not directly measure lag-based linear autocorrelation"))
         ),
         multicollinearityTable = list(
             c("VIF", .("How much a coefficient's variance is inflated by its association with the other predictors"), .("VIF < 5 acceptable; 5-10 concern; ≥ 10 severe problem"), .("The thresholds are conventions, not universal rules (O'Brien, 2007); does not identify which variables are redundant with which")),

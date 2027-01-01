@@ -872,10 +872,6 @@ msgstr "AIC / BIC / HQ"
 msgid "AIC / BIC / HQ criteria + lag diagnostics"
 msgstr "Criterios AIC / BIC / HQ + diagnóstico de rezagos"
 
-#: R/timecheck.b.R
-msgid "AICc / BIC"
-msgstr "AICc / BIC"
-
 #: assumptionLibrary/options/category/all.title
 msgid "All categories"
 msgstr "Todas las categorías"
@@ -1445,29 +1441,6 @@ msgstr ""
 #: R/assumptionlibrary.b.R
 msgid "As the first, descriptive check of any Poisson fit"
 msgstr "Como primera comprobación descriptiva de cualquier ajuste de Poisson"
-
-#: R/multcheck.b.R
-msgid ""
-"As with any chi-square-based fit test, these lose power with very small "
-"samples and can flag trivially small lack of fit with very large ones - read"
-" them together with the IIA result and substantive knowledge of the data."
-msgstr ""
-"Como cualquier prueba de ajuste basada en ji-cuadrado, estas pierden poder "
-"con muestras muy pequeñas y pueden marcar una falta de ajuste trivial con "
-"muestras muy grandes - léalas junto con el resultado de IIA y el "
-"conocimiento sustantivo de los datos."
-
-#: R/ordcheck.b.R
-msgid ""
-"As with any chi-square-based fit test, these lose power with very small "
-"samples and can flag trivially small lack of fit with very large ones - read"
-" them together with the proportional-odds result and substantive knowledge "
-"of the data."
-msgstr ""
-"Como cualquier prueba de ajuste basada en ji-cuadrado, estas pierden poder "
-"con muestras muy pequeñas y pueden marcar una falta de ajuste trivial con "
-"muestras muy grandes - léalas junto con el resultado de momios "
-"proporcionales y el conocimiento sustantivo de los datos."
 
 #: timeCheck/results/decisionsMatrix.columns.title
 msgid "Associated decision"
@@ -7366,10 +7339,6 @@ msgstr ""
 msgid "Kline (2023) — general absolute minimum"
 msgstr "Kline (2023) — mínimo absoluto general"
 
-#: regCheck/results/transformationNormality.columns.title
-msgid "Kolmogorov-Smirnov p"
-msgstr "Kolmogorov-Smirnov p"
-
 #: R/relatedcheck.b.R
 msgid ""
 "KS and Anderson-Darling compare the empirical shape with a theoretical "
@@ -7704,10 +7673,6 @@ msgstr "Linealidad en la escala logarítmica (prueba LR con spline)"
 #: ordCheck/options/linShowPlots.title regCheck/options/linShowPlots.title
 msgid "Linearity plots"
 msgstr "Gráficos de linealidad"
-
-#: R/multcheck.b.R
-msgid "Lipsitz (not computable for this model)"
-msgstr "Lipsitz (no calculable para este modelo)"
 
 #: R/texts.R
 msgid ""
@@ -8947,10 +8912,6 @@ msgstr ""
 "clásico. Aun así, la decisión debe considerar gráficos, diseño del estudio, "
 "tamaño muestral y sentido sustantivo de los coeficientes."
 
-#: R/multcheck.b.R
-msgid "No test could be computed"
-msgstr "No se pudo calcular ninguna prueba"
-
 #: R/texts.R
 msgid "No time series variable has been selected."
 msgstr "No se ha seleccionado una serie temporal."
@@ -9861,13 +9822,6 @@ msgstr ""
 "sino revisar el dato original, documentar su plausibilidad y comparar "
 "análisis de sensibilidad con y sin esos casos."
 
-#: anovaCheck/ui[1].label countCheck/ui[2].label groupCheck/ui[1].label
-#: logCheck/ui[1].label multCheck/ui[1].label ordCheck/ui[1].label
-#: pathCheck/ui[2].label regCheck/ui[1].label relatedCheck/ui[1].label
-#: timeCheck/ui[1].label
-msgid "Report content"
-msgstr "Contenido del reporte"
-
 #: R/assumptionlibrary.b.R
 msgid "Outside Q1 − 1.5·IQR or Q3 + 1.5·IQR"
 msgstr "Fuera de Q1 − 1.5·IQR o Q3 + 1.5·IQR"
@@ -10765,14 +10719,6 @@ msgstr "Pulkstenis-Robinson (ji-cuadrado)"
 #: R/multcheck.b.R R/ordcheck.b.R
 msgid "Pulkstenis-Robinson (deviance)"
 msgstr "Pulkstenis-Robinson (devianza)"
-
-#: R/multcheck.b.R
-msgid "Pulkstenis-Robinson chi-squared (not computable for this model)"
-msgstr "Pulkstenis-Robinson ji-cuadrado (no calculable para este modelo)"
-
-#: R/multcheck.b.R
-msgid "Pulkstenis-Robinson deviance (not computable for this model)"
-msgstr "Pulkstenis-Robinson devianza (no calculable para este modelo)"
 
 #: R/texts.R
 msgid "Q-Q / ACF / residual variability"
@@ -11930,10 +11876,6 @@ msgstr ""
 "condiciones estadísticas y metodológicas relevantes, y ejecutar el conjunto "
 "mínimo recomendado de diagnósticos para ese modelo."
 
-#: R/timecheck.b.R
-msgid "Selected ETS specification"
-msgstr "Especificación ETS seleccionada"
-
 #: R/relatedcheck.b.R
 msgid "Selected measurements"
 msgstr "Mediciones seleccionadas"
@@ -12618,10 +12560,6 @@ msgstr "Simetría de diferencias"
 msgid ""
 "Symmetry of differences is important for the Wilcoxon signed-rank test."
 msgstr "La simetría de diferencias es importante para Wilcoxon signed-rank."
-
-#: R/timecheck.b.R
-msgid "System stability (companion-matrix roots)"
-msgstr "Estabilidad del sistema (raíces de la matriz compañera)"
 
 #: R/groupcheck.b.R
 msgid ""
@@ -13560,22 +13498,6 @@ msgid ""
 msgstr ""
 "El modelo de regresión lineal puede interpretarse con cautela, revisando los"
 " diagnósticos reportados."
-
-#: R/multcheck.b.R
-msgid ""
-"The Lipsitz (1996) and Pulkstenis-Robinson (2004; see references) tests were"
-" developed for the proportional-odds model but generalhoslem documents "
-"support for 'multinom' fitted objects as well; they are used here for "
-"consistency with the Ordinal Logistic Regression battery, since no goodness-"
-"of-fit test specific to the unordered multinomial case is as widely "
-"implemented."
-msgstr ""
-"Las pruebas de Lipsitz (1996) y Pulkstenis-Robinson (2004; ver referencias) "
-"se desarrollaron para el modelo de momios proporcionales, pero generalhoslem"
-" documenta soporte también para objetos ajustados 'multinom'; se usan aquí "
-"por consistencia con la batería de Regresión logística ordinal, ya que no "
-"hay una prueba de bondad de ajuste específica para el caso multinomial no "
-"ordenado tan ampliamente implementada."
 
 #: R/logcheck.b.R
 msgid ""
@@ -18156,22 +18078,6 @@ msgstr ""
 
 #: R/relatedcheck.b.R
 msgid ""
-"{scope} | {test}: p = {pValue}, n = {value}. Significant deviation from "
-"normality."
-msgstr ""
-"{scope} | {test}: p = {pValue}, n = {value}. Desviación significativa de "
-"normalidad."
-
-#: R/relatedcheck.b.R
-msgid ""
-"{scope} | {test}: p = {pValue}, n = {value}. Compatible with approximate "
-"normality."
-msgstr ""
-"{scope} | {test}: p = {pValue}, n = {value}. Compatible con normalidad "
-"aproximada."
-
-#: R/relatedcheck.b.R
-msgid ""
 "{nm}: tests not computed; at least 3 valid differences with non-zero "
 "variability are required."
 msgstr ""
@@ -19200,3 +19106,119 @@ msgstr ""
 "desviación significativa de la linealidad en la escala logarítmica (prueba "
 "de razón de verosimilitudes con spline; Harrell, 2015; ver referencias): "
 "{flagged}."
+
+#: R/multcheck.b.R
+msgid ""
+"As with any chi-square-based fit test, it loses power with very small "
+"samples and can flag trivially small lack of fit with very large ones. When "
+"many expected counts are below 5, treat its p-value with extra caution. "
+"Read it together with the IIA result and substantive knowledge of the data."
+msgstr ""
+"Como cualquier prueba de ajuste basada en ji-cuadrado, pierde poder con "
+"muestras muy pequeñas y puede señalar faltas de ajuste triviales con "
+"muestras muy grandes. Cuando muchas frecuencias esperadas son menores que "
+"5, interprete su valor p con especial cautela. Léala junto con el resultado "
+"de IIA y el conocimiento sustantivo de los datos."
+
+#: logCheck/results/design
+msgid "Event (1)"
+msgstr "Evento (1)"
+
+#: R/logcheck.b.R
+msgid "Reference level (0)"
+msgstr "Nivel de referencia (0)"
+
+#: timeCheck/results/modelFit.title
+msgid "Fitted model"
+msgstr "Modelo ajustado"
+
+#: R/multcheck.b.R
+msgid "Goodness of fit could not be tested for this model."
+msgstr "No se pudo probar la bondad de ajuste de este modelo."
+
+#: R/multcheck.b.R
+msgid "Hosmer-Lemeshow (multinomial)"
+msgstr "Hosmer-Lemeshow (multinomial)"
+
+#: R/multcheck.b.R
+msgid "Hosmer-Lemeshow (not computable for this model)"
+msgstr "Hosmer-Lemeshow (no calculable para este modelo)"
+
+#: regCheck/results/transformationNormality
+msgid "Lilliefors p"
+msgstr "Lilliefors p"
+
+#: regCheck/results/modelFit.title
+msgid "Model fit"
+msgstr "Ajuste del modelo"
+
+#: anovaCheck/ui countCheck/ui groupCheck/ui logCheck/ui multCheck/ui ordCheck/ui pathCheck/ui regCheck/ui relatedCheck/ui timeCheck/ui
+msgid "Report Content"
+msgstr "Contenido del reporte"
+
+#: R/regcheck.b.R R/assumptionlibrary.b.R
+msgid "Runs test"
+msgstr "Prueba de rachas"
+
+#: R/timecheck.b.R
+msgid "System stability (largest root besides the k - r unit roots)"
+msgstr ""
+"Estabilidad del sistema (mayor raíz aparte de las k - r raíces unitarias)"
+
+#: R/multcheck.b.R
+msgid "The goodness-of-fit test is compatible with adequate fit."
+msgstr "La prueba de bondad de ajuste es compatible con un ajuste adecuado."
+
+#: R/multcheck.b.R
+msgid ""
+"The goodness-of-fit test is significant, suggesting the model does not "
+"reproduce the observed category frequencies well in some region of the "
+"predictor space. Consider additional predictors, interactions, or reviewing "
+"category coding before trusting model-based predictions."
+msgstr ""
+"La prueba de bondad de ajuste es significativa, lo que sugiere que el "
+"modelo no reproduce bien las frecuencias observadas de las categorías en "
+"alguna región del espacio de predictores. Considere predictores "
+"adicionales, interacciones o revisar la codificación de las categorías "
+"antes de confiar en las predicciones del modelo."
+
+#: R/multcheck.b.R
+msgid ""
+"The multinomial Hosmer-Lemeshow test (Fagerland, Hosmer & Bofin, 2008; see "
+"references) sorts cases into 10 groups by their predicted probability of "
+"not being in the reference category, then compares observed and expected "
+"counts of every outcome category in each group."
+msgstr ""
+"La prueba de Hosmer-Lemeshow multinomial (Fagerland, Hosmer y Bofin, 2008; "
+"véanse las referencias) ordena los casos en 10 grupos según su probabilidad "
+"predicha de no pertenecer a la categoría de referencia y luego compara, en "
+"cada grupo, las frecuencias observadas y esperadas de cada categoría del "
+"desenlace."
+
+#: R/timecheck.b.R
+msgid ""
+"The series has missing values between observations. They were removed, so "
+"lags and seasonal periods are not evenly spaced and the diagnostics may be "
+"misleading."
+msgstr ""
+"La serie tiene valores faltantes entre observaciones. Se eliminaron, así "
+"que los rezagos y los periodos estacionales no están espaciados de forma "
+"uniforme y los diagnósticos pueden ser engañosos."
+
+#: R/timecheck.b.R
+msgid ""
+"The stability of the VECM (companion-matrix roots) could not be computed."
+msgstr ""
+"No se pudo calcular la estabilidad del VECM (raíces de la matriz compañera)."
+
+#: R/ordcheck.b.R
+msgid ""
+"As with any chi-square-based fit test, these lose power with very small "
+"samples and can flag trivially small lack of fit with very large ones - read"
+" them together with the proportional-odds result and substantive knowledge "
+"of the data."
+msgstr ""
+"Como cualquier prueba de ajuste basada en ji-cuadrado, estas pierden poder "
+"con muestras muy pequeñas y pueden marcar una falta de ajuste trivial con "
+"muestras muy grandes - léalas junto con el resultado de momios "
+"proporcionales y el conocimiento sustantivo de los datos."

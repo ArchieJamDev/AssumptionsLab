@@ -1,3 +1,57 @@
+# AssumptionsLab 1.8.4 (2027-01-01)
+
+Answers jamovi's audit of 1.8.3 (2026-12-31). Most of the changes correct
+statistics that were wrong or missing. No option was renamed, so saved
+analyses open as before.
+
+## Results that were wrong or missing
+
+- Multinomial Logistic Regression: goodness of fit now uses the multinomial
+  Hosmer-Lemeshow test (`generalhoslem::logitgof()`, Fagerland, Hosmer &
+  Bofin, 2008). The Lipsitz and Pulkstenis-Robinson tests used before only
+  accept ordinal models, so they always failed and the report still said the
+  fit was adequate. When no test can be computed, Multinomial and Ordinal
+  Logistic Regression now say that goodness of fit could not be tested.
+- Regression: Ljung-Box no longer subtracts the regression coefficients from
+  its degrees of freedom, which made its p-values too small. Time Series
+  subtracts only the ARMA terms (p + q + P + Q) for ARIMA and SARIMA.
+- Time Series, VECM: the system stability row works again. The roots come
+  from the companion matrix of `vec2var()`; the k - r unit roots that a VECM
+  has by design are set aside and the largest of the others must be below 1.
+- Time Series: when rows are removed from the middle of a series, a notice
+  says that lags and seasonal periods are no longer evenly spaced.
+- Path Analysis: Goldfeld-Quandt orders the cases by fitted values, as the
+  footnote says and as Regression already did.
+- Regression, transformation tables: the same normality tests as the main
+  table (Lilliefors instead of plain Kolmogorov-Smirnov, the same Jarque-Bera,
+  skewness and kurtosis), and "Possible improvement" only when a
+  transformation passes more tests than the original model.
+
+## Speed
+
+- Distance correlation builds each distance matrix once and permutes its rows
+  and columns, with the same p-values as before. Regression computes each
+  outcome-predictor pair once for linearity and the correlation matrix.
+
+## Tables and labels
+
+- Logistic Regression: the design table names the event and the reference
+  level, so they stay visible with Help off.
+- Time Series: the statistic column is a number column, and AICc, BIC and
+  the fitted model are in a new "Fitted model" table.
+- Regression: R², adjusted R², residual standard error, F and p are in a new
+  "Model fit" table with number columns.
+- "Runs test" and "Original" are translatable, the unused
+  `normality_result_text()` in Related Groups is gone, and the panel heading
+  is "Report Content".
+
+## Tests
+
+- New `test-statistics.R`: each fix is checked on ordinary data against the
+  reference function (`logitgof()`, `Box.test()`, `gqtest()`,
+  `lillie.test()`, `summary.lm()`), and the VECM, gap notice, Logistic design
+  table and distance correlation are checked too. The tests fail on 1.8.3.
+
 # AssumptionsLab 1.8.3 (2026-12-30)
 
 Answers jamovi's audit of 1.8.2 (2026-12-25) and gathers the fixed texts under

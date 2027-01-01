@@ -151,7 +151,7 @@ items:
         type: text
       - name: statistic
         title: Statistic
-        type: text
+        type: number
       - name: pvalue
         title: p
         type: number
@@ -159,6 +159,28 @@ items:
       - name: evidence
         title: Evidence
         type: text
+
+  - name: modelFit
+    title: Fitted model
+    type: Table
+    rows: 0
+    clearWith:
+      - dateVar
+      - exogenous
+      - frequency
+      - model
+      - series
+    visible: (model:arima || model:sarima || model:ets)
+    columns:
+      - name: model
+        title: Model
+        type: text
+      - name: aicc
+        title: AICc
+        type: number
+      - name: bic
+        title: BIC
+        type: number
 
   - name: acfPlot
     title: Autocorrelation (ACF)

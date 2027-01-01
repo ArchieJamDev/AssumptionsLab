@@ -108,6 +108,7 @@ timeCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
         decisionsMatrix = function() private$.items[["decisionsMatrix"]],
         seriesPlot = function() private$.items[["seriesPlot"]],
         diagnosticsResults = function() private$.items[["diagnosticsResults"]],
+        modelFit = function() private$.items[["modelFit"]],
         acfPlot = function() private$.items[["acfPlot"]],
         pacfPlot = function() private$.items[["pacfPlot"]],
         residualsPlot = function() private$.items[["residualsPlot"]],
@@ -251,7 +252,7 @@ timeCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                     list(
                         `name`="statistic", 
                         `title`="Statistic", 
-                        `type`="text"),
+                        `type`="number"),
                     list(
                         `name`="pvalue", 
                         `title`="p", 
@@ -261,6 +262,31 @@ timeCheckResults <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
                         `name`="evidence", 
                         `title`="Evidence", 
                         `type`="text"))))
+            self$add(jmvcore::Table$new(
+                options=options,
+                name="modelFit",
+                title="Fitted model",
+                rows=0,
+                clearWith=list(
+                    "dateVar",
+                    "exogenous",
+                    "frequency",
+                    "model",
+                    "series"),
+                visible="(model:arima || model:sarima || model:ets)",
+                columns=list(
+                    list(
+                        `name`="model", 
+                        `title`="Model", 
+                        `type`="text"),
+                    list(
+                        `name`="aicc", 
+                        `title`="AICc", 
+                        `type`="number"),
+                    list(
+                        `name`="bic", 
+                        `title`="BIC", 
+                        `type`="number"))))
             self$add(jmvcore::Image$new(
                 options=options,
                 name="acfPlot",
@@ -412,6 +438,7 @@ timeCheckBase <- if (requireNamespace("jmvcore", quietly=TRUE)) R6::R6Class(
 #'   \code{results$decisionsMatrix} \tab \tab \tab \tab \tab a table \cr
 #'   \code{results$seriesPlot} \tab \tab \tab \tab \tab an image \cr
 #'   \code{results$diagnosticsResults} \tab \tab \tab \tab \tab a table \cr
+#'   \code{results$modelFit} \tab \tab \tab \tab \tab a table \cr
 #'   \code{results$acfPlot} \tab \tab \tab \tab \tab an image \cr
 #'   \code{results$pacfPlot} \tab \tab \tab \tab \tab an image \cr
 #'   \code{results$residualsPlot} \tab \tab \tab \tab \tab an image \cr

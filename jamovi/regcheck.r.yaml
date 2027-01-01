@@ -53,6 +53,38 @@ items:
         title: Value
         type: text
 
+  - name: modelFit
+    title: Model fit
+    type: Table
+    rows: 0
+    clearWith:
+      - dep
+      - covs
+      - factors
+    columns:
+      - name: r2
+        title: R²
+        type: number
+      - name: adjR2
+        title: Adjusted R²
+        type: number
+      - name: sigma
+        title: Residual standard error
+        type: number
+      - name: f
+        title: F
+        type: number
+      - name: df1
+        title: df1
+        type: integer
+      - name: df2
+        title: df2
+        type: integer
+      - name: p
+        title: p
+        type: number
+        format: zto,pvalue
+
   - name: missingSummary
     title: Missing data summary
     type: Table
@@ -702,6 +734,7 @@ items:
     type: Table
     refs:
       - shapiro_1965
+      - lilliefors_1967
       - anderson_1952
       - jarque_1987
     clearWith:
@@ -722,8 +755,8 @@ items:
         title: Shapiro-Wilk p
         type: number
         format: zto,pvalue
-      - name: ksP
-        title: Kolmogorov-Smirnov p
+      - name: lillieP
+        title: Lilliefors p
         type: number
         format: zto,pvalue
       - name: adP

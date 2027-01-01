@@ -59,7 +59,7 @@ children:
         label: Finalize model
 
   - type: CollapseBox
-    label: Report content
+    label: Report Content
     collapsed: false
     children:
       - type: CheckBox

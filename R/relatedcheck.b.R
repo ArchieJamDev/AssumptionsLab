@@ -770,23 +770,6 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
         normality_texts <- character()
         normality_records <- data.frame(scope = character(), significant = logical(), n = integer(), stringsAsFactors = FALSE)
 
-            normality_result_text <- function(scope, test, p_value, n) {
-                p_value <- clean_num(p_value)
-
-                if (is.na(p_value)) {
-                    return(paste0(
-                        scope, " | ", test, ": no calculado."
-                    ))
-                }
-
-                if (p_value < 0.05) {
-                    return(jmvcore::format(.("{scope} | {test}: p = {pValue}, n = {value}. Significant deviation from normality."), scope = scope, test = test, pValue = format_p(p_value), value = n))
-                }
-
-                jmvcore::format(.("{scope} | {test}: p = {pValue}, n = {value}. Compatible with approximate normality."), scope = scope, test = test, pValue = format_p(p_value), value = n)
-            }
-
-
         add_norm_row <- function(scope, test, statistic, value, p_value, n, reason = NULL) {
             if (is.finite(p_value)) {
                 normality_records <<- rbind(
