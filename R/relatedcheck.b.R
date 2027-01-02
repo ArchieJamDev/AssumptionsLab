@@ -1035,19 +1035,17 @@ relatedCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Clas
                 # se acepta cuando p es realmente finito, el mismo "fallo
                 # blando" sin lanzar error encontrado en las llamadas a
                 # tseries de timeCheck.
-                sk <- tryCatch({
-                    m <- mean(d)
-                    ss <- stats::sd(d)
-                    skew <- mean((d - m)^3) / ss^3
-                    z <- skew / sqrt(6 / length(d))
-                    p <- 2 * stats::pnorm(abs(z), lower.tail = FALSE)
-                    list(value = z, p = p)
-                }, error = function(e) NULL)
+                # Same skewness z as the normality table (shared battery,
+                # population SD), so the same differences give one z value
+                # (jamovi audit of 1.8.4).
+                # ES: la misma z de asimetría que la tabla de normalidad
+                # (batería compartida, DE poblacional).
+                sk <- tryCatch(.al_norm_core_battery(d)$skew, error = function(e) NULL)
 
                 if (!is.null(sk) && is.finite(sk$p)) {
                     add_sym(nm, .("Skewness z"), sk$value, sk$p)
                 } else {
-                    sk_reason <- if (length(d) < 2) .("Could not be computed - fewer than 2 valid differences.") else .("Could not be computed - the differences have no variation (they are constant).")
+                    sk_reason <- if (length(d) < 8) .("Could not be computed - fewer than 8 valid differences.") else .("Could not be computed - the differences have no variation (they are constant).")
                     add_sym(nm, .("Skewness z"), NA_real_, NA_real_, reason = sk_reason)
                 }
             }

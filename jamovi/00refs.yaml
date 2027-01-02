@@ -292,6 +292,7 @@ refs:
         year: 1960
         title: 'Robust tests for equality of variances. In I. Olkin (Ed.), Contributions to Probability and Statistics (pp. 278-292)'
         publisher: 'Stanford University Press'
+        url: https://cir.nii.ac.jp/crid/1130282269811668992
 
     huitema_2011:
         type: 'book'

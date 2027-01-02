@@ -218,3 +218,169 @@ test_that("the faster distance-correlation test gives the same p-values", {
     expect_equal(fast$dcor, ref$dcor, tolerance = 1e-10)
     expect_equal(fast$p, ref$p)
 })
+
+# -----------------------------------------------------------------------------
+# jamovi audit of 1.8.4: calls to other packages' functions that tryCatch()
+# had turned into blank or wrong rows.
+# ES: auditoría de jamovi de la 1.8.4: llamadas a funciones de otros
+# paquetes que tryCatch() había convertido en filas vacías o erróneas.
+# -----------------------------------------------------------------------------
+
+ordData <- function(seed, xname = "x1") {
+    set.seed(seed)
+    n <- 300
+    x1 <- rnorm(n); g <- factor(sample(c("u", "v", "w"), n, TRUE))
+    lat <- 0.8 * x1 + (g == "v") * 0.5 + stats::rlogis(n)
+    y <- cut(lat, c(-Inf, -1, 0.5, Inf), labels = c("low", "mid", "high"), ordered_result = TRUE)
+    d <- data.frame(y = y, x1 = x1, g = g)
+    names(d)[2] <- xname
+    d
+}
+
+test_that("ordCheck runs Brant's test, also with a space in a predictor's name", {
+    skip_if_not_installed("brant")
+    for (xname in c("x1", "my var")) {
+        data <- ordData(20270201, xname)
+        res <- do.call(AssumptionsLab::ordCheck, list(data = data, dep = "y", covs = xname, factors = "g"))
+        po <- res$proportionalOdds$asDF
+        omni <- rowWith(po, "term", "^Omnibus$")
+        expect_equal(nrow(omni), 1)
+        expect_true(is.finite(as.numeric(omni$p[1])))
+        expect_true(xname %in% po$term)
+    }
+    # Same statistic as brant::brant() on a model fitted at top level.
+    data <- ordData(20270201)
+    fit <- MASS::polr(y ~ x1 + g, data = data, Hess = TRUE)
+    utils::capture.output(ref <- suppressWarnings(brant::brant(fit)))
+    res <- AssumptionsLab::ordCheck(data = data, dep = "y", covs = "x1", factors = "g")
+    po <- res$proportionalOdds$asDF
+    expect_equal(as.numeric(rowWith(po, "term", "^Omnibus$")$chiSq), ref["Omnibus", "X2"], tolerance = 1e-6)
+})
+
+test_that("ordCheck and multCheck give VIFs near 1 for unrelated numeric and categorical predictors", {
+    data <- ordData(20270202)
+    res <- AssumptionsLab::ordCheck(data = data, dep = "y", covs = "x1", factors = "g")
+    mc <- res$multicollinearity$asDF
+    vif <- as.numeric(mc$value[mc$statistic == "VIF"])
+    expect_true(all(is.finite(vif)))
+    expect_lt(max(vif), 1.5)
+
+    data$y <- factor(as.character(data$y))
+    res <- AssumptionsLab::multCheck(data = data, dep = "y", covs = "x1", factors = "g")
+    mc <- res$multicollinearity$asDF
+    vif <- as.numeric(mc$value[mc$statistic == "VIF"])
+    expect_true(all(is.finite(vif)))
+    expect_lt(max(vif), 1.5)
+})
+
+test_that("multCheck's goodness of fit matches categories whose labels start with a digit", {
+    skip_if_not_installed("generalhoslem")
+    set.seed(20270203)
+    n <- 400
+    x1 <- rnorm(n)
+    pr <- cbind(1, exp(0.8 * x1), exp(-0.6 * x1)); pr <- pr / rowSums(pr)
+    labs <- c("18-25", "26-40", "None")
+    y <- factor(apply(pr, 1, function(p) sample(labs, 1, prob = p)), levels = labs)
+    data <- data.frame(y = y, x1 = x1)
+    res <- AssumptionsLab::multCheck(data = data, dep = "y", covs = "x1")
+    gof <- res$goodnessOfFit$asDF
+
+    # Reference with labels that sort the same way before and after data.frame().
+    safe <- data
+    levels(safe$y) <- c("a", "b", "c")
+    fit <- nnet::multinom(y ~ x1, data = safe, trace = FALSE)
+    ref <- suppressWarnings(generalhoslem::logitgof(safe$y, stats::fitted(fit), g = 10))
+    expect_equal(as.numeric(gof$statistic[1]), unname(ref$statistic), tolerance = 1e-4)
+})
+
+test_that("timeCheck's GARCH shows the Nyblom and goodness-of-fit rows", {
+    skip_if_not_installed("rugarch")
+    spec <- rugarch::ugarchspec(variance.model = list(model = "sGARCH", garchOrder = c(1, 1)),
+                                mean.model = list(armaOrder = c(0, 0)),
+                                fixed.pars = list(mu = 0, omega = 0.05, alpha1 = 0.1, beta1 = 0.85))
+    set.seed(20270204)
+    x <- as.numeric(rugarch::fitted(rugarch::ugarchpath(spec, n.sim = 800)))
+    res <- AssumptionsLab::timeCheck(data = data.frame(r = x), series = "r",
+                                     model = "garch", frequency = 1)
+    diag <- res$diagnosticsResults$asDF
+    nyb <- rowWith(diag, "test", "^Nyblom")
+    gof <- rowWith(diag, "test", "^Goodness of fit")
+    expect_equal(nrow(nyb), 1)
+    expect_equal(nrow(gof), 1)
+    expect_true(is.finite(as.numeric(nyb$statistic[1])))
+    expect_true(is.finite(as.numeric(gof$statistic[1])))
+    expect_true(is.finite(as.numeric(gof$pvalue[1])))
+})
+
+test_that("timeCheck's VECM treats the levels as informational and warns without cointegration", {
+    set.seed(20270205)
+    n <- 200
+    data <- data.frame(a = cumsum(rnorm(n)), b = cumsum(rnorm(n)))
+    res <- AssumptionsLab::timeCheck(data = data, series = c("a", "b"),
+                                     model = "vecm", frequency = 1)
+    diag <- res$diagnosticsResults$asDF
+    lev <- rowWith(diag, "test", "^ADF \\(unit root\\) \\(a\\)$")
+    expect_equal(lev$evidence[1], "Informational")
+    dif <- rowWith(diag, "test", "first difference of a")
+    expect_equal(nrow(dif), 3)
+    expect_true(all(dif$evidence != "Informational"))
+    expect_true(any(grepl("found no cointegration", noticeTexts(res))))
+})
+
+test_that("timeCheck's ARIMA does not count the original-series unit-root tests in the verdict", {
+    set.seed(20270206)
+    x <- cumsum(rnorm(200))
+    res <- AssumptionsLab::timeCheck(data = data.frame(s = x), series = "s",
+                                     model = "arima", frequency = 1)
+    diag <- res$diagnosticsResults$asDF
+    adf <- rowWith(diag, "test", "^ADF")
+    expect_equal(adf$evidence[1], "Informational")
+})
+
+test_that("timeCheck warns when the dates are out of order", {
+    set.seed(20270207)
+    x <- as.numeric(stats::arima.sim(list(ar = 0.4), n = 60))
+    dates <- as.character(seq(as.Date("2020-01-01"), by = "month", length.out = 60))
+    dates[c(10, 11)] <- dates[c(11, 10)]
+    res <- AssumptionsLab::timeCheck(data = data.frame(s = x, d = dates), series = "s",
+                                     dateVar = "d", model = "arima", frequency = 1)
+    expect_true(any(grepl("not in increasing order", noticeTexts(res))))
+})
+
+test_that("anovaCheck includes factor interactions and tests ANCOVA variances on residuals", {
+    set.seed(20270208)
+    n <- 160
+    a <- factor(rep(c("a1", "a2"), each = n / 2)); b <- factor(rep(c("b1", "b2"), n / 2))
+    cv <- rnorm(n, sd = ifelse(a == "a1", 1, 4))
+    y <- 2 * cv + (a == "a2") * (b == "b2") * 3 + rnorm(n)
+    data <- data.frame(y = y, a = a, b = b, cv = cv)
+    res <- AssumptionsLab::anovaCheck(data = data, dep = "y", factors = c("a", "b"), covs = "cv")
+    ds <- res$designSummary$asDF
+    expect_true(any(grepl("a \\* b", unlist(ds))))
+
+    vt <- res$varianceTests$asDF
+    fit <- stats::lm(y ~ a * b + cv, data = data)
+    cells <- interaction(data$a, data$b, sep = " | ")
+    ref <- stats::bartlett.test(stats::residuals(fit) ~ cells)
+    bart <- rowWith(vt, "test", "^Bartlett$")
+    expect_equal(as.numeric(bart$value), unname(ref$statistic), tolerance = 1e-6)
+
+    sl <- res$slopesTests$asDF
+    expect_true(all(sl$statistic == "F"))
+    expect_true(all(is.finite(as.numeric(sl$value))))
+})
+
+test_that("regCheck shows the F or t of RESET, Rainbow, quadratic and Box-Tidwell", {
+    set.seed(20270209)
+    n <- 120
+    x1 <- runif(n, 1, 5); x2 <- rnorm(n)
+    data <- data.frame(y = x1 + x2 + rnorm(n), x1 = x1, x2 = x2)
+    res <- AssumptionsLab::regCheck(data = data, dep = "y", covs = c("x1", "x2"))
+    lm_tab <- res$linearityModel$asDF
+    expect_true(all(lm_tab$statistic == "F"))
+    expect_true(all(as.numeric(lm_tab$value) != as.numeric(lm_tab$p)))
+    lp <- res$linearityPredictor$asDF
+    q <- rowWith(lp, "test", "quadratic")
+    expect_true(all(q$statistic == "t"))
+})
+
