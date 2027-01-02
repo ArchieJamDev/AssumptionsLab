@@ -686,6 +686,10 @@
                     justification = "",
                     suggestion = .("use the suggested cointegration rank as a starting point, confirming it against theoretical judgment and the full trace matrix before fixing it")
                 ),
+                vecmSupport = list(
+                    justification = .("The cointegration rank does not support a VECM."),
+                    suggestion = .("fit a VAR in differences when there is no cointegration, or a VAR in levels when the rank is full, instead of a VECM")
+                ),
                 stability = list(
                     justification = .("The system converted to VAR is unstable."),
                     suggestion = .("review the cointegration rank or the lag order")
@@ -745,7 +749,8 @@
                 ),
                 all_none = .("The {n} unit-root/stationarity tests run agree in showing no evidence of non-stationarity, supporting treating the series as stationary."),
                 all_deviant = .("The {n} unit-root/stationarity tests run agree in signaling evidence of non-stationarity."),
-                mixed = .("Of the {n} unit-root/stationarity tests run, {nAgree} show no evidence of non-stationarity, while {dissenting} {verb} signal it; the evidence on the series' stationarity is mixed.")
+                mixed = .("Of the {n} unit-root/stationarity tests run, {nAgree} show no evidence of non-stationarity, while {dissenting} {verb} signal it; the evidence on the series' stationarity is mixed."),
+                informational = .("The unit-root tests on the original series are shown only as guidance for choosing the differencing order; the fitted model already includes the differencing it needs, so they are not part of the overall verdict.")
             ),
             residualAutocorr = list(
                 single = list(

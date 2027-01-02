@@ -245,45 +245,6 @@ pathCheckClass <- R6::R6Class(
             length(unique(roots))
         },
 
-        # Correlación de distancia (dCor, Székely, Rizzo & Bakirov, 2007), base R puro.
-        .dCor = function(x, y) {
-            x <- as.numeric(x); y <- as.numeric(y)
-            n <- length(x)
-            distMatrixX <- as.matrix(stats::dist(x))
-            distMatrixY <- as.matrix(stats::dist(y))
-            ra <- rowMeans(distMatrixX); rb <- rowMeans(distMatrixY)
-            A <- distMatrixX - matrix(ra, n, n) - matrix(ra, n, n, byrow = TRUE) + mean(distMatrixX)
-            B <- distMatrixY - matrix(rb, n, n) - matrix(rb, n, n, byrow = TRUE) + mean(distMatrixY)
-            dcov2  <- mean(A * B)
-            dvarX2 <- mean(A * A)
-            dvarY2 <- mean(B * B)
-            denom  <- dvarX2 * dvarY2
-            # NA (not 0): an invalid/zero distance-variance denominator
-            # means dCor is undefined for this pair (e.g. a constant
-            # variable), not that dependence was measured as exactly zero.
-            # Unified suite-wide per Archie's decision, Aug 2026 - matches
-            # what logCheck/relatedCheck already did.
-            # ES: NA (no 0): un denominador de varianza de distancia
-            # inválido/cero significa que dCor no está definido para ese
-            # par (p. ej. una variable constante), no que la dependencia se
-            # midió como exactamente cero. Unificado en toda la suite -
-            # coincide con lo que logCheck/relatedCheck ya hacían.
-            if (!is.finite(denom) || denom <= 0) return(NA_real_)
-            sqrt(max(dcov2, 0) / sqrt(denom))
-        },
-
-        # Prueba de independencia basada en dCor, con valor p por permutación
-        # (Székely & Rizzo, 2013; el estimador de dCor tampoco tiene una
-        # distribución nula analítica simple para muestras finitas).
-        .dCorTest = function(x, y, B = 999) {
-            obs <- private$.dCor(x, y)
-            null_vals <- vapply(seq_len(B), function(i) private$.dCor(x, sample(y)), numeric(1))
-            null_vals <- null_vals[is.finite(null_vals)]
-            if (length(null_vals) == 0) return(list(dcor = obs, p = NA_real_))
-            pval <- (sum(null_vals >= obs) + 1) / (length(null_vals) + 1)
-            list(dcor = obs, p = pval)
-        },
-
         # Delegates to the shared .al_copent_test() (shared-helpers.R)
         # instead of reimplementing the same permutation-based copula
         # entropy test locally — the body was byte-identical.
@@ -1162,7 +1123,10 @@ pathCheckClass <- R6::R6Class(
                         auxData$e2 <- e2
                         auxFit <- stats::lm(auxForm, data = auxData)
                         lm_val <- length(e2) * summary(auxFit)$r.squared
-                        dfW <- length(stats::coef(auxFit)) - 1
+                        # Only estimated terms count (the square of a 0/1
+                        # predictor is the predictor itself and comes out NA).
+                        # ES: solo cuentan los términos estimados.
+                        dfW <- sum(!is.na(stats::coef(auxFit))) - 1
                         p <- stats::pchisq(lm_val, df = dfW, lower.tail = FALSE)
                         list(value = lm_val, df = dfW, p = p)
                     } else NULL
@@ -1456,7 +1420,7 @@ pathCheckClass <- R6::R6Class(
                     v1 <- vars[i]; v2 <- vars[j]
                     x <- covData[[v1]]; y <- covData[[v2]]
                     ct <- tryCatch(stats::cor.test(x, y, method = "pearson"), error = function(e) NULL)
-                    dRes <- tryCatch(private$.dCorTest(x, y, B = B_perm), error = function(e) NULL)
+                    dRes <- tryCatch(.al_dcor_test(x, y, B = B_perm, seed = seed_perm), error = function(e) NULL)
                     ceRes <- tryCatch(private$.copentTest(x, y, B = B_perm, seed = seed_perm), error = function(e) NULL)
                     isConnected <- any(vapply(edges, function(e)
                         (identical(e$pred, v1) && identical(e$dep, v2)) ||

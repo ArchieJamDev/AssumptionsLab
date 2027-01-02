@@ -1,3 +1,66 @@
+# AssumptionsLab 1.8.5 (2027-01-02)
+
+Answers jamovi's audit of 1.8.4 (2027-01-01). It compared calls to other
+packages with their source code and found results that were wrong or
+missing; none of them were new in 1.8.4. No option was renamed, so saved
+analyses open as before.
+
+## Results that were wrong or missing
+
+- Ordinal Logistic Regression: Brant's test runs again. `brant::brant()`
+  rebuilds the data from the model's call, which named objects it could not
+  see, so the test always failed. The model is now refitted for the test with
+  simple internal names and with the formula and data stored in the call; the
+  real predictor names are restored in the table, also when they contain
+  spaces or symbols.
+- Ordinal and Multinomial Logistic Regression: VIF, tolerance, eigenvalues and
+  the determinant no longer report extreme collinearity whenever a predictor
+  is categorical. The design matrix is built with the intercept and that
+  column is dropped afterwards, as Regression and Logistic already did.
+- Time Series, VECM: the unit-root tests on the levels are informational, and
+  the verdict comes from new tests on the first differences. When the Johansen
+  trace test finds no cointegration (rank 0) or full rank, a notice says that
+  a VECM is not supported, and a row enters the verdict.
+- Time Series, ARIMA and SARIMA: the unit-root tests on the original series
+  are informational guidance for the differencing order and stay out of the
+  closing verdict, because `auto.arima()` already chose the differencing.
+- Time Series, GARCH: the Nyblom row uses `JointStat` and the goodness-of-fit
+  row reads the matrix that `rugarch::gof()` returns, with its statistic. When
+  either cannot be computed, a "not computable" row says so.
+- Time Series: when the model cannot be fitted, the reading says that no
+  overall verdict can be given instead of reporting a clean result. Tests that
+  could not be computed are no longer counted among those that signal a
+  problem.
+- ANOVA/ANCOVA: with covariates, the five variance checks use the model
+  residuals, as ANCOVA assumes and as jamovi's ANCOVA does; a table note says
+  so. Factors now enter with all their interactions, as in jamovi's factorial
+  ANOVA (covariates as main effects). The VIF block uses main effects and
+  covariates only.
+- Multinomial Logistic Regression: goodness of fit passes category codes that
+  always sort the same way to `generalhoslem::logitgof()`, so categories such
+  as "18-25" and "None" are no longer compared with the wrong expected counts.
+- Path Analysis: uses the shared, faster distance correlation test (p-values
+  may change slightly, because the seed is now reset for each pair). White's
+  test counts only the terms that could be estimated.
+
+## Smaller corrections
+
+- Time Series: a notice when the dates are not in increasing order, since the
+  tests use the order of the rows.
+- Time Series: unit-root p-values at the edge of their tables get a footnote
+  ("p is .01 or smaller"), and KPSS at .01 counts as clear evidence.
+- Regression: RESET and Rainbow show their F; the quadratic term and
+  Box-Tidwell show their t. ANCOVA shows the F of the slopes test and the t of
+  its quadratic and Box-Tidwell terms.
+- Regression: copula entropy is computed once per pair.
+- Related Groups: the symmetry test uses the same skewness z as the normality
+  table.
+- The Levene (1960) reference has a link.
+- New tests in `tests/testthat/test-statistics.R` expect real numbers from
+  Brant, VIF with a categorical predictor, GARCH Nyblom and goodness of fit,
+  logitgof with digit-leading labels, the VECM and ARIMA unit-root readings,
+  out-of-order dates, ANCOVA residual variances and the test statistics.
+
 # AssumptionsLab 1.8.4 (2027-01-01)
 
 Answers jamovi's audit of 1.8.3 (2026-12-31). Most of the changes correct

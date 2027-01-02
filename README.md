@@ -331,6 +331,7 @@ testthat::test_dir("tests/testthat")  # run the edge-case suite
 | 8.2 | Release 1.8.2, with Zenodo DOI [10.5281/zenodo.25636478](https://doi.org/10.5281/zenodo.25636478): case numbers as jamovi's row numbers in Independent Groups, Related Groups and Path Analysis, compiled Spanish translations, plot visibility declared in .r.yaml for every analysis (jamovi audit of 1.8.1) | ✅ Done |
 | 8.3 | Release 1.8.3, with Zenodo DOI [10.5281/zenodo.25830319](https://doi.org/10.5281/zenodo.25830319): English results without Spanish text, Time Series says which series it analyses, numeric transformation tables, smaller plot state, "Report content" and "Help" in every panel, corrected Mauchly test (jamovi audit of 1.8.2) | ✅ Done |
 | 8.4 | Release 1.8.4, with Zenodo DOI [10.5281/zenodo.25867125](https://doi.org/10.5281/zenodo.25867125): multinomial Hosmer-Lemeshow goodness of fit, Ljung-Box degrees of freedom, VECM stability, warning for gaps inside a time series, Goldfeld-Quandt ordered by fitted values in Path Analysis, fairer transformation table, faster distance correlation, numeric fit statistics (jamovi audit of 1.8.3) | ✅ Done |
+| 8.5 | Release 1.8.5: Brant's test in Ordinal, VIFs with categorical predictors, VECM and ARIMA unit-root tests read correctly, GARCH Nyblom and goodness-of-fit rows, residual-based ANCOVA variance tests, factorial interactions, reported test statistics (jamovi audit of 1.8.4) | 🔄 In progress |
 | 9 | Count and rate regression (Poisson, negative binomial), released in 1.8.0 | ✅ Done |
 | 10 | Cox regression | 🗓 Planned |
 | Next | SEM and PLS-SEM, Bayesian methods, multilevel models, survival analysis, meta-analysis | 🗓 Planned |
@@ -359,7 +360,7 @@ its own DOI, listed on the Zenodo page. Version 1.8.3 is
 1.8.4 is [10.5281/zenodo.25867125](https://doi.org/10.5281/zenodo.25867125).
 
 > Chacón Chacón, A. D. L. (2027). *AssumptionsLab: A jamovi module for
-> statistical assumptions* (Version 1.8.4) [Computer software]. Zenodo.
+> statistical assumptions* (Version 1.8.5) [Computer software]. Zenodo.
 > https://doi.org/10.5281/zenodo.22209135
 
 The methods behind each analysis are listed in

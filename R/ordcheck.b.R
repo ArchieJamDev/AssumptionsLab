@@ -373,7 +373,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             bt_significant <- private$.checkLinearity(., html_block, html_guide, p_sig, add_row, qname, covs, predictors, model_data_complete)
 
-            pom_omnibus_p <- private$.checkProportionalOdds(., html_block, html_guide, fmt_num, p_sig, add_row, model)
+            pom_omnibus_p <- private$.checkProportionalOdds(., html_block, html_guide, fmt_num, p_sig, add_row, model, predictors, model_data_complete)
 
             private$.checkGoodnessOfFit(., html_block, html_guide, p_sig, add_row, factors, model)
 
@@ -572,7 +572,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             bt_significant
         },
 
-        .checkProportionalOdds = function(., html_block, html_guide, fmt_num, p_sig, add_row, model) {
+        .checkProportionalOdds = function(., html_block, html_guide, fmt_num, p_sig, add_row, model, predictors, model_data_complete) {
             # -----------------------------------------------------------------------------
             # Proportional odds (Brant test) - soft dependency on 'brant'.
             # ES: Momios proporcionales (prueba de Brant) - dependencia
@@ -584,7 +584,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             ))
 
             brant_available <- requireNamespace("brant", quietly = TRUE)
-            brant_res <- if (brant_available) tryCatch(brant::brant(model), error = function(e) NULL) else NULL
+            brant_res <- if (brant_available) .al_brant_test(predictors, model_data_complete) else NULL
 
             if (!brant_available) {
                 add_row(self$results$proportionalOdds, "pom_missing", list(
@@ -785,8 +785,17 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         )
                 }
 
-                design_formula <- stats::as.formula(paste("~", paste(qname(predictors), collapse = " + "), "- 1"))
-                design_mat <- tryCatch(stats::model.matrix(design_formula, data = model_data_complete), error = function(e) NULL)
+                # Keep the intercept while building the matrix and drop its
+                # column afterwards: with "- 1" R expands the first factor
+                # into one dummy per level (reference included), the dummies
+                # sum to 1 and every VIF becomes infinite (jamovi audit of
+                # 1.8.4). Same construction as Regression and Logistic.
+                # ES: se conserva el intercepto al construir la matriz y se
+                # quita su columna después: con "- 1" R expande el primer
+                # factor en una dummy por nivel (incluida la referencia), las
+                # dummies suman 1 y todos los VIF salen infinitos (auditoría
+                # de jamovi de la 1.8.4).
+                design_mat <- .al_design_matrix(predictors, model_data_complete)
 
                 if (!is.null(design_mat) && ncol(design_mat) >= 2) {
                     for (pName in colnames(design_mat)) {
@@ -798,6 +807,7 @@ ordCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                             vifAuxFit <- stats::lm(target ~ others)
                             1 / (1 - summary(vifAuxFit)$r.squared)
                         }, error = function(e) NA_real_)
+                        if (!is.finite(vif)) vif <- NA_real_
                         tol <- if (is.na(vif)) NA_real_ else 1 / vif
 
                         vif_reason <- if (is.na(vif)) .("Could not be computed - regressing this predictor on the others is likely singular (more predictors than complete cases, or an exact linear dependency among predictors).") else NULL

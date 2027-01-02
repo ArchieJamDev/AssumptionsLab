@@ -538,7 +538,13 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             for (f in factors)
                 dat2[[f]] <- as.factor(dat2[[f]])
 
-            factor_terms <- paste(vapply(factors, qname, character(1)), collapse = " + ")
+            # Factors enter with all their interactions, as in jamovi's own
+            # factorial ANOVA/ANCOVA; covariates enter as main effects
+            # (jamovi audit of 1.8.4).
+            # ES: los factores entran con todas sus interacciones, como en el
+            # ANOVA/ANCOVA factorial de jamovi; las covariables, como efectos
+            # principales.
+            factor_terms <- paste(vapply(factors, qname, character(1)), collapse = " * ")
             cov_terms <- if (length(covs) > 0)
                 paste(vapply(covs, qname, character(1)), collapse = " + ")
             else
@@ -569,7 +575,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             cooks_d <- tryCatch(stats::cooks.distance(fit), error = function(e) NA_real_)
             dffits <- tryCatch(stats::dffits(fit), error = function(e) NA_real_)
 
-            p_model <- length(stats::coef(fit))
+            p_model <- sum(!is.na(stats::coef(fit)))
 
             private$.setResidualPlots(., plot_guide, complete, n_used, fit, residuals_raw, fitted_values, residuals_stud, leverage, cooks_d, dffits, p_model)
 
@@ -615,7 +621,16 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             normality_problem <- private$.checkNormality(., clean_num, p_sig, block96, html_list_guide, interpret_normality, add_table_row, residuals_raw, normality_texts, norm_sig_count, norm_total_count, normality_problem)
 
-            variance_problem <- private$.checkHomogeneity(., clean_num, p_sig, block96, html_list_guide, interpret_variance, add_table_row, n_used, variance_texts, cell_factor, cell_n, y, variance_problem)
+            # With covariates, ANCOVA assumes equal variances of the residuals,
+            # so those are tested (as jamovi's ANCOVA does); without them the
+            # model is the full factorial and residuals and raw scores give the
+            # same result.
+            # ES: con covariables, ANCOVA supone varianzas iguales de los
+            # residuos, así que se prueban esos (como el ANCOVA de jamovi).
+            var_values <- if (length(covs) > 0) as.numeric(residuals_raw) else y
+            variance_problem <- private$.checkHomogeneity(., clean_num, p_sig, block96, html_list_guide, interpret_variance, add_table_row, n_used, variance_texts, cell_factor, cell_n, var_values, variance_problem)
+            if (length(covs) > 0)
+                self$results$varianceTests$setNote("residuals", .("With covariates, these tests use the model residuals (the dependent variable adjusted for the covariates), as ANCOVA assumes."))
 
             slopes_problem <- private$.checkSlopes(., clean_num, p_sig, qname, block96, html_list_guide, interpret_slope, add_table_row, dep, factors, covs, dat2, n_used, rhs, fit, slope_texts, slopes_problem)
 
@@ -623,7 +638,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             linearity_problem <- step$linearity_problem
             dcor_problem <- step$dcor_problem
 
-            private$.checkMulticollinearity(., clean_num, block96, html_list_guide, add_table_row, covs, dat2, fit)
+            private$.checkMulticollinearity(., clean_num, block96, html_list_guide, add_table_row, covs, dat2, fit, factors)
 
             private$.fillCorrelations(lang, ., p_sig, block96, html_list_guide, dcor_stat, dcor_pvalue, copentTest, dep, covs, dat2, n_used)
 
@@ -1163,12 +1178,12 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
                         fit_int <- tryCatch(stats::lm(f_int, data = dat2), error = function(e) NULL)
 
-                        p_int <- tryCatch({
+                        cmp <- tryCatch({
                             modelComparisonAnova <- stats::anova(fit, fit_int)
-                            modelComparisonAnova$`Pr(>F)`[2]
-                        }, error = function(e) NA_real_)
+                            c(F = modelComparisonAnova$F[2], p = modelComparisonAnova$`Pr(>F)`[2])
+                        }, error = function(e) c(F = NA_real_, p = NA_real_))
 
-                        add_slope(fac, cv, paste0(fac, " × ", cv), "p", p_int, p_int)
+                        add_slope(fac, cv, paste0(fac, " × ", cv), "F", cmp[["F"]], cmp[["p"]])
                     }
                 }
             }
@@ -1256,32 +1271,36 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
                     add_covlin(cv, .("Bivariate correlation"), "r", cor_val, cor_p)
 
-                    quad_p <- tryCatch({
+                    quad_res <- tryCatch({
                         quadDat <- dat2
                         quadDat[[".x_sq_tmp"]] <- x^2
                         f_quad <- stats::as.formula(paste(
                             qname(dep), "~", rhs, "+ .x_sq_tmp"
                         ))
                         fit_quad <- stats::lm(f_quad, data = quadDat)
-                        coef(summary(fit_quad))[".x_sq_tmp", "Pr(>|t|)"]
-                    }, error = function(e) NA_real_)
+                        cs <- coef(summary(fit_quad))
+                        c(t = cs[".x_sq_tmp", "t value"], p = cs[".x_sq_tmp", "Pr(>|t|)"])
+                    }, error = function(e) c(t = NA_real_, p = NA_real_))
+                    quad_p <- quad_res[["p"]]
 
-                    add_covlin(cv, .("Exploratory quadratic term"), "p", quad_p, quad_p)
+                    add_covlin(cv, .("Exploratory quadratic term"), "t", quad_res[["t"]], quad_p)
 
                     bt_needs_positive <- any(x <= 0, na.rm = TRUE)
-                    bt_p <- if (bt_needs_positive) NA_real_ else tryCatch({
+                    bt_res <- if (bt_needs_positive) c(t = NA_real_, p = NA_real_) else tryCatch({
                         boxTidwellDat <- dat2
                         boxTidwellDat[[".bt_tmp"]] <- x * log(x)
                         f_bt <- stats::as.formula(paste(
                             qname(dep), "~", rhs, "+ .bt_tmp"
                         ))
                         fit_bt <- stats::lm(f_bt, data = boxTidwellDat)
-                        coef(summary(fit_bt))[".bt_tmp", "Pr(>|t|)"]
-                    }, error = function(e) NA_real_)
+                        cs <- coef(summary(fit_bt))
+                        c(t = cs[".bt_tmp", "t value"], p = cs[".bt_tmp", "Pr(>|t|)"])
+                    }, error = function(e) c(t = NA_real_, p = NA_real_))
+                    bt_p <- bt_res[["p"]]
 
                     bt_reason <- if (bt_needs_positive) .("Box-Tidwell requires strictly positive values (it uses x*log(x)); this covariate has zero or negative values.") else if (is.na(clean_num(bt_p))) .("Could not be computed for this covariate.") else NULL
 
-                    add_covlin(cv, .("Exploratory Box-Tidwell"), "p", bt_p, bt_p, reason = bt_reason)
+                    add_covlin(cv, .("Exploratory Box-Tidwell"), "t", bt_res[["t"]], bt_p, reason = bt_reason)
 
                     dcor_val <- tryCatch(dcor_stat(x, y), error = function(e) NA_real_)
                     dcor_p <- tryCatch(dcor_pvalue(x, y), error = function(e) NA_real_)
@@ -1326,7 +1345,7 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             list(linearity_problem = linearity_problem, dcor_problem = dcor_problem)
         },
 
-        .checkMulticollinearity = function(., clean_num, block96, html_list_guide, add_table_row, covs, dat2, fit) {
+        .checkMulticollinearity = function(., clean_num, block96, html_list_guide, add_table_row, covs, dat2, fit, factors) {
             # -----------------------------------------------------------------------------
             # Multicollinearity.
             # ES: Multicolinealidad.
@@ -1357,13 +1376,13 @@ anovaCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 multi_i <<- multi_i + 1
             }
 
-            X <- tryCatch(stats::model.matrix(fit), error = function(e) NULL)
-
-            if (!is.null(X)) {
-                X_no_intercept <- X[, colnames(X) != "(Intercept)", drop = FALSE]
-            } else {
-                X_no_intercept <- NULL
-            }
+            # Main effects and covariates only: the factor interactions in
+            # the model are built from the main-effect dummies and would show
+            # structural collinearity that says nothing about the predictors.
+            # ES: solo efectos principales y covariables: las interacciones
+            # de factores se construyen con las dummies de los efectos
+            # principales y mostrarían una colinealidad estructural.
+            X_no_intercept <- .al_design_matrix(c(factors, covs), dat2)
 
             if (length(covs) > 0 && !is.null(X_no_intercept) && ncol(X_no_intercept) > 1) {
 

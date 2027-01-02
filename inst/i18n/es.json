@@ -94,6 +94,9 @@
             "A Shapiro-Wilk variant with a different calculation": [
                 "Variante de Shapiro-Wilk con cálculo distinto"
             ],
+            "A VECM expects each series to be non-stationary in levels, so the tests on the levels are informational. The tests on the first differences, below, should show stationarity.": [
+                "Un VECM espera que cada serie sea no estacionaria en niveles, así que las pruebas en niveles son informativas. Las pruebas sobre las primeras diferencias, más abajo, deberían mostrar estacionariedad."
+            ],
             "A blank dCor cell means the statistic could not be computed for that pair (e.g. one of the variables has zero variance, or there are too few complete cases) - it does not imply zero dependence.": [
                 "Una celda vacía en dCor significa que el estadístico no pudo calcularse para ese par (p. ej. una de las variables tiene varianza cero, o hay muy pocos casos completos) - no implica dependencia cero."
             ],
@@ -1437,6 +1440,9 @@
             ],
             "Could not be computed - fewer than 2 valid differences.": [
                 "No se pudo calcular - menos de 2 diferencias válidas."
+            ],
+            "Could not be computed - fewer than 8 valid differences.": [
+                "No se pudo calcular: hay menos de 8 diferencias válidas."
             ],
             "Could not be computed - fewer than {minN} valid observations.": [
                 "No se pudo calcular - menos de {minN} observaciones válidas."
@@ -3079,6 +3085,9 @@
             "Joint autocorrelation across several lags": [
                 "Autocorrelación conjunta en varios rezagos"
             ],
+            "Joint statistic compared with its 5% critical value ({crit}).": [
+                "Estadístico conjunto comparado con su valor crítico al 5% ({crit})."
+            ],
             "Jointly evaluates skewness and kurtosis (Jarque & Bera, 1987). It is more informative in moderate or large samples, and less stable in very small samples.": [
                 "Evalúa conjuntamente asimetría y curtosis (Jarque & Bera, 1987). Es más informativa en muestras moderadas o grandes, y menos estable en muestras muy pequeñas."
             ],
@@ -4024,6 +4033,12 @@
             "No variable predicts itself.": [
                 "Ninguna variable depende de sí misma."
             ],
+            "No: full rank": [
+                "No: rango completo"
+            ],
+            "No: no cointegration": [
+                "No: sin cointegración"
+            ],
             "Nodes": [
                 "Nodos"
             ],
@@ -4065,6 +4080,9 @@
             ],
             "None of the {normTotalCount} normality tests computed reached significance: consistent evidence of approximate normality.": [
                 "Ninguna de las {normTotalCount} pruebas de normalidad calculadas resultó significativa: evidencia consistente de normalidad aproximada."
+            ],
+            "None of these tests could be computed for this run: {tests}.": [
+                "Ninguna de estas pruebas pudo calcularse en esta ejecución: {tests}."
             ],
             "Nonparametric, exploratory diagnostic": [
                 "Diagnóstico no paramétrico y exploratorio"
@@ -5998,6 +6016,15 @@
             "The Johansen tests run (trace and max-eigenvalue) suggest, for informational purposes, a cointegration rank; it should be weighed against theoretical judgment and the full trace matrix before being fixed.": [
                 "Las pruebas de Johansen ejecutadas (traza y máximo autovalor) sugieren, de forma informativa, un rango de cointegración; conviene contrastarlo con el juicio teórico y la matriz de traza completa antes de fijarlo."
             ],
+            "The Johansen trace test found no cointegration, so a VECM is not supported. The results below assume one cointegrating relationship; consider a VAR in differences.": [
+                "La prueba de traza de Johansen no encontró cointegración, así que un VECM no tiene sustento. Los resultados de abajo suponen una relación de cointegración; considere un VAR en diferencias."
+            ],
+            "The Johansen trace test suggests full rank ({k}), which points to series that are stationary in levels, so a VECM is not needed. The results below assume {r} cointegrating relationship(s); consider a VAR in levels.": [
+                "La prueba de traza de Johansen sugiere rango completo ({k}), lo que apunta a series estacionarias en niveles, así que no hace falta un VECM. Los resultados de abajo suponen {r} relación(es) de cointegración; considere un VAR en niveles."
+            ],
+            "The Nyblom stability test could not be computed for this fit.": [
+                "La prueba de estabilidad de Nyblom no pudo calcularse para este ajuste."
+            ],
             "The OR's confidence interval is more informative than the p-value alone: if it includes 1, the effect is not statistically distinguishable from no association.": [
                 "El intervalo de confianza del OR es más informativo que el valor p aislado: si incluye 1, el efecto no es estadísticamente distinguible de la ausencia de asociación."
             ],
@@ -6094,6 +6121,9 @@
             "The cointegrating VECM could not be converted to its VAR representation (vec2var).": [
                 "No fue posible convertir el VECM cointegrado a su representación VAR (vec2var)."
             ],
+            "The cointegration rank does not support a VECM.": [
+                "El rango de cointegración no respalda un VECM."
+            ],
             "The comparison of the negative binomial's expected zeros uses a heuristic (observed at least 15% above expected and at least 5 zeros more), not a formal test.": [
                 "La comparación con los ceros esperados por la binomial negativa usa una heurística (observados al menos un 15% por encima de los esperados y al menos 5 ceros más), no una prueba formal."
             ],
@@ -6117,6 +6147,9 @@
             ],
             "The dashed line shows a theoretical normal curve with the same mean and SD.": [
                 "La línea discontinua muestra una normal teórica con la misma media y SD."
+            ],
+            "The dates are not in increasing order. The tests use the order of the rows, so sort the data by date before relying on these diagnostics.": [
+                "Las fechas no están en orden creciente. Las pruebas usan el orden de las filas, así que ordene los datos por fecha antes de confiar en estos diagnósticos."
             ],
             "The decision should combine evidence, design, and research question.": [
                 "La decisión debe combinar evidencia, diseño y pregunta de investigación."
@@ -6220,6 +6253,9 @@
             "The goal is not only to detect problems, but to teach how each diagnostic affects the validity of conclusions: complete separation, sample size per variable, linearity in the logit, goodness of fit, discrimination, multicollinearity and the influence of individual cases.": [
                 "El objetivo no es solo detectar problemas, sino enseñar cómo cada diagnóstico afecta la validez de las conclusiones: separación completa, tamaño de muestra por variable, linealidad en el logit, bondad de ajuste, discriminación, multicolinealidad e influencia de casos individuales."
             ],
+            "The goodness-of-fit test could not be computed for this fit.": [
+                "La prueba de bondad de ajuste no pudo calcularse para este ajuste."
+            ],
             "The goodness-of-fit test could not be computed for this run.": [
                 "La prueba de bondad de ajuste no pudo calcularse para esta corrida."
             ],
@@ -6261,6 +6297,9 @@
             ],
             "The matrix shows only the conditions relevant to the selected model. Not all of them are strict mathematical requirements: applicability conditions (which must hold for the model to make sense), specification criteria (which guide the choice of parameters such as p, d, q, or the cointegration rank), and post-fit diagnostics (which evaluate whether the already-estimated model adequately captured the structure of the data) are distinguished. Conflating these categories is a common methodological error: for example, residual normality in an ARIMA model is a useful diagnostic, not a strict mathematical requirement for estimation.": [
                 "La matriz muestra únicamente las condiciones relevantes para el modelo seleccionado. No todas son requisitos matemáticos estrictos: se distinguen condiciones de aplicabilidad (deben cumplirse para que el modelo tenga sentido), criterios de especificación (orientan la elección de parámetros como p, d, q o el rango de cointegración) y diagnósticos posteriores al ajuste (evalúan si el modelo ya estimado capturó adecuadamente la estructura de los datos). Confundir estas categorías es un error metodológico frecuente: por ejemplo, la normalidad de los residuos en un ARIMA es un diagnóstico útil, no un requisito matemático estricto para la estimación."
+            ],
+            "The model could not be fitted, or its diagnostics could not be completed, so these results cannot support an overall verdict on its assumptions.": [
+                "No se pudo ajustar el modelo, o no se pudieron completar sus diagnósticos, así que estos resultados no permiten un veredicto general sobre sus supuestos."
             ],
             "The model has no predictors, so only the baseline count is estimated.": [
                 "El modelo no tiene predictores, así que solo se estima el recuento de base."
@@ -6336,6 +6375,12 @@
             ],
             "The overall evidence does not suggest significant deviation.": [
                 "La evidencia global no sugiere desviación significativa."
+            ],
+            "The p-value is at the lower limit of the test's table: p is {limit} or smaller.": [
+                "El valor p está en el límite inferior de la tabla de la prueba: p es {limit} o menor."
+            ],
+            "The p-value is at the upper limit of the test's table: p is {limit} or larger.": [
+                "El valor p está en el límite superior de la tabla de la prueba: p es {limit} o mayor."
             ],
             "The parametric analysis may be defensible with caution if the design is truly independent, variances are compatible with homogeneity and normality does not show severe deviations.": [
                 "El análisis paramétrico puede ser defendible con cautela si el diseño realmente es independiente, las varianzas son compatibles con homogeneidad y la normalidad no muestra desviaciones graves."
@@ -6444,6 +6489,9 @@
             ],
             "The two coincide only when the event is rare; with common events (above 10%), the OR systematically overstates the real relative effect (Zhang & Yu, 1998).": [
                 "Ambos coinciden solo cuando el evento es poco frecuente; con eventos frecuentes (más del 10%), el OR exagera sistemáticamente el efecto relativo real (Zhang & Yu, 1998)."
+            ],
+            "The unit-root tests on the original series are shown only as guidance for choosing the differencing order; the fitted model already includes the differencing it needs, so they are not part of the overall verdict.": [
+                "Las pruebas de raíz unitaria sobre la serie original se muestran solo como orientación para elegir el orden de diferenciación; el modelo ajustado ya incluye la diferenciación que necesita, así que no forman parte del veredicto general."
             ],
             "The variable must be binary or a 2-level factor.": [
                 "Variable debe ser binaria o factor de 2 niveles."
@@ -6690,6 +6738,9 @@
             ],
             "These tests review whether group variances are reasonably similar. p >= .05 is compatible with homogeneous variances. p < .05 suggests significant variance differences.": [
                 "Estas pruebas revisan si las varianzas de los grupos son razonablemente similares. p >= .05 es compatible con varianzas homogéneas. p < .05 sugiere diferencias significativas entre varianzas."
+            ],
+            "These tests use the original series and only guide the choice of the differencing order (d). auto.arima chose the differencing of the fitted model, so they are not part of the overall verdict.": [
+                "Estas pruebas usan la serie original y solo orientan la elección del orden de diferenciación (d). auto.arima eligió la diferenciación del modelo ajustado, así que no forman parte del veredicto general."
             ],
             "These two diagnostics answer related but distinct questions: the IQR rule flags values that are unusual relative to their own group's spread, while Cook's D and Mahalanobis distance flag cases that are unusual relative to the fitted group-comparison model as a whole. A case can be flagged by one and not the other.": [
                 "Estos dos diagnósticos responden preguntas relacionadas pero distintas: la regla IQR marca valores inusuales respecto a la dispersión de su propio grupo, mientras que Cook's D y la distancia de Mahalanobis marcan casos inusuales respecto al modelo de comparación de grupos ajustado en su conjunto. Un caso puede quedar marcado por uno y no por el otro."
@@ -7096,6 +7147,9 @@
             "VECM (Vector Error Correction Model) is the version of VAR appropriate when the series are not individually stationary but are cointegrated: there is a linear combination of them that is stationary, reflecting a long-run equilibrium relationship (for example, between the exchange rate and relative prices, or between consumption and income). Use it when theory or evidence suggest the series move together in the long run even though they may drift apart temporarily in the short run. Besides the short-run dynamics typical of a VAR, it offers an explicit error-correction mechanism that pushes the system back toward equilibrium. Fitting a VECM without first checking for cointegration (with the Johansen test) is a common methodological error: without genuine cointegration, a VAR in differences is usually the correct choice.": [
                 "VECM (Vector Error Correction Model) es la versión de VAR apropiada cuando las series no son estacionarias individualmente pero están cointegradas: existe una combinación lineal de ellas que sí es estacionaria, reflejando una relación de equilibrio de largo plazo (por ejemplo, entre el tipo de cambio y los precios relativos, o entre consumo e ingreso). Úselo cuando la teoría o la evidencia sugieran que las series se mueven juntas en el largo plazo aunque se aparten de forma temporal en el corto plazo. Ofrece, además de la dinámica de corto plazo típica de un VAR, un mecanismo explícito de corrección de error que empuja al sistema de vuelta al equilibrio. Ajustar un VECM sin verificar antes cointegración (con la prueba de Johansen) es un error metodológico frecuente: sin cointegración real, un VAR en diferencias suele ser la opción correcta."
             ],
+            "VECM supported by the cointegration rank": [
+                "VECM respaldado por el rango de cointegración"
+            ],
             "VIF / tolerance": [
                 "VIF / tolerancia"
             ],
@@ -7477,6 +7531,9 @@
             "With counts, and above all with small means, neither residual is normally distributed even when the model is right, so their Q-Q plot is hard to read. The randomized quantile residuals of Dunn and Smyth (1996) solve this: when the model is correct they are exactly standard normal.": [
                 "Con recuentos, y sobre todo con medias pequeñas, ninguno de los dos residuos se distribuye normalmente aunque el modelo sea correcto, así que su gráfico Q-Q es difícil de leer. Los residuos cuantílicos aleatorizados de Dunn y Smyth (1996) resuelven esto: cuando el modelo es correcto, son exactamente normales estándar."
             ],
+            "With covariates, these tests use the model residuals (the dependent variable adjusted for the covariates), as ANCOVA assumes.": [
+                "Con covariables, estas pruebas usan los residuos del modelo (la variable dependiente ajustada por las covariables), como supone el ANCOVA."
+            ],
             "With large samples, normality tests can detect small deviations that may not seriously affect the analysis. With small samples, tests may have low power, so visual inspection and substantive judgment are especially important.": [
                 "Con muestras grandes, las pruebas de normalidad pueden detectar desviaciones pequeñas que quizá no afecten seriamente el análisis. Con muestras pequeñas, las pruebas pueden tener baja potencia, por lo que la inspección visual y el juicio sustantivo son especialmente importantes."
             ],
@@ -7749,6 +7806,12 @@
             ],
             "extreme values": [
                 "valores extremos"
+            ],
+            "first difference of {var}": [
+                "primera diferencia de {var}"
+            ],
+            "fit a VAR in differences when there is no cointegration, or a VAR in levels when the rank is full, instead of a VECM": [
+                "ajustar un VAR en diferencias cuando no hay cointegración, o un VAR en niveles cuando el rango es completo, en lugar de un VECM"
             ],
             "fitted or predicted values from the model for each case.": [
                 "valores ajustados o predichos por el modelo para cada caso."

@@ -345,6 +345,18 @@
 
 .al_strip_qname <- function(x) gsub("^`|`$", "", x)
 
+# .al_design_matrix(predictors, data): predictor design matrix for the VIF
+# block, built with the intercept (so a factor gets k - 1 treatment dummies)
+# and returned without the intercept column. NULL if it cannot be built.
+# ES: matriz de diseño de los predictores para el bloque de VIF, construida
+# con intercepto (un factor da k - 1 dummies) y devuelta sin esa columna.
+.al_design_matrix <- function(predictors, data) {
+    design_formula <- stats::as.formula(paste("~", paste(.al_qname(predictors), collapse = " + ")))
+    design_mat <- tryCatch(stats::model.matrix(design_formula, data = data), error = function(e) NULL)
+    if (is.null(design_mat)) return(NULL)
+    design_mat[, colnames(design_mat) != "(Intercept)", drop = FALSE]
+}
+
 # -----------------------------------------------------------------------------
 # .al_init_rows() / .al_add_row()
 #
@@ -1314,4 +1326,44 @@
         logit = as.numeric(logit_hat),
         n = as.numeric(n_grp)
     )
+}
+
+# -----------------------------------------------------------------------------
+# .al_brant_test(predictors, data)
+#
+# Brant's test via brant::brant(). brant() rebuilds the model frame from
+# model$call, evaluating the names stored there in its caller's frame, and
+# passes the data through data.frame() (which turns "my var" into
+# "my.var"). So the model is refitted here with simple internal names
+# (v001, v002, ...) and with the formula and data themselves stored in the
+# call; the real predictor names are restored in the row names. Returns the
+# brant matrix (columns X2, df, probability; first row "Omnibus") or NULL.
+# ES: brant() reconstruye el marco de datos a partir de model$call,
+# evaluando los nombres guardados allí en el entorno de quien lo llama, y
+# pasa los datos por data.frame() (que convierte "mi var" en "mi.var"). Por
+# eso aquí se reajusta el modelo con nombres internos simples y con la
+# fórmula y los datos guardados en la propia llamada; los nombres reales se
+# restauran en las filas. Devuelve la matriz de brant o NULL.
+# -----------------------------------------------------------------------------
+.al_brant_test <- function(predictors, data) {
+    safe <- sprintf("v%03d", seq_along(predictors))
+    d <- data.frame(dep_ord = data$dep_ord)
+    for (i in seq_along(predictors)) d[[safe[i]]] <- data[[predictors[i]]]
+    f <- stats::as.formula(paste("dep_ord ~", paste(safe, collapse = " + ")))
+    fit <- tryCatch(MASS::polr(f, data = d, Hess = TRUE, method = "logistic"), error = function(e) NULL)
+    if (is.null(fit)) return(NULL)
+    fit$call$formula <- f
+    fit$call$data <- d
+    out <- NULL
+    tryCatch(utils::capture.output(out <- suppressWarnings(brant::brant(fit))),
+             error = function(e) NULL)
+    if (!is.matrix(out)) return(NULL)
+    if (!all(c("X2", "df", "probability") %in% colnames(out))) return(NULL)
+    rn <- rownames(out)
+    for (i in seq_along(safe)) {
+        hit <- startsWith(rn, safe[i])
+        rn[hit] <- paste0(predictors[i], substring(rn[hit], nchar(safe[i]) + 1L))
+    }
+    rownames(out) <- rn
+    out
 }

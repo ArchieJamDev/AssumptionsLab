@@ -15469,3 +15469,87 @@ msgid ""
 " them together with the proportional-odds result and substantive knowledge "
 "of the data."
 msgstr ""
+
+#: R/anovacheck.b.R
+msgid "With covariates, these tests use the model residuals (the dependent variable adjusted for the covariates), as ANCOVA assumes."
+msgstr ""
+
+#: R/relatedcheck.b.R
+msgid "Could not be computed - fewer than 8 valid differences."
+msgstr ""
+
+#: R/texts.R
+msgid "The cointegration rank does not support a VECM."
+msgstr ""
+
+#: R/texts.R
+msgid "fit a VAR in differences when there is no cointegration, or a VAR in levels when the rank is full, instead of a VECM"
+msgstr ""
+
+#: R/texts.R
+msgid "The unit-root tests on the original series are shown only as guidance for choosing the differencing order; the fitted model already includes the differencing it needs, so they are not part of the overall verdict."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "None of these tests could be computed for this run: {tests}."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The model could not be fitted, or its diagnostics could not be completed, so these results cannot support an overall verdict on its assumptions."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The dates are not in increasing order. The tests use the order of the rows, so sort the data by date before relying on these diagnostics."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "These tests use the original series and only guide the choice of the differencing order (d). auto.arima chose the differencing of the fitted model, so they are not part of the overall verdict."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The p-value is at the lower limit of the test's table: p is {limit} or smaller."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The p-value is at the upper limit of the test's table: p is {limit} or larger."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "A VECM expects each series to be non-stationary in levels, so the tests on the levels are informational. The tests on the first differences, below, should show stationarity."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "first difference of {var}"
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The Johansen trace test found no cointegration, so a VECM is not supported. The results below assume one cointegrating relationship; consider a VAR in differences."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The Johansen trace test suggests full rank ({k}), which points to series that are stationary in levels, so a VECM is not needed. The results below assume {r} cointegrating relationship(s); consider a VAR in levels."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "VECM supported by the cointegration rank"
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "No: no cointegration"
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "No: full rank"
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "Joint statistic compared with its 5% critical value ({crit})."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The Nyblom stability test could not be computed for this fit."
+msgstr ""
+
+#: R/timecheck.b.R
+msgid "The goodness-of-fit test could not be computed for this fit."
+msgstr ""

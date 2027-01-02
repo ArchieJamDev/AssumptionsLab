@@ -141,6 +141,16 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             private$.dcorCache[[key]]
         },
 
+        # Same cache for the copula entropy test (jamovi audit of 1.8.4).
+        # ES: la misma caché para la prueba de entropía copular.
+        .cePair = function(xname, yname, x, y, copentTest) {
+            key <- paste("ce", xname, yname, sep = "\r")
+            if (is.null(private$.dcorCache)) private$.dcorCache <- list()
+            if (!key %in% names(private$.dcorCache))
+                private$.dcorCache[key] <- list(tryCatch(copentTest(x, y), error = function(e) NULL))
+            private$.dcorCache[[key]]
+        },
+
         .init = function() {
             private$.initCorrelationMatrix()
 
@@ -823,7 +833,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     cor_p
                 )
 
-                quad_p <- tryCatch({
+                quad_res <- tryCatch({
                     quadDat <- dat2
                     quadDat[[".x_sq_tmp"]] <- x^2
 
@@ -836,19 +846,21 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         data = quadDat
                     )
 
-                    coef(summary(fit_quad))[".x_sq_tmp", "Pr(>|t|)"]
-                }, error = function(e) NA_real_)
+                    cs <- coef(summary(fit_quad))
+                    c(t = cs[".x_sq_tmp", "t value"], p = cs[".x_sq_tmp", "Pr(>|t|)"])
+                }, error = function(e) c(t = NA_real_, p = NA_real_))
+                quad_p <- quad_res[["p"]]
 
                 add_linearity_predictor(
                     xname,
                     .("Exploratory quadratic term"),
-                    "p",
-                    quad_p,
+                    "t",
+                    quad_res[["t"]],
                     quad_p
                 )
 
                 bt_needs_positive <- any(is.na(x)) || any(x <= 0)
-                bt_p <- if (bt_needs_positive) NA_real_ else tryCatch({
+                bt_res <- if (bt_needs_positive) c(t = NA_real_, p = NA_real_) else tryCatch({
                     boxTidwellDat <- dat2
                     boxTidwellDat[[".bt_tmp"]] <- x * log(x)
 
@@ -861,16 +873,18 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         data = boxTidwellDat
                     )
 
-                    coef(summary(fit_bt))[".bt_tmp", "Pr(>|t|)"]
-                }, error = function(e) NA_real_)
+                    cs <- coef(summary(fit_bt))
+                    c(t = cs[".bt_tmp", "t value"], p = cs[".bt_tmp", "Pr(>|t|)"])
+                }, error = function(e) c(t = NA_real_, p = NA_real_))
+                bt_p <- bt_res[["p"]]
 
                 bt_reason <- if (bt_needs_positive) .("Box-Tidwell requires strictly positive values (it uses x*log(x)); this predictor has zero, negative, or missing values.") else if (is.na(clean_num(bt_p))) .("Could not be computed for this predictor.") else NULL
 
                 add_linearity_predictor(
                     xname,
                     .("Exploratory Box-Tidwell"),
-                    "p",
-                    bt_p,
+                    "t",
+                    bt_res[["t"]],
                     bt_p,
                     reason = bt_reason
                 )
@@ -892,7 +906,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     dcor_p
                 )
 
-                ce_res <- tryCatch(copentTest(x, y), error = function(e) NULL)
+                ce_res <- private$.cePair(xname, dep, x, y, copentTest)
 
                 if (!is.null(ce_res)) {
                     add_linearity_predictor(
@@ -928,14 +942,16 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 )
 
                 resetAnovaTable <- stats::anova(fit, fit_reset)
-                resetAnovaTable$`Pr(>F)`[2]
-            }, error = function(e) NA_real_)
+                c(F = resetAnovaTable$F[2], p = resetAnovaTable$`Pr(>F)`[2])
+            }, error = function(e) c(F = NA_real_, p = NA_real_))
+            reset_F <- reset_p[["F"]]
+            reset_p <- reset_p[["p"]]
 
             add_linearity_model(
                 .("Full model"),
                 .("Approximate Ramsey RESET"),
-                "p",
-                reset_p,
+                "F",
+                reset_F,
                 reset_p
             )
 
@@ -967,14 +983,16 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 f_val <- ((rss_full - rss_central) / (df_full - df_central)) /
                     (rss_central / df_central)
 
-                stats::pf(f_val, df_full - df_central, df_central, lower.tail = FALSE)
-            }, error = function(e) NA_real_)
+                c(F = f_val, p = stats::pf(f_val, df_full - df_central, df_central, lower.tail = FALSE))
+            }, error = function(e) c(F = NA_real_, p = NA_real_))
+            rainbow_F <- rainbow_p[["F"]]
+            rainbow_p <- rainbow_p[["p"]]
 
             add_linearity_model(
                 .("Full model"),
                 .("Approximate Rainbow test"),
-                "p",
-                rainbow_p,
+                "F",
+                rainbow_F,
                 rainbow_p
             )
 
@@ -1072,7 +1090,7 @@ regCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         dc <- private$.dcorPair(v1, v2, x, y)
                         dcv <- dc$dcor
                         dcp <- dc$p
-                        ceRes <- tryCatch(copentTest(x, y), error = function(e) NULL)
+                        ceRes <- private$.cePair(v1, v2, x, y, copentTest)
 
                         pairResults[[paste(v1, v2, sep = "|")]] <- list(
                             v1 = v1, v2 = v2,

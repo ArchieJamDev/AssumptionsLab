@@ -187,6 +187,26 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 templ <- txt("time", "reading")[[domain_key]]
                 if (is.null(templ)) return(NULL)
 
+                # Tests that could not be computed are not evidence either way:
+                # leave them out of the counts (jamovi audit of 1.8.4), and say
+                # so when none of the domain's tests could be computed.
+                # Informational rows are set aside when real tests are present
+                # (e.g. the VECM's unit-root tests on the levels).
+                # ES: las pruebas no calculables no son evidencia en ningún
+                # sentido: se dejan fuera del conteo, y se dice cuando ninguna
+                # del dominio pudo calcularse. Las filas informativas se apartan
+                # si hay pruebas reales (p. ej. las pruebas en niveles del VECM).
+                all_tests <- vapply(rows, function(r) r$test, character(1))
+                rows <- Filter(function(r) !identical(r$tier, "na"), rows)
+                if (length(rows) == 0) {
+                    if (length(all_tests) == 1 && !is.null(templ$single$na))
+                        return(jmvcore::format(templ$single$na, test = all_tests[1]))
+                    return(jmvcore::format(.("None of these tests could be computed for this run: {tests}."),
+                                           tests = paste(all_tests, collapse = ", ")))
+                }
+                real <- Filter(function(r) !identical(r$tier, "info"), rows)
+                if (length(real) > 0) rows <- real
+
                 tiers <- vapply(rows, function(r) r$tier, character(1))
                 tests <- vapply(rows, function(r) r$test, character(1))
                 n <- length(rows)
@@ -243,7 +263,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # "time.interpretation") cuando no se pudo sintetizar nada — p. ej. el
             # ajuste falló, o ningún dominio de este modelo tiene plantilla autorada
             # todavía — para que el panel nunca quede vacío.
-            build_methodological_reading <- function(model, synthesis_rows) {
+            build_methodological_reading <- function(model, synthesis_rows, model_fitted = TRUE) {
                 domains <- model_domains[[model]]
                 if (is.null(domains) || length(synthesis_rows) == 0)
                     return(txt("time", "interpretation"))
@@ -258,7 +278,9 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 if (length(paragraphs) == 0) return(txt("time", "interpretation"))
 
                 all_tiers <- vapply(synthesis_rows, function(r) r$tier, character(1))
-                closing <- if (any(all_tiers == "clear"))
+                closing <- if (!isTRUE(model_fitted))
+                    .("The model could not be fitted, or its diagnostics could not be completed, so these results cannot support an overall verdict on its assumptions.")
+                else if (any(all_tiers == "clear"))
                     .("Taken together, at least one diagnostic area shows clear evidence of deviation and should be addressed before relying on this fit.")
                 else if (any(all_tiers == "moderate"))
                     .("Taken together, the evidence is mixed: some diagnostics raise moderate concerns worth reviewing.")
@@ -381,6 +403,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         # ES: ensambla las series numéricas (y regresores externos) sobre los casos
         # completos y guarda el state del gráfico de la serie.
         .assembleSeries = function(date_var, exogenous, model, series) {
+                . <- .al_lang(self$options)$tr
                 raw_data <- self$data
                 series_mat <- sapply(series, function(v) jmvcore::toNumeric(raw_data[[v]]))
                 if (is.null(dim(series_mat))) series_mat <- matrix(series_mat, ncol = length(series))
@@ -414,6 +437,16 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 }
                 if (is.null(x_labels) || length(x_labels) != nrow(series_mat))
                     x_labels <- seq_len(nrow(series_mat))
+
+                # The tests use the order of the rows, not the dates, so rows
+                # that are not in date order make every lag wrong (jamovi
+                # audit of 1.8.4).
+                # ES: las pruebas usan el orden de las filas, no las fechas, así
+                # que filas fuera de orden hacen que todos los rezagos fallen.
+                if (inherits(x_labels, "Date") && length(x_labels) > 1 &&
+                    isTRUE(any(diff(as.numeric(x_labels)) <= 0, na.rm = TRUE)))
+                    .al_notice(self, "diagnosticsResults",
+                        .("The dates are not in increasing order. The tests use the order of the rows, so sort the data by date before relying on these diagnostics."))
 
                 if (nrow(series_mat) > 0) {
                     private$.plotSeriesData <- do.call(rbind, lapply(series, function(v) {
@@ -521,6 +554,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # estático. Ver texts.R "time.reading" para las plantillas.
             # -----------------------------------------------------------------------------
             synthesis_rows <- list()
+            model_fitted <- FALSE
 
             # Long explanatory sentences (e.g. push_note() notices, or the GARCH
             # pre-fit ARCH-LM elaboration) no longer go directly into the narrow
@@ -712,6 +746,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 }
 
                 min_obs <- if (needs_multivariate) 30 else 20
+                model_fitted <- FALSE
 
                 if (n_complete < min_obs) {
 
@@ -720,7 +755,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 } else {
 
                     diag_result <- tryCatch({
-                        switch(model,
+                        model_fitted <- switch(model,
                             arima = private$.computeArima(series_mat[, 1], freq, ., push_diag, push_note, arch_lm_test, fmt_stat, xreg_mat),
                             sarima = private$.computeSarima(series_mat[, 1], freq, ., push_diag, push_note, arch_lm_test, fmt_stat, xreg_mat),
                             ets = private$.computeEts(series_mat[, 1], freq, ., push_diag, push_note, arch_lm_test, fmt_stat),
@@ -729,6 +764,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                             garch = private$.computeGarch(series_mat[, 1], ., push_diag, push_note, arch_lm_test, fmt_stat),
                             push_note(.("Unknown model."))
                         )
+                        model_fitted <- isTRUE(model_fitted)
                         NULL
                     }, error = function(e) {
                         conditionMessage(e)
@@ -769,7 +805,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             # ES: Paneles de guía / interpretación / alcance.
             # -----------------------------------------------------------------------------
             set_html_safe("intro", html_block(NULL, txt("time", "intro"), paragraphs = FALSE))
-            set_html_safe("interpretation", html_block(NULL, build_methodological_reading(model, synthesis_rows), paragraphs = FALSE))
+            set_html_safe("interpretation", html_block(NULL, build_methodological_reading(model, synthesis_rows, model_fitted), paragraphs = FALSE))
             set_html_safe("implementationNotes", html_block(NULL, txt("time", "scopeNote"), paragraphs = FALSE))
         },
 
@@ -965,7 +1001,14 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             n <- length(x)
             private$.computeAcfPacf(x)
 
-            private$.pushStationarityBattery(x, ., push_diag)
+            # auto.arima() chooses the differencing itself, so the unit-root
+            # tests on the original series only guide the choice of d and stay
+            # out of the overall verdict (jamovi audit of 1.8.4).
+            # ES: auto.arima() elige la diferenciación, así que las pruebas en
+            # la serie original solo orientan la elección de d y quedan fuera
+            # del veredicto final.
+            private$.pushStationarityBattery(x, ., push_diag, informational = TRUE,
+                first_footnote = .("These tests use the original series and only guide the choice of the differencing order (d). auto.arima chose the differencing of the fitted model, so they are not part of the overall verdict."))
 
             nd <- tryCatch(forecast::ndiffs(x), error = function(e) NA)
             push_diag(.("Suggested differencing (ndiffs)"),
@@ -983,7 +1026,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             )
             if (is.null(fit)) {
                 push_note(.("The ARIMA model could not be fitted (auto.arima)."))
-                return(invisible(NULL))
+                return(invisible(FALSE))
             }
 
             resid <- as.numeric(stats::residuals(fit))
@@ -1030,7 +1073,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             private$.fillModelFit(fit)
 
-            invisible(NULL)
+            invisible(TRUE)
         },
 
         # -----------------------------------------------------------------------------
@@ -1048,7 +1091,14 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             n <- length(x)
             private$.computeAcfPacf(x)
 
-            private$.pushStationarityBattery(x, ., push_diag)
+            # auto.arima() chooses the differencing itself, so the unit-root
+            # tests on the original series only guide the choice of d and stay
+            # out of the overall verdict (jamovi audit of 1.8.4).
+            # ES: auto.arima() elige la diferenciación, así que las pruebas en
+            # la serie original solo orientan la elección de d y quedan fuera
+            # del veredicto final.
+            private$.pushStationarityBattery(x, ., push_diag, informational = TRUE,
+                first_footnote = .("These tests use the original series and only guide the choice of the differencing order (d). auto.arima chose the differencing of the fitted model, so they are not part of the overall verdict."))
 
             nd <- tryCatch(forecast::ndiffs(x), error = function(e) NA)
             push_diag(.("Suggested non-seasonal differencing (ndiffs)"),
@@ -1082,7 +1132,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             )
             if (is.null(fit)) {
                 push_note(.("The SARIMA model could not be fitted (auto.arima)."))
-                return(invisible(NULL))
+                return(invisible(FALSE))
             }
 
             resid <- as.numeric(stats::residuals(fit))
@@ -1144,7 +1194,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             private$.fillModelFit(fit)
 
-            invisible(NULL)
+            invisible(TRUE)
         },
 
         # -----------------------------------------------------------------------------
@@ -1169,7 +1219,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             fit <- tryCatch(forecast::ets(xt), error = function(e) NULL)
             if (is.null(fit)) {
                 push_note(.("The ETS model could not be fitted."))
-                return(invisible(NULL))
+                return(invisible(FALSE))
             }
 
             resid <- as.numeric(stats::residuals(fit))
@@ -1180,8 +1230,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             private$.fillModelFit(fit)
 
-
-            invisible(NULL)
+            invisible(TRUE)
         },
 
         # -----------------------------------------------------------------------------
@@ -1231,21 +1280,35 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         # módulo trata cualquier otro diagnóstico: ninguna comparación que el
         # lector no pueda auditar desaparece sin dejar rastro.
         # -----------------------------------------------------------------------------
-        .stationarityPerVariable = function(mat, ., push_diag) {
+        .stationarityPerVariable = function(mat, ., push_diag, informational = FALSE, first_footnote = NULL) {
             for (v in colnames(mat)) {
                 xv <- as.numeric(mat[, v])
-                private$.pushStationarityBattery(xv, ., push_diag, label = paste0(" (", v, ")"))
+                private$.pushStationarityBattery(xv, ., push_diag, label = paste0(" (", v, ")"),
+                    informational = informational, first_footnote = first_footnote)
+                first_footnote <- NULL
             }
             invisible(NULL)
         },
 
-        .pushStationarityBattery = function(x, ., push_diag, label = "") {
+        # informational = TRUE shows the tests with their statistic and p but
+        # as "Informational", outside the verdict (ARIMA/SARIMA on the original
+        # series, VECM on the levels). first_footnote goes on the first row.
+        # ES: informational = TRUE muestra las pruebas con su estadístico y p
+        # pero como "Informativo", fuera del veredicto. first_footnote va en la
+        # primera fila.
+        .pushStationarityBattery = function(x, ., push_diag, label = "", informational = FALSE, first_footnote = NULL) {
             . <- .al_lang(self$options)$tr
             reason <- private$.tsPrecheckReason(x, .)
 
-            run_one <- function(name, fit_fun, direction) {
+            run_one <- function(name, fit_fun, direction, p_range) {
                 label_txt <- paste0(name, label)
-                res <- tryCatch(fit_fun(), error = function(e) NULL)
+                extra_note <- first_footnote
+                first_footnote <<- NULL
+                join_notes <- function(...) {
+                    notes <- Filter(function(z) !is.null(z) && nzchar(z), list(...))
+                    if (length(notes) == 0) NULL else paste(unlist(notes), collapse = " ")
+                }
+                res <- tryCatch(suppressWarnings(fit_fun()), error = function(e) NULL)
                 # Some of these tests do not throw on a degenerate input (e.g.
                 # tseries::adf.test() on a constant series returns statistic = NaN,
                 # p.value = NA instead of erroring) - that is still a failure to
@@ -1258,19 +1321,44 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 # que se trata igual que un error capturado más abajo en vez de
                 # mostrar "NaN"/"NA" en silencio.
                 if (!is.null(res) && is.finite(res$statistic) && !is.na(res$p.value)) {
-                    push_diag(label_txt, res$statistic, res$p.value, direction, "stationarity")
+                    p <- as.numeric(res$p.value)
+                    # tseries reads these p-values from tables and cuts them
+                    # off at the ends, so a value at a limit is a bound.
+                    # ES: tseries lee estos p de tablas y los recorta en los
+                    # extremos, así que un valor en el límite es una cota.
+                    limit_note <- if (p <= p_range[1] + 1e-10)
+                        jmvcore::format(.("The p-value is at the lower limit of the test's table: p is {limit} or smaller."), limit = format(p_range[1]))
+                    else if (p >= p_range[2] - 1e-10)
+                        jmvcore::format(.("The p-value is at the upper limit of the test's table: p is {limit} or larger."), limit = format(p_range[2]))
+                    else NULL
+                    if (isTRUE(informational)) {
+                        push_diag(label_txt, res$statistic, p, direction, "stationarity",
+                                  tier_override = "info", evidence_override = .("Informational"),
+                                  footnote = join_notes(extra_note, limit_note))
+                    } else if (identical(direction, "low_bad") && p <= p_range[1] + 1e-10) {
+                        # KPSS: p = .01 means p <= .01, which is clear evidence.
+                        # ES: KPSS: p = .01 significa p <= .01, evidencia clara.
+                        push_diag(label_txt, res$statistic, p, direction, "stationarity",
+                                  tier_override = "clear", footnote = join_notes(extra_note, limit_note))
+                    } else {
+                        push_diag(label_txt, res$statistic, p, direction, "stationarity",
+                                  footnote = join_notes(extra_note, limit_note))
+                    }
                     return(invisible(NULL))
                 }
                 fnote <- if (!is.null(reason))
                     jmvcore::format(.("{labelTxt} could not be computed because {reason}."), labelTxt = label_txt, reason = reason)
                 else
                     jmvcore::format(.("{labelTxt} could not be computed for this series."), labelTxt = label_txt)
-                push_diag(label_txt, NA, NA, direction, "stationarity", footnote = fnote)
+                push_diag(label_txt, NA, NA, direction, "stationarity",
+                          tier_override = if (isTRUE(informational)) "na" else NULL,
+                          evidence_override = if (isTRUE(informational)) .("Not computable") else NULL,
+                          footnote = join_notes(extra_note, fnote))
             }
 
-            run_one(.("ADF (unit root)"), function() tseries::adf.test(x), "low_good")
-            run_one(.("Phillips-Perron (unit root)"), function() tseries::pp.test(x), "low_good")
-            run_one("KPSS", function() tseries::kpss.test(x, null = "Level"), "low_bad")
+            run_one(.("ADF (unit root)"), function() tseries::adf.test(x), "low_good", c(0.01, 0.99))
+            run_one(.("Phillips-Perron (unit root)"), function() tseries::pp.test(x), "low_good", c(0.01, 0.99))
+            run_one("KPSS", function() tseries::kpss.test(x, null = "Level"), "low_bad", c(0.01, 0.10))
 
             invisible(NULL)
         },
@@ -1385,7 +1473,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             fit <- tryCatch(vars::VAR(mat, p = p_lag, type = "const"), error = function(e) NULL)
             if (is.null(fit)) {
                 push_note(.("The VAR model could not be fitted."))
-                return(invisible(NULL))
+                return(invisible(FALSE))
             }
 
             rts <- tryCatch(vars::roots(fit, modulus = TRUE), error = function(e) NULL)
@@ -1432,7 +1520,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                           NA, worst_p, "low_bad", "cusum")
             }
 
-            invisible(NULL)
+            invisible(TRUE)
         },
 
         # -----------------------------------------------------------------------------
@@ -1451,7 +1539,19 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
         .computeVecm = function(mat, ., push_diag, push_note, arch_lm_test, fmt_stat) {
             . <- .al_lang(self$options)$tr
 
-            private$.stationarityPerVariable(mat, ., push_diag)
+            # A VECM is meant for series that are non-stationary in levels and
+            # stationary in first differences (jamovi audit of 1.8.4): the
+            # tests on the levels are informational, and the verdict comes
+            # from the tests on the differences.
+            # ES: un VECM es para series no estacionarias en niveles y
+            # estacionarias en primeras diferencias: las pruebas en niveles
+            # son informativas y el veredicto sale de las diferencias.
+            private$.stationarityPerVariable(mat, ., push_diag, informational = TRUE,
+                first_footnote = .("A VECM expects each series to be non-stationary in levels, so the tests on the levels are informational. The tests on the first differences, below, should show stationarity."))
+            for (v in colnames(mat)) {
+                private$.pushStationarityBattery(diff(as.numeric(mat[, v])), ., push_diag,
+                    label = paste0(" (", jmvcore::format(.("first difference of {var}"), var = v), ")"))
+            }
 
             n <- nrow(mat)
             k <- ncol(mat)
@@ -1506,15 +1606,31 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
 
             if (is.null(jo_trace)) {
                 push_note(.("The Johansen test could not be computed."))
-                return(invisible(NULL))
+                return(invisible(FALSE))
             }
 
+            # Rank 0 (no cointegration) or k (full rank, series stationary in
+            # levels) means a VECM is not supported; say so instead of
+            # changing the rank silently.
+            # ES: rango 0 (sin cointegración) o k (rango completo, series
+            # estacionarias en niveles) significa que un VECM no tiene
+            # sustento; se dice en vez de cambiar el rango en silencio.
+            if (rank <= 0 || rank >= k) {
+                .al_notice(self, "diagnosticsResults", if (rank <= 0)
+                    .("The Johansen trace test found no cointegration, so a VECM is not supported. The results below assume one cointegrating relationship; consider a VAR in differences.")
+                else
+                    jmvcore::format(.("The Johansen trace test suggests full rank ({k}), which points to series that are stationary in levels, so a VECM is not needed. The results below assume {r} cointegrating relationship(s); consider a VAR in levels."), k = k, r = k - 1))
+                push_diag(.("VECM supported by the cointegration rank"), rank, NA,
+                          tier_override = "clear",
+                          evidence_override = if (rank <= 0) .("No: no cointegration") else .("No: full rank"),
+                          action_key = "vecmSupport", force_action = TRUE)
+            }
             rank <- max(1, min(rank, k - 1))
 
             v2v <- tryCatch(vars::vec2var(jo_trace, r = rank), error = function(e) NULL)
             if (is.null(v2v)) {
                 push_note(.("The cointegrating VECM could not be converted to its VAR representation (vec2var)."))
-                return(invisible(NULL))
+                return(invisible(FALSE))
             }
 
             # vars::roots() only accepts VAR() objects, so the roots come
@@ -1569,7 +1685,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 push_diag(.("Jarque-Bera (multivariate normality)"),
                           norm_mv$jb.mul$JB$statistic, norm_mv$jb.mul$JB$p.value, "low_bad", "jarqueBera")
 
-            invisible(NULL)
+            invisible(TRUE)
         },
 
         # -----------------------------------------------------------------------------
@@ -1622,7 +1738,7 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
             converged <- !is.null(fit) && tryCatch(isTRUE(fit@fit$convergence == 0), error = function(e) FALSE)
             if (!converged) {
                 push_note(.("The GARCH(1,1) model did not converge; post-fit diagnostics were skipped."))
-                return(invisible(NULL))
+                return(invisible(FALSE))
             }
 
             std_resid <- tryCatch(as.numeric(rugarch::residuals(fit, standardize = TRUE)),
@@ -1687,42 +1803,58 @@ timeCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                 }
             }, error = function(e) NULL)
 
-            tryCatch({
+            # rugarch::nyblom() returns JointStat and JointCritical (10%, 5%,
+            # 1%); nyb$Joint partly matched both and gave NULL (jamovi audit
+            # of 1.8.4). A failed diagnostic now gets its own row.
+            # ES: rugarch::nyblom() devuelve JointStat y JointCritical; nyb$Joint
+            # coincidía en parte con ambos y daba NULL. Un diagnóstico fallido
+            # ahora tiene su propia fila.
+            nyb_done <- tryCatch({
                 nyb <- rugarch::nyblom(fit)
-                if (!is.null(nyb) && !is.null(nyb$JointCritical) && !is.null(nyb$Joint)) {
-                    jc <- nyb$JointCritical
-                    crit5 <- suppressWarnings(jc["5%"])
-                    if (is.na(crit5)) crit5 <- suppressWarnings(jc["5pct"])
-                    if (is.na(crit5) && length(jc) >= 2) crit5 <- as.numeric(jc[2])
-                    if (is.na(crit5) && length(jc) >= 1) crit5 <- as.numeric(jc[1])
-                    crit5 <- as.numeric(crit5)
-                    if (!is.na(crit5)) {
-                        ok <- isTRUE(as.numeric(nyb$Joint) < crit5)
-                        push_diag(.("Nyblom (joint parameter stability)"),
-                                  as.numeric(nyb$Joint), NA,
-                                  evidence_override = if (ok) .("No evidence against")
-                                                      else .("Clear evidence of deviation"),
-                                  tier_override = if (ok) "none" else "clear",
-                                  action_key = "nyblom", force_action = !ok)
-                    }
-                }
-            }, error = function(e) NULL)
+                jstat <- suppressWarnings(as.numeric(nyb[["JointStat"]]))
+                jc <- nyb[["JointCritical"]]
+                crit5 <- if ("5%" %in% names(jc)) as.numeric(jc[["5%"]]) else if (length(jc) >= 2) as.numeric(jc[2]) else NA_real_
+                if (length(jstat) == 1 && is.finite(jstat) && isTRUE(is.finite(crit5))) {
+                    ok <- jstat < crit5
+                    push_diag(.("Nyblom (joint parameter stability)"),
+                              jstat, NA,
+                              evidence_override = if (ok) .("No evidence against")
+                                                  else .("Clear evidence of deviation"),
+                              tier_override = if (ok) "none" else "clear",
+                              action_key = "nyblom", force_action = !ok,
+                              footnote = jmvcore::format(.("Joint statistic compared with its 5% critical value ({crit})."), crit = formatC(crit5, digits = 3, format = "f")))
+                    TRUE
+                } else FALSE
+            }, error = function(e) FALSE)
+            if (!isTRUE(nyb_done))
+                push_diag(.("Nyblom (joint parameter stability)"), NA, NA,
+                          evidence_override = .("Not computable"), tier_override = "na",
+                          action_key = "nyblom",
+                          footnote = .("The Nyblom stability test could not be computed for this fit."))
 
-            tryCatch({
-                gof_res <- rugarch::gof(fit, groups = c(20, 30, 40, 50))
-                gof_mat <- gof_res@gof
-                if (!is.null(gof_mat) && isTRUE(nrow(gof_mat) >= 1)) {
-                    p_col <- which(grepl("p-value|p.value", colnames(gof_mat), ignore.case = TRUE))[1]
-                    if (!is.na(p_col)) {
-                        p_val <- as.numeric(gof_mat[1, p_col])
-                        if (!is.na(p_val))
-                            push_diag(.("Goodness of fit (20 groups)"),
-                                      NA, p_val, "low_bad", "gof")
-                    }
-                }
-            }, error = function(e) NULL)
+            # rugarch::gof() returns a plain matrix (group, statistic,
+            # p-value(g-1)), not an object with a @gof slot.
+            # ES: rugarch::gof() devuelve una matriz simple, no un objeto con
+            # ranura @gof.
+            gof_done <- tryCatch({
+                gof_mat <- rugarch::gof(fit, groups = c(20, 30, 40, 50))
+                p_col <- which(grepl("p-value|p.value", colnames(gof_mat), ignore.case = TRUE))[1]
+                stat_col <- which(grepl("statistic", colnames(gof_mat), ignore.case = TRUE))[1]
+                if (is.na(stat_col)) stat_col <- 2L
+                p_val <- if (!is.na(p_col)) as.numeric(gof_mat[1, p_col]) else NA_real_
+                if (is.finite(p_val)) {
+                    push_diag(.("Goodness of fit (20 groups)"),
+                              as.numeric(gof_mat[1, stat_col]), p_val, "low_bad", "gof")
+                    TRUE
+                } else FALSE
+            }, error = function(e) FALSE)
+            if (!isTRUE(gof_done))
+                push_diag(.("Goodness of fit (20 groups)"), NA, NA,
+                          evidence_override = .("Not computable"), tier_override = "na",
+                          action_key = "gof",
+                          footnote = .("The goodness-of-fit test could not be computed for this fit."))
 
-            invisible(NULL)
+            invisible(TRUE)
         },
 
         # -----------------------------------------------------------------------------

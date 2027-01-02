@@ -965,7 +965,22 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                     expected <- stats::fitted(model)
                     if (is.null(dim(expected)))
                         expected <- cbind(1 - expected, expected)
-                    suppressWarnings(generalhoslem::logitgof(observed, expected, g = 10))
+                    # logitgof() sorts the observed and expected columns by
+                    # name separately, after data.frame() has renamed names
+                    # that start with a digit ("18-25" -> "X18.25"), so it
+                    # could compare different categories (jamovi audit of
+                    # 1.8.4). Codes that always sort the same way avoid it.
+                    # ES: logitgof() ordena por nombre las columnas observadas
+                    # y esperadas por separado, después de que data.frame()
+                    # cambia los nombres que empiezan por dígito, así que podía
+                    # comparar categorías distintas. Códigos que siempre se
+                    # ordenan igual lo evitan.
+                    obs_f <- factor(observed)
+                    codes <- sprintf("c%03d", seq_len(nlevels(obs_f)))
+                    if (ncol(expected) != length(codes)) stop("category mismatch")
+                    colnames(expected) <- codes
+                    obs_safe <- factor(codes[as.integer(obs_f)], levels = codes)
+                    suppressWarnings(generalhoslem::logitgof(obs_safe, expected, g = 10))
                 }, error = function(e) NULL)
                 if (!is.null(gof) && is.finite(gof$p.value)) {
                     gof_p <- unname(gof$p.value)
@@ -1133,8 +1148,17 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                         )
                 }
 
-                design_formula <- stats::as.formula(paste("~", paste(qname(predictors), collapse = " + "), "- 1"))
-                design_mat <- tryCatch(stats::model.matrix(design_formula, data = model_data_complete), error = function(e) NULL)
+                # Keep the intercept while building the matrix and drop its
+                # column afterwards: with "- 1" R expands the first factor
+                # into one dummy per level (reference included), the dummies
+                # sum to 1 and every VIF becomes infinite (jamovi audit of
+                # 1.8.4). Same construction as Regression and Logistic.
+                # ES: se conserva el intercepto al construir la matriz y se
+                # quita su columna después: con "- 1" R expande el primer
+                # factor en una dummy por nivel (incluida la referencia), las
+                # dummies suman 1 y todos los VIF salen infinitos (auditoría
+                # de jamovi de la 1.8.4).
+                design_mat <- .al_design_matrix(predictors, model_data_complete)
 
                 if (!is.null(design_mat) && ncol(design_mat) >= 2) {
                     for (pName in colnames(design_mat)) {
@@ -1146,6 +1170,7 @@ multCheckClass <- if (requireNamespace("jmvcore", quietly = TRUE)) R6::R6Class(
                             vifAuxFit <- stats::lm(target ~ others)
                             1 / (1 - summary(vifAuxFit)$r.squared)
                         }, error = function(e) NA_real_)
+                        if (!is.finite(vif)) vif <- NA_real_
                         tol <- if (is.na(vif)) NA_real_ else 1 / vif
 
                         vif_reason <- if (is.na(vif)) .("Could not be computed - regressing this predictor on the others is likely singular (more predictors than complete cases, or an exact linear dependency among predictors).") else NULL
